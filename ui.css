@@ -404,13 +404,26 @@ html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 /* Khung Nội dung: chữ nằm trong 1 khung cuộn riêng; chiều cao do fitReadBox (reader.js) tính vừa khít tới thanh đáy */
 #textSec { scroll-margin-top: 64px; }
 #storyContent { position: relative; height: 60vh; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  padding-right: 8px; scrollbar-width: thin; }
+  padding-right: 8px; scrollbar-width: thin; overflow-anchor: none; /* nối chương lên trên: reader.js tự bù vị trí */ }
+/* Khung liền mạch: mỗi chương 1 khối, mở đầu bằng dòng ngăn "── Chương 3 ── 3/21" */
+.chap-block + .chap-block { margin-top: 28px; }
+.chap-sep { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding-top: 4px; font-family: inherit; font-size: 13px;
+  font-weight: 700; color: var(--accent2); text-align: left; }
+.chap-sep::before, .chap-sep::after { content: ''; flex: 1 1 12px; height: 1px; background: var(--bg3); }
+.chap-sep::before { flex: 0 0 12px; }
+.chap-sep span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chap-sep small { order: 3; flex: none; color: var(--muted); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
 /* Tiêu đề khung đọc: [Đọc truyện] … [‹ Trước] [Sau ›] [gập] — Trước / Sau chỉ hiện khi khung đang mở */
 #textSec .sum-h { gap: 8px; }
 .chap-step { flex: none; padding: 6px 12px; font-size: 13px; font-weight: 600; gap: 4px; color: var(--text); }
 .chap-step.next { border-color: var(--accent); color: var(--accent2); }
 #navPrev { margin-left: auto; }
 .summary.closed .chap-step { display: none; }
+/* Vị trí đang đọc "Chương 2/21 · 45%" cạnh tiêu đề; màn hẹp ⇒ thay chữ "Đọc truyện" khi khung mở */
+.read-pos { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px;
+  border-radius: 999px; background: var(--bg3); color: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.read-pos:empty, #textSec.closed .read-pos { display: none; }
+@media (max-width: 700px) { #textSec:not(.closed) .sum-h .t { display: none; } }
 #textSec .sum-chev { margin-left: 4px; }
 #textSec.closed .sum-chev { margin-left: auto; }
 @media (hover: none) { .chap-step { min-height: 36px; } }
@@ -475,6 +488,14 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .follow-btn:hover { background: var(--accent2); border-color: var(--accent2); color: #fff; }
 /* Bảng tóm tắt bật từ đáy */
 .sum-sheet-body { padding: 10px 18px 16px; line-height: 1.7; }
+/* Xem nhanh tóm tắt ở danh sách: tên truyện trên đầu, nút Nghe / Đọc truyện ở đáy */
+.qsum-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qsum-foot { display: flex; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--bg3); }
+.qsum-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border-radius: 10px; border: 1px solid var(--bg3); background: var(--bg2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.qsum-btn:hover { border-color: var(--accent); }
+.qsum-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.qsum-btn.primary:hover { background: var(--accent2); border-color: var(--accent2); }
 
 /* Ô tìm kiểu Local Cinema: gợi ý thả xuống real-time */
 .search { position: relative; }

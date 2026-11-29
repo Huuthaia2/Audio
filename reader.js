@@ -162,10 +162,22 @@ function capSeg(t, out) {
 // riêng: nối với câu liền kề (kể cả sang đoạn văn kế) thành 1 lượt đọc ≤ 196 ký tự (Google nhận tối đa 200).
 // Trên màn hình mỗi câu vẫn 1 span riêng; các span cùng lượt đọc chung data-i (tô sáng cùng lúc).
 const SEG_MIN = 40;
+// Chương k của phiên ⇒ { queue, html } (lưu lại: khung đọc liền mạch dựng nhiều chương, không phải tách câu lại mỗi lần)
+function chapterData(s, k) {
+  if (!s._cd || s._cdFor !== s.chapters) { s._cd = new Map(); s._cdFor = s.chapters; } // đổi cách chia chương ⇒ bỏ hết
+  if (!s._cd.has(k)) s._cd.set(k, renderChapterData(s.chapters[k].content));
+  return s._cd.get(k);
+}
 function buildChapter(s) {
+  const d = chapterData(s, s.ch);
+  s.queue = d.queue;
+  s.html = d.html;
+  if (!(s.seg < s.queue.length)) s.seg = 0;
+}
+function renderChapterData(content) {
   const paras = [];   // mỗi đoạn văn: mảng câu, hoặc chuỗi HTML có sẵn (<hr>, đoạn không có chữ để đọc)
   const all = [];     // mọi câu theo thứ tự: { t: chữ, g: số thứ tự lượt đọc }
-  for (const line of s.chapters[s.ch].content) {
+  for (const line of content) {
     const t = line.trim();
     if (!t) continue;
     if (/^={5,}/.test(t)) { paras.push('<hr>'); continue; }
@@ -188,13 +200,12 @@ function buildChapter(s) {
     if (g.len < SEG_MIN && g.len + 2 + nx.len <= 196) { nx.items.unshift(...g.items); nx.len += 2 + g.len; groups.splice(i, 1); }
   }
   // Câu nối vào mà không kết bằng dấu câu ⇒ thêm dấu chấm để giọng đọc vẫn ngắt nghỉ giữa các câu
-  s.queue = groups.map((g, i) => {
+  const queue = groups.map((g, i) => {
     g.items.forEach((it) => { it.g = i; });
     return g.items.map((it, k) => (k < g.items.length - 1 && !/[.!?…:;,”"]$/.test(it.t) ? it.t + '.' : it.t)).join(' ');
   });
   const html = paras.map((p) => (typeof p === 'string' ? p : '<p>' + p.map((it) => `<span class="seg" data-i="${it.g}">${esc(it.t)}</span>`).join(' ') + '</p>')).join('');
-  s.html = html || '<div class="empty">Chương trống</div>';
-  if (!(s.seg < s.queue.length)) s.seg = 0;
+  return { queue, html: html || '<div class="empty">Chương trống</div>' };
 }
 
 // Lưu chương + câu vào lịch sử chung (history.js ⇒ đồng bộ Gist)
@@ -261,7 +272,12 @@ function finishLoad(s, full) {
     $('chapList').innerHTML = chapListHtml(s, coverHue(s.story));
     $('chapHead').textContent = chapHeadText(s);
     if ($('metaChs')) $('metaChs').innerHTML = `${icon('fileText', 'sm')} ${full.length} chương`;
-    renderContent();
+    // Chia chương không đổi ⇒ giữ nguyên khung đang đọc (không giật về đầu), chỉ cập nhật số chương; đổi ⇒ dựng lại
+    if (same) {
+      $('storyContent').querySelectorAll('.chap-sep small').forEach((x) => { x.textContent = `${+x.closest('.chap-block').dataset.ch + 1}/${full.length}`; });
+      paintChapterInfo();
+      paintReadPos();
+    } else renderContent();
   }
   paintAll();
   // Đang nghe tới chương cuối của phần đã tải ⇒ đọc tiếp chương sau
@@ -394,13 +410,16 @@ function renderReader() {
       <!-- Tiêu đề khung: chữ "Đọc truyện" rõ ràng, bấm ⇒ gập / mở -->
       <h2 class="sum-h" role="button" tabindex="0">
         ${icon('bookOpen')} <span class="t">Đọc truyện</span>
+        <!-- Đang đọc tới đâu: "Chương 2/21 · 45%" (cập nhật khi cuộn / đổi chương), chỉ hiện khi mở khung đọc -->
+        <span class="read-pos" id="readPos" title="Chương đang đọc · đã cuộn được bao nhiêu % chương"></span>
         <!-- Trước / Sau: nút nhỏ có chữ bên phải tiêu đề, chỉ hiện khi đang mở khung đọc (anh Thai chốt 2026-11-26) -->
         <button class="icon-btn chap-step" id="navPrev" title="Chương trước">${icon('left', 'sm')} Trước</button>
         <button class="icon-btn chap-step next" id="navNext" title="Chương sau">Sau ${icon('right', 'sm')}</button>
         <span class="sum-chev">${icon('chevronUp', 'sm')}</span>
       </h2>
       <div class="sum-body">
-        <p class="hint">Chạm 2 lần vào một câu để nghe từ câu đó.</p>
+        <!-- Gợi ý chỉ hiện tới lần đầu dùng (chạm 2 lần) ⇒ sau đó khung chữ cao thêm 1 dòng -->
+        ${hintSeen() ? '' : '<p class="hint" id="readHint">Chạm 2 lần vào một câu để nghe từ câu đó.</p>'}
         <div class="content-wrap">
           <div class="content" id="storyContent"></div>
           <button class="icon-btn follow-btn" id="followBtn" hidden>${icon('volume', 'sm')} Về câu đang đọc</button>
@@ -442,8 +461,25 @@ function renderReader() {
   P('.adp-prev').onclick = () => setChapter(view, view.ch - 1);
   P('.adp-next').onclick = () => setChapter(view, view.ch + 1);
   // 3 nút nằm trong tiêu đề khung (bấm tiêu đề = gập / mở) ⇒ chặn nổi bọt
-  $('navPrev').onclick = (e) => { e.stopPropagation(); setChapter(view, view.ch - 1); };
-  $('navNext').onclick = (e) => { e.stopPropagation(); setChapter(view, view.ch + 1); };
+  // Trước / Sau = CUỘN tới đầu chương trước / sau trong khung liền mạch (không đổi chương đang phát).
+  // Đang ở giữa chương mà bấm Trước ⇒ về đầu chính chương đó trước (như nút ⏮ của trình nghe nhạc)
+  // Bấm liên tiếp lúc khung còn đang cuộn mượt ⇒ tính tiếp từ chương đích vừa bấm (không thì bấm 2 lần chỉ đi 1 chương)
+  let navTo = -1, navT = 0;
+  const navBase = () => (Date.now() - navT < 1200 && navTo >= 0 ? navTo : visibleChapter());
+  const navGo = (k) => {
+    k = Math.max(0, Math.min(view.chapters.length - 1, k));
+    navTo = k; navT = Date.now();
+    setFollow(false);
+    scrollToChapter(k);
+  };
+  $('navPrev').onclick = (e) => {
+    e.stopPropagation();
+    const v = navBase(), b = blockEl(v);
+    navGo(Date.now() - navT >= 1200 && b && $('storyContent').scrollTop - b.offsetTop > 40 ? v : v - 1);
+    // Tới gần đầu truyện mà chương trên chưa dựng (đang hoãn nối) ⇒ nối sau khi cuộn xong
+    setTimeout(() => paintReadPos(), 1600);
+  };
+  $('navNext').onclick = (e) => { e.stopPropagation(); navGo(navBase() + 1); };
   bindSeek(P('input'), () => view);
   $('chapList').onclick = (e) => {
     const row = e.target.closest('.arow[data-ch]');
@@ -461,7 +497,10 @@ function renderReader() {
   box.addEventListener('touchstart', markUser, { passive: true });
   box.addEventListener('touchmove', markUser, { passive: true });
   box.addEventListener('wheel', markUser, { passive: true });
-  box.addEventListener('scroll', () => { if (Date.now() - userScrollT < 800 && followRead) setFollow(false); }, { passive: true });
+  box.addEventListener('scroll', () => {
+    if (Date.now() - userScrollT < 800 && followRead) setFollow(false);
+    paintReadPos();
+  }, { passive: true });
   $('followBtn').onclick = followNow;
   setFollow(true);
   let lastTap = 0;
@@ -470,8 +509,13 @@ function renderReader() {
     const now = Date.now();
     if (x && now - lastTap < 350) {
       e.preventDefault();
+      // Câu thuộc chương khác (khung liền mạch) ⇒ chương đó thành chương đang đọc rồi nghe từ câu đó
+      const k = +x.closest('.chap-block').dataset.ch;
+      if (k !== view.ch) { view.ch = k; view.seg = 0; buildChapter(view); paintChapterInfo(); }
+      setFollow(true);
       seekTo(view, +x.dataset.i);
       if (!(player === view && playing)) startPlay(view);
+      markHintSeen();
     }
     lastTap = now;
   };
@@ -502,21 +546,24 @@ function toggleSection(sec) {
 // kéo dài vừa khít tới mép trên thanh đáy ⇒ vừa thấy nút nghe vừa đọc, không phải cuộn trang, chữ không chui dưới thanh đáy.
 // Không đủ chỗ (màn thấp, Tóm tắt / nhiều tag phía trên) ⇒ đưa khung lên sát header, cao gần hết màn hình.
 // Trả về vị trí cuộn trang nên dùng.
+// Đang nghe (thanh đáy hiện, đã có đủ nút Trước / Phát / Sau) ⇒ hàng nút trên trang bị trùng ⇒ cuộn qua luôn, khung chữ
+// kéo từ sát header tới thanh đáy (cao thêm ~25% màn hình điện thoại).
 function fitReadBox() {
   const sec = $('textSec'), box = $('storyContent'), adp = $('adPlayer');
   if (!sec || sec.classList.contains('closed')) return scrollY;
   const abar = $('abar').hidden ? 0 : $('abar').offsetHeight;
   const head = document.querySelector('header').offsetHeight;
   const Y = (el) => el.getBoundingClientRect().top + scrollY;
-  const pad = 20;                                   // lề dưới khung Nội dung + khoảng hở trên thanh đáy
+  const pad = 12;                                   // lề dưới khung Nội dung + khoảng hở trên thanh đáy
   // Thanh đáy đã có thanh tua ⇒ chỉ chừa hàng nút nghe (bỏ thanh tua trên trang khỏi màn) ⇒ khung chữ cao thêm
   let y = Math.max(0, Y(adp.querySelector('.adp-ctrls')) - head - 4);
   let h = innerHeight - abar - (Y(box) - y) - pad;
-  if (h < 200) {
+  if (abar || h < 200) {
     y = Y(sec) - head - 4;
     h = innerHeight - abar - head - (Y(box) - Y(sec)) - pad;
   }
   box.style.height = Math.max(240, h) + 'px';
+  paintReadPos(); // lúc khung còn gập không đo được % ⇒ tính lại khi mở / đổi cỡ
   return y;
 }
 window.addEventListener('resize', () => fitReadBox());
@@ -539,28 +586,147 @@ function followNow() {
 // Cuộn khung chữ (không cuộn trang) để câu đang đọc nằm giữa khung
 function scrollSegIntoBox(el, smooth = true) {
   const box = $('storyContent');
+  // Câu đầu chương ⇒ cuộn tới đầu khối chương (thấy dòng tên chương), không đặt giữa khung
+  const blk = el.closest('.chap-block');
+  if (blk && el.dataset.i === '0') return box.scrollTo({ top: blk.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
   const top = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
   box.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
 }
 
 
-// Vẽ lại nội dung chương của view + hàng chương đang chọn
-function renderContent() {
-  if (!view || !$('storyContent')) return;
-  $('storyContent').innerHTML = view.html;
-  $('storyContent').scrollTop = 0;
-  setFollow(true);
-  $('textTitle').textContent = view.chapters[view.ch].title;
-  $('chapNum').textContent = `${view.ch + 1}/${view.chapters.length}${view.loading ? '+' : ''}`;
-  $('navPrev').disabled = view.ch === 0;
-  $('navNext').disabled = view.ch >= view.chapters.length - 1;
+// =====================================================================
+// Khung đọc LIỀN MẠCH (anh Thai chốt 2026-11-29): các chương nối tiếp nhau trong 1 khung cuộn, mỗi chương 1 khối
+// <section class="chap-block" data-ch>. Dựng sẵn chương đang đọc ±1, cuộn gần mép ⇒ nối thêm chương (giữ nguyên chỗ đang đọc).
+// - Chương ĐANG ĐỌC (view.ch, hàng đợi TTS) = khối data-ch = view.ch; câu tô sáng chỉ tìm trong khối đó.
+// - Chương ĐANG HIỆN = khối nằm ở mép trên khung ⇒ ô "Chương 3/21 · 40%", nút Trước / Sau CUỘN tới đầu chương trước / sau.
+// - Chưa nghe mà cuộn sang chương khác ⇒ chương đó thành chương đang đọc (bấm Nghe đọc từ câu đầu đang thấy).
+// =====================================================================
+let win = { lo: 0, hi: -1 };        // khoảng chương đã dựng trong khung
+const EDGE = 1500;                  // còn < 1500px tới mép ⇒ nối thêm chương
+function blockHtml(s, k) {
+  const c = s.chapters[k];
+  return `<section class="chap-block" data-ch="${k}"><div class="chap-sep"><span>${esc(c.title)}</span><small>${k + 1}/${s.chapters.length}</small></div>${chapterData(s, k).html}</section>`;
+}
+const blockEl = (k) => document.querySelector(`#storyContent .chap-block[data-ch="${k}"]`);
+function ensureRendered(k) {
+  const box = $('storyContent'), s = view;
+  if (!box || !s || k < 0 || k >= s.chapters.length) return;
+  if (k > win.hi) {
+    let h = '';
+    for (let i = win.hi + 1; i <= k; i++) h += blockHtml(s, i);
+    box.insertAdjacentHTML('beforeend', h);
+    win.hi = k;
+  }
+  if (k < win.lo) {
+    // Nối lên trên ⇒ bù chiều cao vừa thêm để chữ đang đọc không bị đẩy xuống
+    const before = box.scrollHeight, top = box.scrollTop;
+    let h = '';
+    for (let i = k; i < win.lo; i++) h += blockHtml(s, i);
+    box.insertAdjacentHTML('afterbegin', h);
+    box.scrollTop = top + (box.scrollHeight - before);
+    win.lo = k;
+  }
+}
+// Chương đang hiện = khối chứa điểm ở 1/3 khung từ trên xuống (đang nghe, câu đọc nằm giữa khung ⇒ câu đầu chương vẫn
+// tính đúng chương mới, không báo "chương trước · 100%")
+function visibleChapter() {
+  const box = $('storyContent');
+  if (!box || !view) return 0;
+  const y = box.scrollTop + box.clientHeight / 3;
+  let v = win.lo;
+  for (const b of box.querySelectorAll('.chap-block')) { if (b.offsetTop <= y) v = +b.dataset.ch; else break; }
+  return v;
+}
+// Đang cuộn mượt tới 1 chương ⇒ tạm KHÔNG nối chương phía trên (nối giữa chừng làm lệch đích, dừng giữa chương)
+let autoScrollUntil = 0;
+function scrollToChapter(k, smooth = true) {
+  ensureRendered(k);
+  const b = blockEl(k);
+  if (!b) return;
+  if (smooth) autoScrollUntil = Date.now() + 1500;
+  $('storyContent').scrollTo({ top: b.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
+}
+// Câu đầu tiên đang thấy trong khung thuộc khối chương k ⇒ số lượt đọc (data-i)
+function firstVisibleSeg(k) {
+  const box = $('storyContent'), b = blockEl(k);
+  if (!box || !b) return 0;
+  for (const el of b.querySelectorAll('.seg')) if (el.offsetTop + el.offsetHeight > box.scrollTop + 4) return +el.dataset.i;
+  return 0;
+}
+// Cuộn khung: nối thêm chương ở 2 mép + cập nhật chương đang hiện (tối đa 1 lần / khung hình)
+let readPosRaf = 0;
+function paintReadPos() {
+  if (readPosRaf) return;
+  readPosRaf = requestAnimationFrame(() => {
+    readPosRaf = 0;
+    const el = $('readPos'), box = $('storyContent'), s = view;
+    if (!el || !box || !s || !s.chapters.length || !box.clientHeight) return; // khung đang gập
+    if (box.scrollTop + box.clientHeight > box.scrollHeight - EDGE && win.hi < s.chapters.length - 1) ensureRendered(win.hi + 1);
+    if (box.scrollTop < EDGE && win.lo > 0 && Date.now() > autoScrollUntil) ensureRendered(win.lo - 1);
+    const v = visibleChapter(), b = blockEl(v);
+    // % chương theo mép trên khung: đầu khối chương ở mép trên = 0%, cuối khối chạm mép dưới = 100%
+    const span = b ? Math.max(1, b.offsetHeight - box.clientHeight) : 1;
+    const pct = b ? Math.max(0, Math.min(100, Math.round((box.scrollTop - b.offsetTop) / span * 100))) : 0;
+    el.textContent = `Chương ${v + 1}/${s.chapters.length}${s.loading ? '+' : ''} · ${pct}%`;
+    $('navPrev').disabled = v === 0;
+    $('navNext').disabled = v >= s.chapters.length - 1;
+    // Chưa nghe truyện này mà cuộn sang chương khác ⇒ chương đó thành chương đang đọc (không dựng lại khung)
+    if (v !== s.ch && !(player === s && playing)) {
+      s.ch = v; s.seg = 0;
+      buildChapter(s);
+      paintChapterInfo();
+      paintView(false);
+    }
+  });
+}
+// Nút "Chọn chương" + hàng đang chọn trong bảng chương = chương đang đọc
+function paintChapterInfo() {
+  const s = view;
+  if (!s || !$('textTitle')) return;
+  $('textTitle').textContent = s.chapters[s.ch].title;
+  $('chapNum').textContent = `${s.ch + 1}/${s.chapters.length}${s.loading ? '+' : ''}`;
   document.querySelectorAll('#chapList .arow').forEach((r) => {
-    const on = +r.dataset.ch === view.ch;
+    const on = +r.dataset.ch === s.ch;
     r.classList.toggle('cur', on);
     r.querySelector('.aprog')?.remove();
     if (on) r.insertAdjacentHTML('beforeend', '<div class="aprog"></div>');
   });
+}
+
+// Gợi ý "Chạm 2 lần…": ẩn hẳn sau lần đầu dùng (nhớ trên máy)
+function hintSeen() { try { return localStorage.getItem('readHintSeen') === '1'; } catch (e) { return false; } }
+function markHintSeen() {
+  if (hintSeen()) return;
+  try { localStorage.setItem('readHintSeen', '1'); } catch (e) { /* chế độ riêng tư ⇒ thôi */ }
+  if ($('readHint')) { $('readHint').remove(); refitReadBox(); }
+}
+
+// Dựng lại cả khung: chương đang đọc ±1, cuộn tới câu đang đọc (câu đầu chương ⇒ đầu chương)
+function renderContent() {
+  if (!view || !$('storyContent')) return;
+  const s = view, box = $('storyContent');
+  win = { lo: Math.max(0, s.ch - 1), hi: Math.min(s.chapters.length - 1, s.ch + 1) };
+  let h = '';
+  for (let k = win.lo; k <= win.hi; k++) h += blockHtml(s, k);
+  box.innerHTML = h;
+  setFollow(true);
+  paintChapterInfo();
   paintView(false);
+  if (box.clientHeight) {
+    const el = s.seg ? box.querySelector(`.chap-block[data-ch="${s.ch}"] .seg[data-i="${s.seg}"]`) : null;
+    if (el) scrollSegIntoBox(el, false); else scrollToChapter(s.ch, false);
+  }
+  paintReadPos();
+}
+// Đổi chương đang đọc (chọn chương, ‹ › trình phát, hết chương tự sang): chương ở gần ⇒ nối khối + cuộn tới, không dựng lại
+function showChapter(k) {
+  if (k < win.lo - 1 || k > win.hi + 1) return renderContent();
+  ensureRendered(k);
+  paintChapterInfo();
+  if (!$('textSec').classList.contains('closed') && (followRead || !(player === view && playing))) {
+    setFollow(true);
+    scrollToChapter(k, false);
+  }
 }
 
 async function loadSummary(story) {
@@ -608,8 +774,8 @@ function setChapter(s, i) {
   s.seg = 0;
   buildChapter(s);
   savePos(s);
-  if (s === view && !$('readView').hidden) {
-    renderContent();  // khung chữ tự về đầu chương; trang đứng yên (nút ‹ › nằm ngay tiêu đề khung)
+  if (s === view && !$('readView').hidden && $('storyContent')) {
+    showChapter(i);  // khung liền mạch: cuộn tới đầu chương; trang đứng yên
   }
   if (s === player && playing) { stopSegAudio(); playSeg(true); }
   paintAll();
@@ -636,6 +802,13 @@ async function playStory(uid) {
 
 // Nút Nghe trên màn đọc: truyện này đang nghe ⇒ phát / dừng; truyện khác ⇒ chuyển sang nghe truyện này
 function viewTogglePlay() {
+  // Sắp bắt đầu nghe mà câu đang đọc không nằm trong khung (đã cuộn đi chỗ khác) ⇒ nghe từ câu đầu đang thấy
+  if (!(player === view && playing) && $('storyContent') && !$('textSec').classList.contains('closed')) {
+    const box = $('storyContent');
+    const el = box.querySelector(`.chap-block[data-ch="${view.ch}"] .seg[data-i="${view.seg}"]`);
+    const seen = el && el.offsetTop + el.offsetHeight > box.scrollTop && el.offsetTop < box.scrollTop + box.clientHeight;
+    if (!seen) { view.seg = firstVisibleSeg(view.ch); savePos(view); }
+  }
   if (player === view) togglePlay();
   else startPlay(view);
 }
@@ -1098,9 +1271,10 @@ if ('mediaSession' in navigator) {
 }
 
 // Thanh tua theo đoạn: kéo chỉ xem trước (tô câu + chữ), thả tay mới tua
-function bindSeek(input, getS) {
-  input.oninput = () => { input.dataset.drag = '1'; paintAll(false, getS(), +input.value); };
-  input.onchange = () => { if (!input.dataset.drag) return; delete input.dataset.drag; seekTo(getS(), +input.value); };
+// onPreview(v) / onCommit(v): mặc định = tua theo đoạn trong chương của phiên getS()
+function bindSeek(input, getS, onPreview = (v) => paintAll(false, getS(), v), onCommit = (v) => seekTo(getS(), v)) {
+  input.oninput = () => { input.dataset.drag = '1'; onPreview(+input.value); };
+  input.onchange = () => { if (!input.dataset.drag) return; delete input.dataset.drag; onCommit(+input.value); };
   input.addEventListener('pointercancel', input.onchange);
   // Cảm ứng: thanh range của iPhone chỉ kéo được khi chạm trúng nút tròn (rất nhỏ / thanh đáy còn ẩn hẳn) ⇒ hay "mất" thanh tua.
   // Tự tính theo ngón tay: chạm chỗ nào trên thanh là tới đó, kéo tiếp được, thả tay mới tua.
@@ -1130,7 +1304,42 @@ function bindSeek(input, getS) {
     at(e.clientX);
   });
 }
-bindSeek(document.querySelector('#abar input'), () => player);
+// Thanh đáy = tua CẢ TRUYỆN (anh Thai chốt 2026-11-29); thanh tua trong màn chi tiết vẫn tua theo đoạn trong chương.
+// Giá trị 0..STORY_SEEK_MAX; vị trí tính theo số chữ của từng chương (chưa dựng các chương khác nên không biết số đoạn).
+const STORY_SEEK_MAX = 1000;
+function storyWeights(s) {
+  if (s._wFor !== s.chapters) {
+    s._cum = [0];
+    for (const c of s.chapters) s._cum.push(s._cum[s._cum.length - 1] + Math.max(1, c.content.reduce((a, l) => a + l.length, 0)));
+    s._wFor = s.chapters;
+  }
+  return s._cum;
+}
+// Vị trí 0..1 trong cả truyện của đoạn i (chương hiện tại)
+function storyPos(s, i = s.seg) {
+  const cum = storyWeights(s), n = s.queue.length, total = cum[cum.length - 1];
+  if (!total) return 0;
+  return (cum[s.ch] + (cum[s.ch + 1] - cum[s.ch]) * (n > 1 ? i / (n - 1) : 0)) / total;
+}
+// 0..1 ⇒ { ch, frac }: chương nào + đã qua bao nhiêu phần của chương đó
+function storyAt(s, p) {
+  const cum = storyWeights(s), total = cum[cum.length - 1], x = Math.min(1, Math.max(0, p)) * total;
+  let ch = 0;
+  while (ch < s.chapters.length - 1 && x >= cum[ch + 1]) ch++;
+  return { ch, frac: Math.min(1, (x - cum[ch]) / (cum[ch + 1] - cum[ch])) };
+}
+function seekStory(s, p) {
+  if (!s || !s.chapters.length) return;
+  const { ch, frac } = storyAt(s, p);
+  if (ch !== s.ch) {
+    s.ch = ch; s.seg = 0;
+    buildChapter(s);
+    if (s === view && !$('readView').hidden) renderContent();
+  }
+  seekTo(s, Math.round(frac * Math.max(0, s.queue.length - 1)));
+}
+bindSeek(document.querySelector('#abar input'), () => player,
+  (v) => paintBar(null, v / STORY_SEEK_MAX), (v) => seekStory(player, v / STORY_SEEK_MAX));
 
 // =====================================================================
 // Vẽ trạng thái: màn đọc (view) + thanh đáy (player) + danh sách
@@ -1149,8 +1358,9 @@ function paintView(scroll, preview = null) {
   const isCur = player === view;
   document.querySelector('#adPlayer .adp-play').innerHTML = icon(isCur && playing ? 'pause' : 'play', 'fill');
   document.querySelectorAll('#storyContent .seg.on').forEach((el) => el.classList.remove('on'));
-  // 1 lượt đọc có thể gồm vài câu ngắn gộp lại (buildChapter) ⇒ tô hết các câu của lượt đó, cuộn tới câu đầu
-  const els = document.querySelectorAll(`#storyContent .seg[data-i="${i}"]`);
+  // 1 lượt đọc có thể gồm vài câu ngắn gộp lại (buildChapter) ⇒ tô hết các câu của lượt đó, cuộn tới câu đầu.
+  // Khung liền mạch có nhiều chương ⇒ chỉ tìm trong khối chương đang đọc
+  const els = document.querySelectorAll(`#storyContent .chap-block[data-ch="${s.ch}"] .seg[data-i="${i}"]`);
   const el = els[0];
   if (el) {
     els.forEach((x) => x.classList.add('on'));
@@ -1170,18 +1380,22 @@ function paintView(scroll, preview = null) {
   document.querySelectorAll('#chapList .arow').forEach((r) => r.classList.toggle('playing-row', isCur && +r.dataset.ch === s.ch));
 }
 
-function paintBar(preview = null) {
+// preview = đoạn đang kéo ở thanh chi tiết (cùng truyện); previewPos = vị trí 0..1 đang kéo ở thanh đáy (cả truyện)
+function paintBar(preview = null, previewPos = null) {
   const AB = (sel) => document.querySelector('#abar ' + sel);
   AB('.ab-play').innerHTML = icon(playing ? 'pause' : 'play', 'fill');
-  if (!player) return;
+  if (!player || !player.chapters.length) return;
   const s = player, i = preview ?? s.seg, n = s.queue.length;
-  const pct = n > 1 ? i / (n - 1) * 100 : 0;
+  const pos = previewPos ?? storyPos(s, i);
   const abIn = AB('input');
-  if (!abIn.dataset.drag) { abIn.max = Math.max(0, n - 1); abIn.value = i; }
-  AB('.ab-fill').style.width = pct + '%';
+  if (!abIn.dataset.drag) { abIn.max = STORY_SEEK_MAX; abIn.value = Math.round(pos * STORY_SEEK_MAX); }
+  AB('.ab-fill').style.width = pos * 100 + '%';
   AB('.ab-title').textContent = s.story.title;
-  AB('.ab-sub').textContent = `${s.chapters[s.ch].title} · Đoạn ${i + 1}/${n}`;
-  AB('.ab-time').textContent = `${i + 1} / ${n}`;
+  if (previewPos != null) {
+    const t = storyAt(s, previewPos);
+    AB('.ab-sub').textContent = `→ ${s.chapters[t.ch].title} · ${Math.round(t.frac * 100)}%`;
+  } else AB('.ab-sub').textContent = `${s.chapters[s.ch].title} · Đoạn ${i + 1}/${n}`;
+  AB('.ab-time').textContent = `${Math.round(pos * 100)}%`;
   AB('.ab-cover').style.setProperty('--h', coverHue(s.story));
   AB('.ab-prev').disabled = s.ch === 0;
   AB('.ab-next').disabled = s.ch >= s.chapters.length - 1;

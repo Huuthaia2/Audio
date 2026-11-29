@@ -88,6 +88,9 @@
       <button class="chip" data-sort="name">Tên A-Z</button>
       <button class="chip" data-sort="size">Dài nhất</button>
       <button class="chip" data-sort="new">Mới cập nhật</button>
+      <button class="chip" data-sort="views" title="Theo lượt đọc trên trang gốc (nguồn fsnovel, alicesw)">Đọc nhiều</button>
+      <button class="chip" data-sort="favs" title="Theo lượt thích trên trang gốc (nguồn alicesw)">Yêu thích</button>
+      <button class="chip" data-sort="rating" title="Theo điểm sao trên trang gốc, có tính số người đánh giá (nguồn truyencogiaothao)">Đánh giá cao</button>
     </div>
     <div class="empty" id="loading"><div class="spinner"></div>Đang tải danh sách...</div>
     <div class="alist" id="storyList"></div>
@@ -106,7 +109,7 @@
 
 <!-- Thanh phát cố định ở đáy: hiện từ lúc bấm Nghe, bấm ✕ để tắt -->
 <div id="abar" hidden>
-  <div class="ab-seek"><div class="ab-fill"></div><input type="range" min="0" max="0" value="0" aria-label="Tua theo đoạn"></div>
+  <div class="ab-seek"><div class="ab-fill"></div><input type="range" min="0" max="1000" value="0" aria-label="Tua cả truyện"></div>
   <div class="ab-row">
     <div class="ab-info" title="Mở truyện đang nghe">
       <div class="ab-cover"><i data-i="headphones"></i></div>

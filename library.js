@@ -6,7 +6,7 @@
 const PER_PAGE = 50;
 let allStories = [];
 let byUid = new Map();
-let sortedByName = [], sortedBySize = [], sortedByNew = []; // sắp sẵn 1 lần lúc tải; lọc giữ nguyên thứ tự ⇒ không phải sắp lại mỗi lần gõ
+let sortedByName = [], sortedBySize = [], sortedByNew = [], sortedByViews = [], sortedByFavs = [], sortedByRating = []; // sắp sẵn 1 lần lúc tải; lọc giữ nguyên thứ tự ⇒ không phải sắp lại mỗi lần gõ
 let filtered = [];
 let lib = { srcs: [], tags: [], sort: 'name', page: 1, hideDone: false, q: '' }; // q = từ khoá đã chốt (Enter / "Xem tất cả")
 let showAllTags = false;           // "Xem tất cả tag": mặc định chỉ 2 dòng
@@ -35,6 +35,16 @@ async function ensureStories() {
   sortedBySize = [...allStories].sort((a, b) => b.size - a.size);
   // Mới cập nhật: theo t (ngày chương mới nhất) giảm dần, truyện không có ngày xếp cuối; cùng ngày giữ thứ tự tên
   sortedByNew = [...sortedByName].sort((a, b) => (b.t || '').localeCompare(a.t || ''));
+  // Đọc nhiều: theo v (lượt đọc trên trang gốc: fsnovel, alicesw) giảm dần; truyện không có v xếp sau theo tên
+  sortedByViews = [...sortedByName].sort((a, b) => (b.v || 0) - (a.v || 0));
+  // Yêu thích: theo f (lượt thích / cất tủ trên trang gốc, hiện có alicesw) giảm dần
+  sortedByFavs = [...sortedByName].sort((a, b) => (b.f || 0) - (a.f || 0));
+  // Đánh giá cao: r = điểm sao, rc = số người đánh giá (truyencogiaothao). Ít người chấm ⇒ kéo về điểm trung bình chung
+  // (trung bình Bayes, như C người chấm thêm mức trung bình) ⇒ 1 người chấm 5★ không vượt truyện 20 người chấm 4,5★
+  const rated = allStories.filter((s) => s.rc);
+  const rMean = rated.reduce((n, s) => n + s.r * s.rc, 0) / (rated.reduce((n, s) => n + s.rc, 0) || 1), C = 5;
+  for (const s of rated) s._rs = (s.r * s.rc + rMean * C) / (s.rc + C);
+  sortedByRating = [...sortedByName].sort((a, b) => (b._rs || 0) - (a._rs || 0));
   restoreLibState();
   libReady = true;
   return true;
@@ -79,7 +89,7 @@ const srcOk = (s) => !lib.srcs.length || lib.srcs.includes(sourceOf(s));
 function renderFilters() {
   const srcCount = {};
   allStories.forEach((s) => srcCount[sourceOf(s)] = (srcCount[sourceOf(s)] || 0) + 1);
-  const ORDER = ['Text Mp3', 'truyencogiaothao', 'alicesw', 'fsnovel', 'langyou', '18av', 'sosing']; // nguồn mới thêm xếp sau
+  const ORDER = ['Text Mp3', 'truyencogiaothao', 'alicesw', 'fsnovel', 'langyou', '18av', 'doctruyen14']; // nguồn mới thêm xếp sau
   const rank = (k) => (ORDER.includes(k) ? ORDER.indexOf(k) : ORDER.length);
   const srcs = Object.keys(srcCount).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   $('srcHead').textContent = `Nguồn (${srcs.length})`;
@@ -96,7 +106,9 @@ function renderTags(baseCount) {
   const count = new Map();
   for (const s of filtered) for (const t of s._tags) count.set(t, (count.get(t) || 0) + 1);
   const tq = removeAccents($('tagSearch').value.trim());
-  const rest = [...count].filter(([t]) => !lib.tags.includes(t)).sort((a, b) => b[1] - a[1]);
+  // Tag trạng thái nguồn (alicesw) luôn đứng đầu, sau đó theo số truyện (anh Thai chốt 2026-11-29)
+  const PIN = ['Không tìm thấy', 'Mất nguồn'], pin = (t) => { const i = PIN.indexOf(t); return i < 0 ? 99 : i; };
+  const rest = [...count].filter(([t]) => !lib.tags.includes(t)).sort((a, b) => pin(a[0]) - pin(b[0]) || b[1] - a[1]);
   const open = showAllTags || !!tq;
   // Thu gọn: chỉ vẽ ~80 tag đầu (2 dòng không chứa nổi hơn), mở ra mới vẽ hết
   const shown = tq ? rest.filter(([t]) => removeAccents(t).includes(tq)) : open ? rest : rest.slice(0, 80);
@@ -141,7 +153,8 @@ function applyFilter(resetPage = true) {
   if (resetPage) lib.page = 1;
   renderFilters();
   const q = lib.q, words = qWords(q);
-  const base = (lib.sort === 'size' ? sortedBySize : lib.sort === 'new' ? sortedByNew : sortedByName).filter((s) => srcOk(s)
+  const sorted = { size: sortedBySize, new: sortedByNew, views: sortedByViews, favs: sortedByFavs, rating: sortedByRating }[lib.sort] || sortedByName;
+  const base = sorted.filter((s) => srcOk(s)
     && (!lib.hideDone || !histGet(s.uid)?.done)
     && qMatch(s, words));
   filtered = lib.tags.length ? base.filter((s) => lib.tags.every((t) => s._tags.has(t))) : base;
@@ -170,7 +183,7 @@ function rowHtml(s, extraSub = '') {
     <button class="acover" style="--h:${coverHue(s)}" aria-label="Phát">${icon('headphones', 'ic-idle')}${icon('play', 'fill ic-play')}${icon('pause', 'fill ic-pause')}<span class="eq"><i></i><i></i><i></i></span></button>
     <div class="ainfo">
       <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}${chapters > 1 ? `<span class="apart">${chapters} chương</span>` : ''}</div>
-      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))} · ${s.t ? `${icon('calendar', 'sm')} ${s.t.split('-').reverse().join('/')} · ` : ''}${info}${fmtSize(s.size)}`}</div>
+      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))} · ${s.t ? `${icon('calendar', 'sm')} ${s.t.split('-').reverse().join('/')} · ` : ''}${s.rc ? `<span title="${s.rc} đánh giá">${icon('star', 'sm')} ${s.r.toLocaleString('vi-VN')}</span> · ` : ''}${s.f ? `${icon('heart', 'sm')} ${s.f.toLocaleString('vi-VN')} · ` : ''}${s.v ? `${icon('eye', 'sm')} ${s.v.toLocaleString('vi-VN')} · ` : ''}${info}${fmtSize(s.size)}`}</div>
     </div>
     ${s.has_sum ? `<button class="abadge" data-sum="${esc(s.uid)}" title="Xem tóm tắt">${icon('fileText', 'sm')}<span>Tóm tắt</span></button>` : ''}
     ${favBtnHtml(s.uid, 'inline')}
@@ -341,6 +354,71 @@ async function renderFavorites(params) {
 }
 
 // =====================================================================
+// Xem nhanh tóm tắt ngay ở danh sách (bảng bật từ đáy), không phải vào trang chi tiết
+// =====================================================================
+const qsumCache = new Map(); // uid ⇒ html tóm tắt đã tải
+let qsumUid = null;
+function quickSumSheet() {
+  let el = $('qsumSheet');
+  if (el) return el;
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="sheet" id="qsumSheet" hidden>
+      <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="qsumHead">
+        <div class="sheet-head"><span class="qsum-title" id="qsumHead"></span><button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
+        <div class="sheet-list sum-body sum-sheet-body" id="qsumBody"></div>
+        <div class="qsum-foot" id="qsumFoot"></div>
+      </div>
+    </div>`);
+  el = $('qsumSheet');
+  el.addEventListener('click', (e) => {
+    if (e.target === el || e.target.closest('[data-close]')) return closeQuickSum();
+    const b = e.target.closest('[data-qact]');
+    if (!b) return;
+    const uid = qsumUid;
+    closeQuickSum();
+    if (b.dataset.qact === 'play') playStory(uid);
+    else location.hash = readLink(uid, b.dataset.qact);
+  });
+  return el;
+}
+async function openQuickSum(uid) {
+  const el = quickSumSheet();
+  const story = (await STORIES).find((x) => x.uid === uid);
+  if (!story) return;
+  qsumUid = uid;
+  $('qsumHead').textContent = story.title;
+  $('qsumFoot').innerHTML = story.has_raw
+    ? `<button class="qsum-btn" data-qact="play">${icon('headphones', 'sm')} Nghe</button>
+       <button class="qsum-btn primary" data-qact="raw">${icon('bookOpen', 'sm')} Đọc truyện</button>`
+    : `<button class="qsum-btn primary" data-qact="sum">${icon('bookOpen', 'sm')} Mở trang truyện</button>`;
+  const body = $('qsumBody');
+  body.scrollTop = 0;
+  el.hidden = false;
+  document.documentElement.classList.add('sheet-open');
+  el.querySelector('[data-close]').focus();
+  if (qsumCache.has(uid)) { body.innerHTML = qsumCache.get(uid); return; }
+  body.innerHTML = '<div class="empty"><div class="spinner"></div>Đang tải tóm tắt...</div>';
+  try {
+    const res = await fetch(`${story.sum_base}/${story.id}`);
+    if (!res.ok) throw new Error();
+    const html = summaryHtml(await res.text());
+    qsumCache.set(uid, html);
+    if (qsumUid === uid) body.innerHTML = html;
+  } catch (e) {
+    if (qsumUid === uid) body.innerHTML = '<div class="empty">Không đọc được bản tóm tắt.</div>';
+  }
+}
+function closeQuickSum() {
+  const el = $('qsumSheet');
+  if (!el || el.hidden) return;
+  el.hidden = true;
+  qsumUid = null;
+  document.documentElement.classList.remove('sheet-open');
+}
+window.addEventListener('hashchange', closeQuickSum);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeQuickSum(); });
+
+// =====================================================================
 // Sự kiện (dùng chung danh sách + lịch sử + yêu thích)
 // =====================================================================
 function onRowClick(e) {
@@ -352,7 +430,7 @@ function onRowClick(e) {
   const rm = e.target.closest('[data-rm]');
   if (rm) { histDel([rm.dataset.rm]); renderHistory(new URLSearchParams(location.hash.split('?')[1] || '')); return true; }
   const sum = e.target.closest('[data-sum]');
-  if (sum) { location.hash = readLink(sum.dataset.sum, 'sum'); return true; }
+  if (sum) { openQuickSum(sum.dataset.sum); return true; }
   const row = e.target.closest('.arow[data-uid]');
   if (row) { location.hash = readLink(row.dataset.uid, row.dataset.mode); return true; }
   return false;
@@ -409,7 +487,8 @@ function qSuggest() {
   const phrase = words.join(' '), best = [[], [], []];
   let n = 0;
   for (const s of sortedByName) {
-    if (!qMatch(s, words)) continue;
+    // Gợi ý theo đúng bộ lọc đang chọn (Nguồn đã tích, Tag, Ẩn truyện đã nghe) ⇒ "Xem tất cả N" = số ở danh sách kết quả
+    if (!srcOk(s) || (lib.hideDone && histGet(s.uid)?.done) || !lib.tags.every((t) => s._tags.has(t)) || !qMatch(s, words)) continue;
     n++;
     const t = s._t ??= ' ' + removeAccents(s.title).replace(/[^a-z0-9]+/g, ' ');
     const r = t.includes(' ' + phrase) ? 0 : words.every((w) => t.includes(' ' + w)) ? 1 : 2;
