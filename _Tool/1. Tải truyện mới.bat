@@ -11,6 +11,9 @@ echo  1. truyencogiaothao  - dan link truyen (1 hoac nhieu link)
 echo        luu vao: Truyen\2-truyencogiaothao
 echo  2. truyensex18       - tu tai het truyen moi tren trang
 echo        luu vao: Truyen\1-Text Mp3\Moi tai
+echo  3. doctruyen14       - tai truyen moi + chuong moi (CHECK TRUNG truoc khi tai)
+echo        luu vao: alicesw\doctruyen14.net\txt  (web: Truyen\8-doctruyen14)
+echo        bi nha mang chan: tool tu bat Cloudflare WARP roi tat lai
 echo  0. Thoat
 echo --------------------------------------------------
 echo  Truyen da co trong kho se tu bo qua.
@@ -21,7 +24,8 @@ set /p c=Chon:
 
 if "%c%"=="1" python "%DL_DIR%\leech_truyencogiaothao.py"
 if "%c%"=="2" python "%DL_DIR%\leech_truyensex18.py"
-if not "%c%"=="1" if not "%c%"=="2" exit /b
+if "%c%"=="3" python "%DL_DIR%\leech_doctruyen14.py"
+if not "%c%"=="1" if not "%c%"=="2" if not "%c%"=="3" exit /b
 
 echo.
 set "u="

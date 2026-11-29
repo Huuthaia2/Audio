@@ -20,6 +20,10 @@ venv.bak/
 # Ignore potential audio files if they are large and not meant to be in git
 *.mp3
 *.wav
+# Chỉ mục check trùng (tự lập lại được, ~100 MB)
+check_trung_cache.pkl*
+# Báo cáo quét truyện vị thành niên (chạy lại được)
+bao_cao_vi_thanh_nien.csv
 # AL/Business Central (from remote template, kept for compatibility if needed)
 .alcache/
 .alpackages/

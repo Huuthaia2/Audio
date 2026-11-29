@@ -15,7 +15,8 @@ META_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 # Nguồn alicesw: file nén + danh sách do sync_alicesw.py ghi (tạm chung repo Audio, sau có thể tách repo riêng)
 ALICE_BASE = "Truyện/4-alicesw"
 ALICE_INDEX = os.path.join(ROOT_DIR, ALICE_BASE, "index.json")
-EXTRA_SOURCES = [("18av", "Truyện/5-18av"), ("fsnovel", "Truyện/6-fsnovel"), ("langyou", "Truyện/7-langyou"), ("sosing", "Truyện/8-sosing")]
+EXTRA_SOURCES = [("18av", "Truyện/5-18av"), ("fsnovel", "Truyện/6-fsnovel"), ("langyou", "Truyện/7-langyou"),  # sosing gộp vào langyou (2026-11-29)
+                 ("doctruyen14", "Truyện/8-doctruyen14")]
 # Bảng gộp file Text Mp3 (ten_1/_2/... ⇒ ten.txt), ghi bởi _Tool/3-Làm sạch text/gop_file_text_mp3.py
 MERGE_MAP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "3-Làm sạch text", "gop_file_map.json")
 
@@ -238,6 +239,12 @@ def main():
             merged = json.load(f)
     except FileNotFoundError:
         merged = {}
+    # Điểm đánh giá truyencogiaothao (giaothao_ratings.py ghi {slug: [điểm, số đánh giá, ngày lấy]}) ⇒ r = điểm, rc = số đánh giá
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "giaothao_ratings.json"), encoding="utf-8") as f:
+            ratings = json.load(f)
+    except FileNotFoundError:
+        ratings = {}
     all_stories = []
     for name, base, sum_base in SOURCES:
         print(f"Scanning {base}...")
@@ -255,6 +262,9 @@ def main():
             if st["uid"] in merged:
                 st["was"] = merged[st["uid"]]
             m = meta.get(re.sub(r'-\d+\.txt$', '', s["file"])) if name == "truyencogiaothao" else None
+            rt = ratings.get(re.sub(r'-\d+\.txt$', '', s["file"])) if name == "truyencogiaothao" else None
+            if rt and rt[1]:
+                st["r"], st["rc"] = rt[0], rt[1]
             if m:
                 if m.get("updated"): st["t"] = m["updated"]
                 if m.get("tags"): st["tags"] = m["tags"]
@@ -275,8 +285,16 @@ def main():
         print(f"Scanning alicesw ({len(alice)} truyện)...")
         ALICE_SUM = "Truyện/3-Tóm tắt/4-alicesw"  # sync_alicesw.py chép từ alicesw/summaries (anh Thai thêm 2026-11-27)
         sources["alicesw"] = [ALICE_BASE, ALICE_SUM, {"gz": True}]
+        # Lượt xem / lượt thích trên alicesw (update_alicesw.py + alicesw_ghep_id.py ghi alicesw_stats.json:
+        # {"stats": {id: [lượt xem, lượt thích]}}) ⇒ "v" (chung với fsnovel ⇒ sắp "Đọc nhiều") + "f"
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "alicesw_stats.json"), encoding="utf-8") as f:
+                alice_stats = json.load(f).get("stats", {})
+        except (FileNotFoundError, ValueError):
+            alice_stats = {}
         for nid, a in alice.items():
             tags = a["tags"]
+            stv = alice_stats.get(nid)
             all_stories.append({
                 "uid": f"alicesw/{nid}.txt",
                 "file": a["file"].rsplit("/", 1)[-1],
@@ -290,6 +308,7 @@ def main():
                 "ch": a["ch"],
                 "author": a["author"],
                 "done": a["done"],
+                **({"v": stv[0], "f": stv[1]} if stv else {}),
             })
 
     # 4 nguồn thêm 2026-11-27 (sync_nguon_khac.py tạo, cùng kiểu file nén như alicesw)
@@ -301,6 +320,12 @@ def main():
             continue
         print(f"Scanning {key} ({len(idx)} truyện)...")
         sources[key] = [base, "", {"gz": True}]
+        # Lượt đọc (fsnovel_views.py ghi views.json: {id: [lượt đọc, ngày lấy]}) ⇒ "v" để web sắp xếp "Đọc nhiều"
+        try:
+            with open(os.path.join(ROOT_DIR, base, "views.json"), encoding="utf-8") as f:
+                views = json.load(f)
+        except FileNotFoundError:
+            views = {}
         for nid, a in idx.items():
             tags = a["tags"]
             st = {
@@ -315,6 +340,9 @@ def main():
                 "ch": a["ch"] or 1,
             }
             if a.get("author"): st["author"] = a["author"]
+            if nid in views: st["v"] = views[nid][0]
+            # sosing gộp vào langyou (2026-11-29): uid cũ "sosing/<id>.txt" ⇒ web chuyển lịch sử nghe + yêu thích sang uid mới
+            if key == "langyou" and a["file"].startswith("sosing.com/"): st["was"] = [f"sosing/{nid}.txt"]
             all_stories.append(st)
 
     add_chapter_counts(all_stories, sources)

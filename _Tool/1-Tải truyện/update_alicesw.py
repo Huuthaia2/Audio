@@ -56,6 +56,27 @@ def save_json(path, data):
     except OSError: pass
 
 
+# Lượt xem / lượt thích (web mới có trong danh sách) ⇒ update_index.py đưa vào stories.json ("v" / "f") để web sắp theo.
+# Quét dừng sớm theo ngày ⇒ chỉ cập nhật truyện đã thấy, truyện khác giữ số lần trước (alicesw_ghep_id.py ghi đủ cả tag).
+STATS_FILE = os.path.join(WEB_TOOL_DIR, "alicesw_stats.json")
+
+
+def save_stats(stubs, dl, st):
+    """stubs {khoá: stub danh sách} ⇒ [xem, thích, ngày ra chương cuối, updated_at]. Ngày chương cuối (web dùng làm ngày
+    cập nhật) chỉ hỏi lại cho truyện có trong kho mà updated_at trên web đã đổi so với lần trước."""
+    try:
+        with open(STATS_FILE, encoding="utf-8") as f:
+            cur = json.load(f).get("stats", {})
+    except (FileNotFoundError, ValueError):
+        cur = {}
+    for key, s in stubs.items():
+        cur[key] = dl.stats_entry(cur.get(key), s.get("views", 0), s.get("favs", 0), s.get("update_date") or "",
+                                  s.get("api_id"), key in st["origin_done"])
+    save_json(STATS_FILE, {"updated": time.strftime("%Y-%m-%d %H:%M"), "stats": cur})
+    print(f"[*] Lượt xem / lượt thích / ngày chương cuối: cập nhật {len(stubs)} truyện ⇒ {os.path.basename(STATS_FILE)}",
+          flush=True)
+
+
 # =====================================================================
 # Bước 2 (tiến trình con, cwd = thư mục alicesw): truyện đang ra có chương mới ⇒ tải lại
 # In "@@prog a b" / "@@cur text" / "@@count key n" cho GUI; dòng khác ⇒ nhật ký.
@@ -64,7 +85,7 @@ def read_origin(path):
     """Đầu file origin ⇒ (id truyện, số chương) — (None, 0) nếu không đọc được"""
     with open(path, encoding="utf-8", errors="replace") as f:
         head = f.read(2000)
-    m = re.search(r"alicesw\.com/novel/(\d+)", head)
+    m = re.search(r"alicesw\.com/(?:novel|books)/(\d+)", head)  # web mới (2026-11-22): /books/<book_no>
     n = re.search(r"^\s*Chương\s*:\s*(\d+)", head, re.M) or re.search(r"\+(\d+) Chuong_origin", os.path.basename(path))
     return (m.group(1) if m else None), (int(n.group(1)) if n else 0)
 
@@ -176,25 +197,31 @@ def tai_truyen(only_check=False, vpn="auto"):
     print("@@step 1 Quét danh sách + tải truyện mới", flush=True)
     if not only_check:
         dl.retry_failed(out, delay, False, st, out, workers=DL_WORKERS)  # như downloader làm lúc bắt đầu
-    seen, pages_ok, total_pages, k, new = {}, set(), 0, 0, 0
+    # Web mới (2026-11-22): danh sách lấy qua API, mỗi truyện có sẵn số chương + lượt xem / lượt thích.
+    # Khoá truyện = ID cũ nếu đã ghép (alicesw_ghep_id.py ⇒ _book_map.json), không thì book_no.
+    seen, nchap, stats, pages_ok, total_pages, k, new = {}, {}, {}, set(), 0, 0, 0
     for page, total_pages, novels in dl.iter_listing_pages(LIST_URL):
         pages_ok.add(page)
         print(f"\n── Trang {page}/{total_pages} ({len(novels)} truyen) ──", flush=True)
         for stub in novels:
-            m = re.search(r"/novel/(\d+)", stub["novel_url"])
-            if not m:
+            key = stub.get("key") or dl.novel_key(stub["novel_url"])
+            if not key.isdigit():
                 continue
-            seen[m.group(1)] = stub.get("update_date") or "?"
+            seen[key] = stub.get("update_date") or "?"
+            if stub.get("chapters"):
+                nchap[key] = stub["chapters"]
+            if "views" in stub:
+                stats[key] = stub
             k += 1
-            if dl._is_fully_done(m.group(1), st, False):
+            if dl._is_fully_done(key, st, False):
                 print(f"[#{k}] (da xong) {stub['title'][:40]} - bo qua")
             elif only_check:
                 new += 1
                 print(f"[#{k}] (moi) {stub['title']}")
             else:
                 dl._process_stubs([stub], out, delay, False, st, out, label=f"#{k}", workers=DL_WORKERS)
-                if m.group(1) in st["origin_done"] and m.group(1) not in st["origin_fail"]:
-                    dates[m.group(1)] = seen[m.group(1)]  # vừa tải đủ ⇒ bước 2 khỏi kiểm lại
+                if key in st["origin_done"] and key not in st["origin_fail"]:
+                    dates[key] = seen[key]  # vừa tải đủ ⇒ bước 2 khỏi kiểm lại
                     save_json(STATE_FILE, state)
                 else:
                     had_err = True
@@ -210,6 +237,8 @@ def tai_truyen(only_check=False, vpn="auto"):
     print(f"\n[*] Danh sách: {len(pages_ok)}/{total_pages} trang, {len(seen)} truyện"
           + (f", {new} truyện mới chưa tải" if only_check else "")
           + ("" if full_scan or by_date else " — CHƯA quét đủ trang (lỗi mạng / bị chặn)") + ".", flush=True)
+    if stats and not only_check:
+        save_stats(stats, dl, st)
 
     # ---------- Bước 2: truyện đang ra có ngày cập nhật khác lần kiểm trước ⇒ đếm chương ----------
     print("@@step 2 Kiểm truyện đang ra có chương mới", flush=True)
@@ -219,9 +248,14 @@ def tai_truyen(only_check=False, vpn="auto"):
         return 0
     ongoing = scan_ongoing(out / "origin", st["origin_done"])
     missing = [nid for nid in ongoing if nid not in seen] if full_scan else []
-    cand = sorted((nid for nid in ongoing if nid in seen and (seen[nid] == "?" or dates.get(nid) != seen[nid])),
+    # Danh sách web mới có sẵn số chương ⇒ chỉ kiểm truyện web nhiều chương hơn bản đã tải (không phải hỏi từng truyện)
+    for nid in ongoing:
+        if nid in nchap and nchap[nid] <= ongoing[nid][0]:
+            dates[nid] = seen[nid]
+    cand = sorted((nid for nid in ongoing if nid in seen and (seen[nid] == "?" or dates.get(nid) != seen[nid])
+                   and nchap.get(nid, 10 ** 9) > ongoing[nid][0]),
                   key=lambda i: ongoing[i][1])
-    print(f"[*] {len(ongoing)} truyện đang ra (chưa _end): {len(cand)} có ngày cập nhật khác lần kiểm trước ⇒ đếm chương"
+    print(f"[*] {len(ongoing)} truyện đang ra (chưa _end): {len(cand)} có chương mới trên web"
           + (f"; {len(missing)} truyện không có trong danh sách tag 母子 ⇒ bỏ qua" if missing else "") + ".", flush=True)
     if only_check:
         for nid in cand[:20]:
@@ -253,7 +287,7 @@ def tai_truyen(only_check=False, vpn="auto"):
             continue
 
         print(f"\n[{i}/{len(cand)}] {name} ({old_n} → {len(chapters)} chương)", flush=True)
-        info = dl.get_novel_info(f"{dl.BASE_URL}/novel/{nid}.html")
+        info = dl.get_novel_info(dl.novel_url_for_key(nid))
         if not info:
             print("  [!] Không lấy được thông tin truyện — lần sau thử lại.", flush=True)
             print("@@count err 1", flush=True)

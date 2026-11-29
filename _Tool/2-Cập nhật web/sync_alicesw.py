@@ -23,6 +23,22 @@ SKIP_TAGS = {"R-18", "Tiếng Trung"}  # không phải thể loại (anh Thai ch
 DICH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alicesw_dich.json")
 
 
+BOOK_MAP = os.path.join(os.path.dirname(SRC_DIR), "_book_map.json")  # alicesw_ghep_id.py ghi: ID cũ ⇒ book_no web mới
+TAG_LOST = "Không tìm thấy"
+STATS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alicesw_stats.json")  # [xem, thích, ngày web]
+TAG_NOSRC = "Mất nguồn"  # truyện không còn bản gốc lẫn bản dịch trong alicesw/downloaded, chỉ còn .gz trên web
+
+
+def load_book_map():
+    """({ID cũ: book_no}, đã ghép trọn chưa)"""
+    try:
+        with open(BOOK_MAP, encoding="utf-8") as f:
+            d = json.load(f)
+        return {str(k): str(v) for k, v in d.get("old_to_no", {}).items()}, "updated" in d
+    except (FileNotFoundError, ValueError):
+        return {}, False
+
+
 def load_dich():
     try:
         with open(DICH, encoding="utf-8") as f:
@@ -37,7 +53,7 @@ def apply_dich(info, tmap, amap, missing, tvals):
     for t in info["tags"]:
         n = tmap.get(t)
         if n is None:
-            if t not in tvals:  # đã là tag dịch rồi (mục cũ giữ lại từ index) thì không báo thiếu
+            if t not in tvals and t not in (TAG_LOST, TAG_NOSRC):  # đã là tag dịch rồi (mục cũ giữ lại từ index) thì không báo thiếu
                 missing["tags"].add(t)
             n = t
         # Tag gộp "Sa đọa / Huấn luyện" ⇒ tách thành từng tag riêng (lọc được từng cái)
@@ -61,7 +77,7 @@ def field(head, name):
 def read_info(path, folder):
     with open(path, encoding="utf-8", errors="replace") as f:
         head = f.read(4000)
-    m = re.search(r"alicesw\.com/novel/(\d+)", head)
+    m = re.search(r"alicesw\.com/(?:novel|books)/(\d+)", head)  # web mới (2026-11-22): /books/<book_no>
     if not m:
         return None
     # Tên = dòng đầu tiên có chữ sau dòng "=====" mở đầu khối thông tin
@@ -103,7 +119,7 @@ def origin_novel_ids():
         if not name.endswith(".txt"):
             continue
         with open(os.path.join(ORIGIN_DIR, name), encoding="utf-8", errors="replace") as f:
-            m = re.search(r"alicesw\.com/novel/(\d+)", f.read(2000))
+            m = re.search(r"alicesw\.com/(?:novel|books)/(\d+)", f.read(2000))
         if m:
             ids.add(m.group(1))
     return ids
@@ -162,16 +178,21 @@ def main():
                 tags.append(c)
         info["tags"] = tags
 
-    # 2) Nén file đổi / mới
+    # 2) Nén file đổi / mới. Truyện cũ đã ghép với web mới ⇒ link "Nguồn" đổi sang /books/<book_no> (link /novel/ cũ chết)
+    book_map, map_done = load_book_map()
     changed = 0
     for i, (nid, info) in enumerate(sorted(best.items())):
         gz = os.path.join(TXT_DIR, nid + ".txt.gz")
         o = old.get(nid)
-        if o and o.get("src_size") == info["src_size"] and o.get("src_mtime") == info["src_mtime"] and os.path.exists(gz):
+        info["book_no"] = book_map.get(nid, "")
+        if (o and o.get("src_size") == info["src_size"] and o.get("src_mtime") == info["src_mtime"]
+                and o.get("book_no", "") == info["book_no"] and os.path.exists(gz)):
             info["size"] = o["size"]
             continue
         with open(os.path.join(SRC_DIR, info["file"]), "rb") as f:
             data = f.read()
+        if info["book_no"]:
+            data = data.replace(f"alicesw.com/novel/{nid}.html".encode(), f"alicesw.com/books/{info['book_no']}".encode(), 1)
         # mtime cố định = 0 ⇒ nén lại cùng nội dung ra file y hệt (git không thấy đổi)
         with open(gz, "wb") as f:
             with gzip.GzipFile(fileobj=f, mode="wb", compresslevel=9, mtime=0) as z:
@@ -181,26 +202,63 @@ def main():
         if changed % 100 == 0:
             print(f"    -> đã nén {changed} truyện...")
 
-    # 3) Xoá .gz của truyện không còn. Không thấy bản dịch lần quét này (bộ dịch đang ghi dở / dịch lỗi / đổi tên)
-    #    nhưng id còn trong origin/ ⇒ giữ .gz + mục index cũ; chỉ xoá khi id không còn cả trong origin/
+    # 3) Truyện có .gz mà lần quét này không thấy bản dịch:
+    #    - id còn trong origin/ (bộ dịch đang ghi dở / dịch lỗi / đổi tên) ⇒ giữ .gz + mục index cũ
+    #    - không còn cả bản gốc lẫn bản dịch (mất nguồn) ⇒ VẪN GIỮ trên web + tag "Mất nguồn" (anh Thai chốt 2026-11-29:
+    #      không được xoá; trước đây xoá ⇒ suýt mất 130 truyện). Chỉ xoá .gz không có cả mục index (file mồ côi).
     origin_ids = origin_novel_ids()
-    removed, kept = 0, 0
+    removed, kept, nosrc = 0, 0, set()
     for name in os.listdir(TXT_DIR):
         nid = name[:-7]
         if not name.endswith(".txt.gz") or nid in best:
             continue
-        if origin_ids is None or nid in origin_ids:
-            if nid in old:
-                best[nid] = {"id": nid, **old[nid]}
-                apply_dich(best[nid], tmap, amap, missing, tvals)
+        if nid in old:
+            best[nid] = {"id": nid, **old[nid]}
+            apply_dich(best[nid], tmap, amap, missing, tvals)
+            if origin_ids is not None and nid not in origin_ids:
+                nosrc.add(nid)
             kept += 1
         else:
             os.remove(os.path.join(TXT_DIR, name))
             removed += 1
+    for nid, info in best.items():
+        info["tags"] = [t for t in info["tags"] if t != TAG_NOSRC] + ([TAG_NOSRC] if nid in nosrc else [])
     if kept:
-        print(f"[*] Giữ {kept} truyện chưa có bản dịch lần này (id còn trong origin/)")
+        print(f"[*] Giữ {kept} truyện chưa có bản dịch lần này ({len(nosrc)} truyện mất cả bản gốc ⇒ tag \"{TAG_NOSRC}\")")
 
-    index = {nid: {k: v for k, v in info.items() if k != "id"} for nid, info in sorted(best.items())}
+    # Truyện cũ (ID < 100000) không ghép được với web mới = link chết, không tìm thấy trên alicesw nữa ⇒ tag
+    # "Không tìm thấy" (anh Thai chốt 2026-11-29). Chỉ gắn khi alicesw_ghep_id.py đã chạy trọn (map có "updated").
+    if map_done:
+        lost = 0
+        for nid, info in best.items():
+            tags = [t for t in info["tags"] if t != TAG_LOST]
+            # Chỉ truyện còn bản gốc chữ Hán (đã so nội dung mà không thấy); không có bản gốc ⇒ không kiểm được ⇒ để nguyên
+            if nid.isdigit() and int(nid) < 100000 and nid not in book_map and origin_ids and nid in origin_ids:
+                tags.append(TAG_LOST)
+                lost += 1
+            info["tags"] = tags
+        print(f"[*] {lost} truyện cũ không tìm thấy trên web alicesw mới ⇒ tag \"{TAG_LOST}\"")
+    else:
+        print("[!] alicesw_ghep_id.py chưa chạy xong ⇒ chưa gắn tag \"Không tìm thấy\", chưa đổi link sang web mới hết")
+
+    # "t" (ngày cập nhật ⇒ nhãn "Mới", sắp "Mới cập nhật") = ngày cập nhật trên alicesw (alicesw_stats.json), KHÔNG dùng
+    # ngày sửa file: tool khác chạm vào bản dịch là cả nghìn truyện thành "mới" (lỗi thật 2026-11-29).
+    # Truyện "Không tìm thấy" / "Mất nguồn" không còn ngày tin được ⇒ để trống (không nhãn Mới, xếp cuối).
+    try:
+        with open(STATS_FILE, encoding="utf-8") as f:
+            web_stats = json.load(f).get("stats", {})
+    except (FileNotFoundError, ValueError):
+        web_stats = {}
+    for nid, info in best.items():
+        st = web_stats.get(nid)
+        if st and len(st) > 2 and st[2]:
+            info["t"] = st[2]
+        elif TAG_LOST in info["tags"] or TAG_NOSRC in info["tags"]:
+            info["t"] = ""
+        elif nid in old and old[nid].get("ch") == info.get("ch") and old[nid].get("t"):
+            info["t"] = old[nid]["t"]  # chưa có ngày trên web ⇒ giữ ngày cũ khi số chương không đổi
+
+    index ={nid: {k: v for k, v in info.items() if k != "id"} for nid, info in sorted(best.items())}
     with open(INDEX, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
     gz_mb = sum(os.path.getsize(os.path.join(TXT_DIR, n)) for n in os.listdir(TXT_DIR) if n.endswith(".txt.gz")) / 1e6

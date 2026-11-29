@@ -2,7 +2,7 @@
 #   18av.mm-cg/txt            ⇒ Truyện/5-18av      (bỏ txt/trung = bản trùng)
 #   fsnovel.com/downloaded/*  ⇒ Truyện/6-fsnovel   (thư mục con = thể loại)
 #   langyou4.langyou895/txt   ⇒ Truyện/7-langyou   (bỏ temp/ = bản sao, txt/trung_da_co = trùng)
-#   sosing.com/txt/_mecon     ⇒ Truyện/8-sosing    (bỏ txt/_da_co = đã có ở nguồn khác)
+#   sosing.com/txt/_mecon     ⇒ Truyện/7-langyou   (gộp chung langyou từ 2026-11-29; bỏ txt/_da_co = đã có ở nguồn khác)
 # - Mỗi truyện ⇒ <id>.txt.gz, id = 10 ký tự đầu sha1 của link Nguồn ⇒ ổn định khi file gốc đổi tên (lịch sử nghe không mất)
 # - BỎ khối thông tin đầu file (==== … ====) ⇒ giọng đọc không đọc "Tên gốc: <chữ Hán>", "Nguồn: https://…"
 # - sosing "[ Phần 1/9 ]" + dòng "-----" ⇒ dòng mốc "==== Phần 1 ====" (web chia chương theo mốc này)
@@ -22,12 +22,15 @@ ROOT_DIR = os.path.dirname(os.path.dirname(HERE))
 ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
 DICH = os.path.join(HERE, "alicesw_dich.json")
 
-# (khoá nguồn, thư mục đích, thư mục gốc, có lấy thư mục con không, thư mục con bỏ qua)
+# (khoá nguồn, thư mục đích, [(thư mục gốc, có lấy thư mục con không, thư mục con bỏ qua), ...])
+# sosing (6 truyện) gộp vào langyou từ 2026-11-29 cho gọn: trước là Truyện/8-sosing, uid "sosing/<id>.txt"
+# ⇒ update_index.py ghi was = uid cũ cho truyện có file "sosing.com/..." ⇒ web chuyển lịch sử nghe sang uid mới
 SOURCES = [
-    ("18av", "Truyện/5-18av", "18av.mm-cg/txt", False, set()),
-    ("fsnovel", "Truyện/6-fsnovel", "fsnovel.com/downloaded", True, {"hoc-sinh-thay-co"}),
-    ("langyou", "Truyện/7-langyou", "langyou4.langyou895/txt", False, set()),
-    ("sosing", "Truyện/8-sosing", "sosing.com/txt/_mecon", False, set()),
+    ("18av", "Truyện/5-18av", [("18av.mm-cg/txt", False, set())]),
+    ("fsnovel", "Truyện/6-fsnovel", [("fsnovel.com/downloaded", True, {"hoc-sinh-thay-co"})]),
+    ("langyou", "Truyện/7-langyou", [("langyou4.langyou895/txt", False, set()), ("sosing.com/txt/_mecon", False, set())]),
+    # doctruyen14.net (tiếng Việt sẵn, thêm 2026-11-29): _Tool/1-Tải truyện/leech_doctruyen14.py tải + check trùng trước
+    ("doctruyen14", "Truyện/8-doctruyen14", [("doctruyen14.net/txt", False, set())]),
 ]
 # Thư mục thể loại fsnovel ⇒ tên hiển thị
 FS_CAT = {
@@ -43,7 +46,9 @@ SKIP_TAGS = {"R-18", "Tiếng Trung", "Featured", "(không rõ)", "không rõ"}
 HAN = re.compile(r"[一-鿿぀-ヿ]")
 # Truyện về trẻ vị thành niên ⇒ không đưa lên web
 MINOR = re.compile(r"loli|lolita|ấu dâm|ấu nữ|ấu đồng|trẻ em|trẻ con|học sinh|nữ sinh|nam sinh|cấp (1|2|3)|tiểu học|trung học|shota|chính thái|"
-                   r"vị thành niên|萝莉|幼女|幼童|正太|小学|初中|中学生", re.I)
+                   r"vị thành niên|萝莉|幼女|幼童|正太|小学|初中|中学生|"
+                   # tuổi ghi bằng số / chữ (2026-11-29: doctruyen14 lọt "Vào đời tuổi 16...", "...Cậu Con Trai 5 Tuổi", "Bé Gái")
+                   r"(?<!\d)(?:[1-9]|1[0-7])\s*tuổi|tuổi\s*(?:[1-9]|1[0-7])(?!\d)|tuổi dậy thì|thiếu niên|bé gái|cậu bé|con nít", re.I)
 
 
 def field(head, *names):
@@ -118,11 +123,12 @@ def read_info(path, src, cat, tmap):
     }
 
 
-def sync_one(src, out_rel, in_rel, recursive, skip_dirs, tmap):
-    in_dir = os.path.join(ALICE_DIR, in_rel)
+def sync_one(src, out_rel, inputs, tmap):
     out_dir = os.path.join(ROOT_DIR, out_rel)
-    if not os.path.isdir(in_dir):
-        print(f"[!] {src}: không thấy {in_dir}")
+    missing = [os.path.join(ALICE_DIR, r) for r, _, _ in inputs if not os.path.isdir(os.path.join(ALICE_DIR, r))]
+    if missing:
+        # Thiếu 1 thư mục gốc mà vẫn chạy ⇒ xoá mất truyện của thư mục đó trên web ⇒ dừng nguồn này
+        print(f"[!] {src}: không thấy {', '.join(missing)}")
         return
     os.makedirs(out_dir, exist_ok=True)
     idx_path = os.path.join(out_dir, "index.json")
@@ -133,13 +139,15 @@ def sync_one(src, out_rel, in_rel, recursive, skip_dirs, tmap):
         old = {}
 
     files = []
-    if recursive:
-        for d in sorted(os.listdir(in_dir)):
-            p = os.path.join(in_dir, d)
-            if os.path.isdir(p) and d not in skip_dirs:
-                files += [(os.path.join(p, n), FS_CAT.get(d, d)) for n in os.listdir(p) if n.endswith(".txt")]
-    else:
-        files = [(os.path.join(in_dir, n), "") for n in os.listdir(in_dir) if n.endswith(".txt")]
+    for in_rel, recursive, skip_dirs in inputs:
+        in_dir = os.path.join(ALICE_DIR, in_rel)
+        if recursive:
+            for d in sorted(os.listdir(in_dir)):
+                p = os.path.join(in_dir, d)
+                if os.path.isdir(p) and d not in skip_dirs:
+                    files += [(os.path.join(p, n), FS_CAT.get(d, d)) for n in os.listdir(p) if n.endswith(".txt")]
+        else:
+            files += [(os.path.join(in_dir, n), "") for n in os.listdir(in_dir) if n.endswith(".txt")]
 
     best, minor, dup = {}, 0, 0
     for path, cat in files:
@@ -189,8 +197,8 @@ def sync_one(src, out_rel, in_rel, recursive, skip_dirs, tmap):
 
 _SPLIT = None
 def count_ch(text):
-    """Số chương = đếm bằng CHÍNH hàm chia chương của web (reader.js, qua Node) ⇒ khớp lúc mở truyện; không có Node ⇒ 1."""
-    global _SPLIT
+    """Số chương = đếm bằng CHÍNH hàm chia chương của web (reader.js, qua Node) ⇒ khớp lúc mở truyện;
+    không có Node ⇒ đếm bằng Python của update_index.py (gần đúng). Trước đây trả 1 ⇒ máy thiếu Node ghi mọi truyện = 1 chương"""
     import subprocess, tempfile
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as tf:
         tf.write(text)
@@ -199,11 +207,14 @@ def count_ch(text):
               "const f=new Function(src.slice(src.indexOf('function splitIntoChapters'),src.indexOf('// Chia 1 đoạn văn'))+';return splitIntoChapters;')();"
               "process.stdout.write(String(f(fs.readFileSync(process.argv[2],'utf8'),'x').length))")
         r = subprocess.run(["node", "-e", js, os.path.join(ROOT_DIR, "reader.js"), tf.name], capture_output=True, text=True, timeout=60)
-        return int(r.stdout) if r.returncode == 0 and r.stdout.strip().isdigit() else 1
+        if r.returncode == 0 and r.stdout.strip().isdigit():
+            return int(r.stdout)
     except (OSError, ValueError, subprocess.TimeoutExpired):
-        return 1
+        pass
     finally:
         os.remove(tf.name)
+    from update_index import count_chapters
+    return max(1, count_chapters(text))
 
 
 def main():
