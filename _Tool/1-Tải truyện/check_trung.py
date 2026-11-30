@@ -149,17 +149,31 @@ def _work_bg(path):
 # ---------------------------------------------------------------- lớp chữ Hán
 HAN_RE = re.compile(r"[一-鿿]+")
 _CC = None
-def t2s(s):
-    """Phồn thể ⇒ giản thể (opencc). Không có opencc ⇒ giữ nguyên (chỉ khớp được cùng hệ chữ)."""
+_CC_WARNED = False
+
+
+def cc_ok():
+    """Máy có opencc dùng được không. Chỉ mục chữ Hán lưu kèm cờ này (khoá "hcc") ⇒ cài opencc xong, lần nạp sau TỰ dựng lại
+    phần chữ Hán (bản dựng lúc chưa có opencc giữ nguyên phồn thể ⇒ so với truyện mới đã đổi giản thể sẽ lệch)."""
     global _CC
     if _CC is None:
         try:
             from opencc import OpenCC
             _CC = OpenCC("t2s")
         except Exception:
-            print("[!] Chưa có opencc (pip install opencc) ⇒ phồn thể và giản thể sẽ không khớp nhau", flush=True)
             _CC = False
-    return _CC.convert(s) if _CC else s
+    return bool(_CC)
+
+
+def t2s(s):
+    """Phồn thể ⇒ giản thể (opencc). Không có opencc ⇒ giữ nguyên (chỉ khớp được cùng hệ chữ)."""
+    global _CC_WARNED
+    if not cc_ok():
+        if not _CC_WARNED:
+            print("[!] Chưa có opencc (pip install opencc) ⇒ phồn thể và giản thể sẽ không khớp nhau", flush=True)
+            _CC_WARNED = True
+        return s
+    return _CC.convert(s)
 
 
 def han_text(text):
@@ -342,7 +356,7 @@ class Index:
         tmp = CACHE + ".tmp"
         with open(tmp, "wb") as f:
             pickle.dump({"v": VERSION, "N": self.N, "df": self.df, "docs": self.docs, "bg": self.bg, "han": self.han,
-                         "hv": HAN_VERSION}, f, protocol=5)
+                         "hv": HAN_VERSION, "hcc": cc_ok()}, f, protocol=5)
         os.replace(tmp, CACHE)
 
     def build_bg(self, workers=None):
@@ -364,7 +378,10 @@ class Index:
                 d = pickle.load(f)
             if d.get("v") == VERSION:
                 idx.N, idx.df, idx.docs, idx.bg = d["N"], d["df"], d["docs"], d.get("bg")
-                idx.han = (d.get("han") or {}) if d.get("hv") == HAN_VERSION else {}
+                # Phần chữ Hán dựng lại khi đổi cách đọc (HAN_VERSION) hoặc khi máy vừa cài / gỡ opencc (bản cũ không có
+                # khoá "hcc" = dựng lúc chưa có opencc)
+                same_cc = d.get("hcc", False) == cc_ok()
+                idx.han = (d.get("han") or {}) if d.get("hv") == HAN_VERSION and same_cc else {}
         full = idx.update(workers)
         if full or idx.bg is None:
             idx.build_bg(workers)

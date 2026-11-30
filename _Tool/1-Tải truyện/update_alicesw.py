@@ -29,7 +29,9 @@ SITE = "https://www.alicesw.com"
 # tag "mẹ con" như run_download.bat, sắp theo NGÀY CẬP NHẬT mới trước (anh Thai chốt 2026-11-26) ⇒ gặp trang toàn truyện
 # cập nhật trước mốc thì dừng quét (~20 trang thay vì 228 trang). Mốc = ngày HÔM TRƯỚC của lần tải trót lọt gần nhất
 # (state "last_run", anh Thai chốt 2026-11-26 — lùi 1 ngày cho thư thả); chưa có last_run ⇒ STOP_BEFORE.
-LIST_URL = SITE + "/search?q=母子&f=tag&sort=update_time_DESC"
+# Web mới (anh Thai chốt 2026-11-30): link tìm theo ĐÚNG tag "/search?tag=母子&sort=latest" (link cũ q=…&f=tag là tìm
+# theo từ khoá). sort=latest = mới RA CHƯƠNG trước (last_chapter_at) — downloader lấy đúng trường này làm update_date.
+LIST_URL = SITE + "/search?tag=母子&sort=latest"
 STOP_BEFORE = "2026-05-01"
 OUT_REL = os.path.join("Truyện", "4-alicesw")
 STEPS = 4

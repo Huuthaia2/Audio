@@ -10,10 +10,10 @@ echo            DICH TRUYEN NGUON ALICESW
 echo ==================================================
 echo  Nguon:   %ALICE_DIR%\downloaded\origin (tieng Trung)
 echo  Dich:    Google, 3 truyen cung luc
-echo  Luu vao: %ALICE_DIR%\downloaded	ranslated
+echo  Luu vao: %ALICE_DIR%\downloaded\translated
 echo.
 echo  3. Dich ban goc moi / co chuong moi (chi dich chuong moi)
-echo  4. Dong bo Truyen-alicesw + lam lai stories.json (KHONG push)
+echo  4. Dong bo Truyen\4-alicesw + lam lai stories.json (KHONG push)
 echo  - Muon dua len web online: chay "2. Cap nhat web.bat"
 echo.
 echo  Cua so tien do se hien len - dung tat cua so nay.

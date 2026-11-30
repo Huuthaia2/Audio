@@ -184,7 +184,9 @@ def main():
     for i, (nid, info) in enumerate(sorted(best.items())):
         gz = os.path.join(TXT_DIR, nid + ".txt.gz")
         o = old.get(nid)
-        info["book_no"] = book_map.get(nid, "")
+        # Máy không có _book_map.json (alicesw_ghep_id.py chạy ở máy khác) ⇒ giữ book_no đã lưu trong index cũ. Trước đây
+        # ra "" ⇒ nén lại MẤT link /books/ ⇒ 1.961 truyện lùi về link /novel/ đã chết (lỗi thật 2026-11-30)
+        info["book_no"] = book_map.get(nid) or (o or {}).get("book_no", "")
         if (o and o.get("src_size") == info["src_size"] and o.get("src_mtime") == info["src_mtime"]
                 and o.get("book_no", "") == info["book_no"] and os.path.exists(gz)):
             info["size"] = o["size"]
