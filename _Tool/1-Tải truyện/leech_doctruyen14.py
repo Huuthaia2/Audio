@@ -18,6 +18,7 @@ import sys
 import json
 import html
 import time
+import hashlib
 import argparse
 import subprocess
 import threading
@@ -31,6 +32,8 @@ ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
 OUT_DIR = os.path.join(ALICE_DIR, "doctruyen14.net", "txt")
 STATE = os.path.join(ALICE_DIR, "doctruyen14.net", "state.json")
 WEB_KEY_DIR = "Truyện/8-doctruyen14"   # thư mục web ⇒ loại chính truyện này khi check trùng lúc cập nhật
+# Truyện đã gỡ vì trùng (soat_trung_doctruyen14.py --go ghi, commit chung repo) ⇒ mọi máy bỏ qua, không tải lại
+REMOVED_JSON = os.path.join(ROOT_DIR, "Truyện", "8-doctruyen14", "removed.json")
 BASE = "https://doctruyen14.net"
 CAT_MAIN = 2                          # Truyện Sex Người Lớn
 CAT_SKIP = {38, 182}                  # Học Sinh, Loli ⇒ không đưa lên web
@@ -40,7 +43,8 @@ MINOR = re.compile(r"loli|lolita|ấu dâm|ấu nữ|trẻ em|trẻ con|học si
                    r"shota|vị thành niên|"
                    # tuổi ghi bằng số / chữ (2026-11-29: lọt "Vào đời tuổi 16...", "...Cậu Con Trai 5 Tuổi", "Bé Gái")
                    r"(?<!\d)(?:[1-9]|1[0-7])\s*tuổi|tuổi\s*(?:[1-9]|1[0-7])(?!\d)|tuổi dậy thì|thiếu niên|bé gái|cậu bé|con nít", re.I)
-DUP_LEVEL = 2                         # check_trung: 4 TRÙNG, 3 TRÙNG 1 PHẦN, 2 GẦN TRÙNG (khác bản dịch), 1 nghi
+DUP_LEVEL = 3                         # check_trung: 4 TRÙNG, 3 TRÙNG 1 PHẦN, 2 GẦN TRÙNG, 1 nghi. CHỈ gỡ bản SAO (muc>=3):
+                                      # khác bản dịch (muc=2) GIỮ lại, để nút "Truyện trùng" bên người đọc lo (anh Thai chốt 2026-11-30)
 HEADING = re.compile(r"^\s*(chương|chap|chapter|phần|hồi)\s*\d+", re.I | re.M)
 
 _lock = threading.Lock()
@@ -90,7 +94,7 @@ def list_posts():
     out, page = [], 1
     while True:
         txt, hd = get(f"{BASE}/wp-json/wp/v2/posts?categories={CAT_MAIN}&per_page=100&page={page}"
-                      "&_fields=id,slug,link,modified,date,title,categories")
+                      "&_fields=id,slug,link,modified,date,title,categories,tags")
         if not txt:
             break
         items = json.loads(txt)
@@ -103,9 +107,21 @@ def list_posts():
     return out
 
 
-def categories():
-    txt, _ = get(f"{BASE}/wp-json/wp/v2/categories?per_page=100&_fields=id,name")
-    return {c["id"]: html.unescape(c["name"]) for c in json.loads(txt)} if txt else {}
+def tag_names():
+    """{tag_id: tên} của taxonomy "Thể Loại" (WP post_tag) — web chỉ dùng nhóm này (anh Thai chốt 2026-11-30)"""
+    out, page = {}, 1
+    while True:
+        txt, hd = get(f"{BASE}/wp-json/wp/v2/tags?per_page=100&page={page}&_fields=id,name")
+        if not txt:
+            break
+        items = json.loads(txt)
+        for t in items:
+            out[t["id"]] = html.unescape(t["name"]).strip()
+        total = int(hd.get("X-WP-TotalPages") or hd.get("x-wp-totalpages") or page)
+        if page >= total or not items:
+            break
+        page += 1
+    return out
 
 
 def page_text(h):
@@ -182,11 +198,24 @@ class Dedup:
 
 
 # ---------------------------------------------------------------- tải 1 truyện
-def write_story(p, cats, author, pages, mod):
+def story_tags(p, tagmap):
+    """Thể Loại (WP tags) của 1 truyện ⇒ list tên, bỏ rỗng / trùng.
+    Vài truyện gắn 1 tag kiểu cục hashtag "#truyensex #ngoaitinh ..." ⇒ tách từng hashtag (4% truyện, 2026-11-30)."""
+    out = []
+    for c in p.get("tags", []):
+        t = tagmap.get(c, "")
+        parts = t.split() if t.count("#") >= 2 else [t]
+        for x in parts:
+            x = x.lstrip("#").strip()
+            if x and x != "Chưa phân loại" and x not in out:
+                out.append(x)
+    return out
+
+
+def write_story(p, tagmap, author, pages, mod):
     # "Tên truyện – Update Chương 29" ⇒ bỏ đuôi cập nhật (đổi theo mỗi chương mới)
     title = re.sub(r"\s*[–\-]\s*(update|cập nhật)\b.*$", "", html.unescape(p["title"]["rendered"]), flags=re.I).strip()
-    tags =[cats.get(c, "") for c in p["categories"] if c != CAT_MAIN and c in cats]
-    tags = [re.sub(r"^Truyện Sex ", "", t) for t in tags if t and t != "Chưa phân loại"]
+    tags = story_tags(p, tagmap)
     has_head = any(HEADING.search(t) for t in pages)
     parts = []
     for n, t in enumerate(pages, 1):
@@ -203,7 +232,7 @@ def write_story(p, cats, author, pages, mod):
     os.replace(tmp, os.path.join(OUT_DIR, p["slug"] + ".txt"))
 
 
-def job(p, cats, dd, state, pool, stop, delay):
+def job(p, tagmap, dd, state, pool, stop, delay):
     """1 truyện: trang 1 ⇒ check trùng ⇒ các trang còn lại tải SONG SONG qua pool trang (truyện 230 trang không còn chậm)"""
     slug, mod = p["slug"], p["modified"]
     old = state.get(slug, {})
@@ -238,7 +267,7 @@ def job(p, cats, dd, state, pool, stop, delay):
         pages.append(r[0])
     if not any(pages):
         return slug, {"st": "loi", "mod": "", "why": "trang rỗng"}
-    write_story(p, cats, author, pages, mod)
+    write_story(p, tagmap, author, pages, mod)
     if dd:
         with _lock:
             dd.add(slug, "\n\n".join(pages[:2]))
@@ -264,7 +293,103 @@ class Ui:
             self.q.put(("prog", done, total, dict(cnt), cur))
 
 
+def write_atomic(path, text):
+    """Ghi .tmp + os.replace, retry khi Windows báo PermissionError [WinError 5] (diệt virus / VS Code giữ file)"""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    for i in range(20):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            time.sleep(0.25)
+    os.replace(tmp, path)
+
+
+WEB_INDEX = os.path.join(ROOT_DIR, "Truyện", "8-doctruyen14", "index.json")
+
+
+def web_clean(names):
+    """Chuẩn hoá tag giống sync_nguon_khac.clean_tags cho tag tiếng Việt (viết hoa đầu, bỏ trùng)."""
+    out = []
+    for t in names:
+        t = t.strip()
+        t = t[:1].upper() + t[1:] if t else t
+        if t and t not in out:
+            out.append(t)
+    return out
+
+
+def run_refresh(a, ui, stop):
+    """--refresh-tags: cập nhật Thể Loại (WP tags) cho truyện đã có, KHÔNG tải lại nội dung.
+    - Cập nhật thẳng web index.json (id = sha1(link)[:10] như sync) ⇒ web đổi ngay dù máy không có nguồn txt.
+    - Nếu máy có file txt nguồn thì ghi lại luôn dòng "Thể loại" trong head cho khớp.
+    Anh Thai chốt 2026-11-30: chỉ lấy Thể Loại."""
+    import hashlib
+    ui.step("Kiểm tra kết nối doctruyen14.net...")
+    warp_on = ensure_net()
+    if warp_on:
+        ui.log("[*] Nhà mạng chặn ⇒ đã bật Cloudflare WARP (xong sẽ tắt lại)")
+    try:
+        ui.step("Lấy Thể Loại mới từ doctruyen14.net...")
+        tagmap = tag_names()
+        posts = list_posts()
+
+        try:
+            with open(WEB_INDEX, encoding="utf-8") as f:
+                index = json.load(f)
+        except FileNotFoundError:
+            index = None
+            ui.log(f"[!] Không thấy web index: {WEB_INDEX} ⇒ chỉ sửa file txt nguồn (nếu có)")
+
+        rx = re.compile(r"(?m)^(\s*Thể loại\s*:\s*).*$")
+        done, web_fix, txt_fix = 0, 0, 0
+        for p in posts:
+            if stop.is_set():
+                break
+            done += 1
+            raw = story_tags(p, tagmap)
+            # web index.json
+            if index is not None:
+                nid = hashlib.sha1(p["link"].encode("utf-8")).hexdigest()[:10]
+                info = index.get(nid)
+                if info is not None:
+                    new_tags = web_clean(raw)
+                    if info.get("tags") != new_tags:
+                        info["tags"] = new_tags
+                        web_fix += 1
+            # file txt nguồn (chỉ khi máy có)
+            fp = os.path.join(OUT_DIR, p["slug"] + ".txt")
+            if os.path.exists(fp):
+                with open(fp, encoding="utf-8") as f:
+                    text = f.read()
+                if rx.search(text):
+                    new = rx.sub(lambda m: m.group(1) + ", ".join(raw), text, count=1)
+                    if new != text:
+                        write_atomic(fp, new)
+                        txt_fix += 1
+            if done % 200 == 0:
+                ui.log(f"  ...đã quét {done} truyện (web {web_fix} · txt {txt_fix})")
+
+        if index is not None and web_fix:
+            write_atomic(WEB_INDEX, json.dumps(index, ensure_ascii=False, separators=(",", ":")))
+
+        msg = f"{'Đã dừng' if stop.is_set() else 'Xong'}: quét {done} | sửa web {web_fix} | sửa txt nguồn {txt_fix}"
+        ui.step(msg)
+        ui.log(f"[OK] {msg}")
+        if index is not None and web_fix:
+            ui.log(f"     Đã ghi lại {WEB_INDEX} ⇒ mở lại web là thấy Thể Loại mới")
+    finally:
+        if warp_on:
+            subprocess.run([WARP, "disconnect"], capture_output=True)
+            ui.log("[*] Đã tắt lại Cloudflare WARP")
+    return 0
+
+
 def run(a, ui, stop):
+    if getattr(a, "refresh_tags", False):
+        return run_refresh(a, ui, stop)
     os.makedirs(OUT_DIR, exist_ok=True)
     try:
         with open(STATE, encoding="utf-8") as f:
@@ -284,14 +409,26 @@ def run(a, ui, stop):
         ui.log("[*] Nhà mạng chặn ⇒ đã bật Cloudflare WARP (xong sẽ tắt lại)")
     try:
         ui.step("Lấy danh sách truyện...")
-        cats = categories()
+        tagmap = tag_names()
         posts = list_posts()
-        todo, minor = [], 0
+        try:
+            with open(REMOVED_JSON, encoding="utf-8") as f:
+                removed = set(json.load(f).get("removed", {}))
+        except (FileNotFoundError, ValueError):
+            removed = set()
+        todo, minor, drop = [], 0, 0
         for p in posts:
             title = html.unescape(p["title"]["rendered"])
             if set(p["categories"]) & CAT_SKIP or MINOR.search(title):
                 minor += 1
                 state[p["slug"]] = {"st": "minor", "mod": p["modified"]}
+                continue
+            if hashlib.sha1(p["link"].encode("utf-8")).hexdigest()[:10] in removed:
+                drop += 1                      # đã gỡ vì trùng ⇒ không tải lại, xoá file nguồn nếu còn
+                state[p["slug"]] = {"st": "trung", "mod": p["modified"], "why": "đã gỡ (removed.json)"}
+                fp = os.path.join(OUT_DIR, p["slug"] + ".txt")
+                if os.path.exists(fp):
+                    os.remove(fp)
                 continue
             o = state.get(p["slug"], {})
             if o.get("st") == "ok" and o.get("mod") == p["modified"]:
@@ -302,7 +439,8 @@ def run(a, ui, stop):
         if a.limit:
             todo = todo[:a.limit]
         have = sum(1 for o in state.values() if o.get("st") == "ok")
-        ui.log(f"[*] {len(posts)} truyện trên trang | bỏ {minor} truyện về trẻ vị thành niên | đã có {have} | cần xử lý {len(todo)}")
+        ui.log(f"[*] {len(posts)} truyện trên trang | bỏ {minor} vị thành niên | bỏ {drop} đã gỡ (trùng)"
+               f" | đã có {have} | cần xử lý {len(todo)}")
         if not todo:
             ui.step("Không có truyện mới / chương mới.")
             return 0
@@ -321,7 +459,7 @@ def run(a, ui, stop):
         cnt, done = {"ok": 0, "trung": 0, "loi": 0, "dung": 0}, 0
         ui.prog(0, len(todo), cnt)
         with ThreadPoolExecutor(a.page_threads) as pool, ThreadPoolExecutor(a.threads) as ex:
-            futs = [ex.submit(job, p, cats, dd, state, pool, stop, a.delay) for p in todo]
+            futs = [ex.submit(job, p, tagmap, dd, state, pool, stop, a.delay) for p in todo]
             for fut in as_completed(futs):
                 if fut.cancelled():
                     continue
@@ -475,6 +613,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="chỉ xử lý N truyện (thử)")
     ap.add_argument("--recheck", action="store_true", help="check trùng lại cả truyện lần trước bỏ vì trùng")
+    ap.add_argument("--refresh-tags", action="store_true", help="ghi lại dòng Thể loại của truyện đã tải (không tải lại nội dung)")
     ap.add_argument("--no-check", action="store_true", help="KHÔNG check trùng (không nên)")
     ap.add_argument("--threads", type=int, default=12, help="số truyện tải cùng lúc")
     ap.add_argument("--page-threads", type=int, default=32, help="số trang tải cùng lúc (chung mọi truyện)")

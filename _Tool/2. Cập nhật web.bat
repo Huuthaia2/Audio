@@ -28,17 +28,21 @@ echo [2d/4] Diem danh gia truyencogiaothao (truyen moi + lay qua 30 ngay) de sap
 for /d %%D in ("%~dp01-*") do python "%%~fD\giaothao_ratings.py" --days 30
 
 echo.
-echo [3/4] Tao lai danh sach truyen (stories.json)...
+echo [3/5] Tao lai danh sach truyen (stories.json)...
 python "%WEB_DIR%\update_index.py"
 
 echo.
-echo [4/4] Dua len GitHub de web online cap nhat
+echo [4/5] Tim truyen trung (trung.json cho nut "Ban trung" - chi tinh truyen moi / doi)...
+python "%WEB_DIR%\build_trung.py"
+
+echo.
+echo [5/5] Dua len GitHub de web online cap nhat
 cd /d "%~dp0.."
-git -c core.quotepath=false status --short -- stories.json "Truy*"
+git -c core.quotepath=false status --short -- stories.json trung.json "Truy*"
 set "p="
 set /p p=Push len GitHub? (y/n):
 if /i "%p%"=="y" (
-    git add -A -- stories.json "Truy*"
+    git add -A -- stories.json trung.json "Truy*"
     git commit -m "Cap nhat truyen moi"
     git push
 )

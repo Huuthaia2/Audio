@@ -6,9 +6,9 @@
 const PER_PAGE = 50;
 let allStories = [];
 let byUid = new Map();
-let sortedByName = [], sortedBySize = [], sortedByNew = [], sortedByViews = [], sortedByFavs = [], sortedByRating = []; // sắp sẵn 1 lần lúc tải; lọc giữ nguyên thứ tự ⇒ không phải sắp lại mỗi lần gõ
+let sortedByName = [], sortedBySize = [], sortedByNew = [], sortedByOld = [], sortedByViews = [], sortedByFavs = [], sortedByRating = []; // sắp sẵn 1 lần lúc tải (chiều mặc định); đảo chiều = reverse mảng ⇒ không phải sắp lại mỗi lần gõ
 let filtered = [];
-let lib = { srcs: [], tags: [], sort: 'name', page: 1, hideDone: false, q: '' }; // q = từ khoá đã chốt (Enter / "Xem tất cả")
+let lib = { srcs: [], tags: [], sort: 'new', rev: false, page: 1, hideDone: false, q: '' }; // mặc định Mới nhất; rev = đảo chiều sắp xếp (bấm chip đang chọn lần nữa)
 let showAllTags = false;           // "Xem tất cả tag": mặc định chỉ 2 dòng
 const SKIP_TAGS = new Set(['R-18', 'Tiếng Trung']); // không phải thể loại (anh Thai chốt 2026-11-25)
 let libScroll = 0;
@@ -35,6 +35,9 @@ async function ensureStories() {
   sortedBySize = [...allStories].sort((a, b) => b.size - a.size);
   // Mới cập nhật: theo t (ngày chương mới nhất) giảm dần, truyện không có ngày xếp cuối; cùng ngày giữ thứ tự tên
   sortedByNew = [...sortedByName].sort((a, b) => (b.t || '').localeCompare(a.t || ''));
+  // Cũ nhất (đảo chiều của Mới nhất): ngày TĂNG dần, nhưng truyện không có ngày vẫn xếp CUỐI (không reverse mảng trên
+  // vì reverse sẽ đẩy nhóm không-ngày lên đầu). Cùng ngày giữ thứ tự tên.
+  sortedByOld = [...sortedByName].sort((a, b) => (a.t ? 0 : 1) - (b.t ? 0 : 1) || (a.t || '').localeCompare(b.t || ''));
   // Đọc nhiều: theo v (lượt đọc trên trang gốc: fsnovel, alicesw) giảm dần; truyện không có v xếp sau theo tên
   sortedByViews = [...sortedByName].sort((a, b) => (b.v || 0) - (a.v || 0));
   // Yêu thích: theo f (lượt thích / cất tủ trên trang gốc, hiện có alicesw) giảm dần
@@ -59,8 +62,10 @@ function restoreLibState() {
     const st = JSON.parse(sessionStorage.getItem('libraryState'));
     if (!st) return;
     const old = st.tag || st.cat; // bản cũ chỉ lọc 1 tag (chuỗi)
+    // Sắp xếp KHÔNG khôi phục từ bộ nhớ: mỗi lần mở / tải lại trang luôn về mặc định "Mới nhất" (anh Thai chốt 2026-11-30).
+    // Đổi sort trong phiên rồi back từ trang truyện vẫn giữ — vì lúc đó dùng lib trong RAM, không chạy lại hàm này.
     lib = { srcs: Array.isArray(st.srcs) ? st.srcs : st.src && st.src !== 'all' ? [st.src] : [], tags: Array.isArray(st.tags) ? st.tags : old && old !== 'all' ? [old] : [],
-      sort: st.sort || 'name', page: st.page || 1, hideDone: !!st.hideDone, q: st.q ?? st.search ?? '' };
+      sort: 'new', rev: false, page: st.page || 1, hideDone: !!st.hideDone, q: st.q ?? st.search ?? '' };
     $('searchInput').value = lib.q;
     libScroll = st.scroll || 0;
   } catch (e) {}
@@ -73,7 +78,21 @@ async function libShow() {
   if (first || !$('storyList').children.length) applyFilter(false);
   else libRefresh();
   clampTags();
-  requestAnimationFrame(() => window.scrollTo(0, libScroll));
+  restoreScroll(libScroll);
+}
+// Khôi phục chỗ cuộn khi quay về danh sách (back từ trang truyện). Trước đây chỉ 1 requestAnimationFrame ⇒ chạy trước khi
+// danh sách vừa hiện lại kịp dàn layout ⇒ scrollTo bị kẹp về 0 (điện thoại gần như luôn hỏng). Giờ thử lại vài khung hình
+// tới khi cuộn đúng chỗ, dừng ngay khi tới nơi hoặc khi người dùng tự cuộn.
+function restoreScroll(y) {
+  if (!y) return;
+  let tries = 0, last = -1;
+  const step = () => {
+    if (last >= 0 && Math.abs(window.scrollY - last) > 2) return;   // người dùng tự cuộn ⇒ thôi, không giật lại
+    window.scrollTo(0, y);
+    last = window.scrollY;
+    if (Math.abs(last - y) > 2 && tries++ < 20) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 function libLeave() { libScroll = window.scrollY; saveLibState(); }
 // Lịch sử đổi (nghe tiếp, đồng bộ từ máy khác) ⇒ vẽ lại, giữ nguyên trang + chỗ cuộn
@@ -153,14 +172,24 @@ function applyFilter(resetPage = true) {
   if (resetPage) lib.page = 1;
   renderFilters();
   const q = lib.q, words = qWords(q);
-  const sorted = { size: sortedBySize, new: sortedByNew, views: sortedByViews, favs: sortedByFavs, rating: sortedByRating }[lib.sort] || sortedByName;
+  let sorted;
+  if (lib.sort === 'new' && lib.rev) {
+    sorted = sortedByOld;                        // Cũ nhất: ngày tăng dần, truyện không có ngày xuống cuối (không reverse)
+  } else {
+    sorted = { size: sortedBySize, new: sortedByNew, views: sortedByViews, favs: sortedByFavs, rating: sortedByRating }[lib.sort] || sortedByName;
+    if (lib.rev) sorted = [...sorted].reverse();  // bấm chip đang chọn lần nữa ⇒ đảo chiều
+  }
   const base = sorted.filter((s) => srcOk(s)
     && (!lib.hideDone || !histGet(s.uid)?.done)
     && qMatch(s, words));
   filtered = lib.tags.length ? base.filter((s) => lib.tags.every((t) => s._tags.has(t))) : base;
   renderTags(base.length);
 
-  document.querySelectorAll('#sortChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.sort === lib.sort));
+  document.querySelectorAll('#sortChips .chip').forEach((b) => {
+    const on = b.dataset.sort === lib.sort;
+    b.classList.toggle('on', on);
+    b.textContent = on && lib.rev ? b.dataset.rev : b.dataset.fwd;   // nhãn theo chiều; chip khác luôn hiện chiều mặc định
+  });
   $('hideDone').checked = lib.hideDone;
   const parts = [lib.srcs.join(', '), lib.tags.join(' + ')].filter(Boolean);
   $('viewTitle').textContent = q ? `Kết quả: “${q}”` : (parts.join(' · ') || 'Tất cả truyện');
@@ -456,7 +485,11 @@ $('libView').addEventListener('click', (e) => {
     return;
   }
   const chip = e.target.closest('#sortChips .chip');
-  if (chip) { lib.sort = chip.dataset.sort; applyFilter(); return; }
+  if (chip) {
+    if (lib.sort === chip.dataset.sort) lib.rev = !lib.rev;   // bấm lại chip đang chọn ⇒ đảo chiều
+    else { lib.sort = chip.dataset.sort; lib.rev = false; }   // chip khác ⇒ chọn mới, chiều mặc định
+    applyFilter(); return;
+  }
   const pg = e.target.closest('#pager button[data-page]');
   if (pg && !pg.disabled) goPage(+pg.dataset.page);
 });

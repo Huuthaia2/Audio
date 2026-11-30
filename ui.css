@@ -269,6 +269,18 @@ html.has-abar body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .modal-box input:focus { border-color: var(--accent); }
 .modal-info { color: var(--muted); font-size: 12px; margin: 8px 0 0; min-height: 18px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+/* Hộp "Truyện có thể trùng" (nút Bản trùng trong màn đọc) */
+.dup-box { max-width: 560px; }
+.dup-sub { margin: 6px 0 10px; }
+.dup-list { max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.dup-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: var(--bg); border: 1px solid var(--bg3); border-radius: 10px; text-decoration: none !important; color: inherit !important; }
+.dup-row:hover { border-color: var(--accent); }
+.dup-pct { flex: none; min-width: 46px; text-align: center; font-weight: 700; font-size: 13px; color: var(--accent); background: var(--bg3); border-radius: 8px; padding: 5px 0; }
+.dup-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dup-t { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dup-s { color: var(--muted); font-size: 12px; }
+.dup-row svg { flex: none; color: var(--muted); }
+#dupBtn .dup-n { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 6px; margin-left: 2px; font-size: 11px; font-weight: 700; }
 
 /* Ô bìa hàng truyện (danh sách / lịch sử) như Local Cinema: 🎧 · rê chuột ▶ · đang phát 3 vạch (rê ⇒ ⏸) — bấm là phát */
 button.acover { border: 0; padding: 0; cursor: pointer; }

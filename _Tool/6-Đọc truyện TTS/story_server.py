@@ -105,6 +105,62 @@ def read_raw_file(story_id):
     total_size = os.path.getsize(fpath)
     return content, total_size
 
+# --- CHECK TRÙNG LIVE (2026-11-30) ---
+# Hỏi "bản trùng" cho ĐÚNG truyện đang đọc (khỏi chờ build_trung.py quét xong cả kho ⇒ trung.json).
+# Dùng lại chỉ mục check_trung + logic của build_trung ⇒ kết quả live y hệt bản tĩnh.
+# Nạp LƯỜI ở lần gọi đầu (~30-60s, tốn ~3.5GB RAM) ⇒ server khởi động vẫn nhẹ như cũ.
+import threading
+_TRUNG = {}                       # {"ct", "idx", "uid2path", "path2uid"} — nạp 1 lần
+_TRUNG_LOAD = threading.Lock()    # chặn nạp chỉ mục 2 lần
+_TRUNG_QUERY = threading.Lock()   # mỗi lần chỉ 1 truy vấn (numpy nặng, 1 người dùng ⇒ đủ)
+
+def _trung_ready():
+    if _TRUNG:
+        return _TRUNG
+    with _TRUNG_LOAD:
+        if _TRUNG:
+            return _TRUNG
+        import sys
+        sys.path.insert(0, os.path.join(BASE_DIR, "_Tool", "2-Cập nhật web"))
+        import build_trung as bt
+        with open(os.path.join(BASE_DIR, "stories.json"), encoding="utf-8") as f:
+            sj = json.load(f)
+        sources = sj["sources"]
+        uid2path, path2uid = {}, {}
+        for s in sj["stories"]:
+            p = bt.uid_to_path(s["uid"], sources)
+            if p:
+                uid2path[s["uid"]] = p
+                path2uid[p] = s["uid"]
+        ct, idx = bt.load_index()
+        # Live KHÔNG đối xứng hóa được như build_trung (chỉ truy vấn 1 truyện) ⇒ so kỹ NHIỀU ứng viên hơn (6 → 30)
+        # để bắt luôn chiều ngược, bù cho việc thiếu đối xứng. Có lru_cache nên chỉ tốn ở truyện/vùng mới.
+        ct.RERANK = 30
+        _TRUNG.update(ct=ct, idx=idx, uid2path=uid2path, path2uid=path2uid)
+    return _TRUNG
+
+def trung_for_uid(uid, nguong=5, top=20):
+    T = _trung_ready()
+    ct, idx = T["ct"], T["idx"]
+    path = T["uid2path"].get(uid)
+    if not path:
+        return []
+    try:
+        text = ct.read_text(os.path.join(ct.ROOT_DIR, path))
+    except OSError:
+        return []
+    with _TRUNG_QUERY:
+        _, res = idx.query_text(text, exclude=path, top=top + 10)
+    out = []
+    for r in res:
+        u2 = T["path2uid"].get(r["key"])
+        if not u2 or u2 == uid:
+            continue
+        pct = round(100 * max(r["chua"], r["khop"]))   # chép y cao = bản sao; cụm 4 chữ cao = cùng truyện khác bản dịch
+        if pct >= nguong:
+            out.append([u2, pct])
+    return out[:top]
+
 # --- HỖ TRỢ ĐA LUỒNG (THREADING) ---
 TTS_SESSION = requests.Session()  # giữ kết nối tới Google ⇒ mỗi câu khỏi bắt tay lại
 TTS_SESSION.headers['User-Agent'] = 'Mozilla/5.0'
@@ -203,6 +259,18 @@ class StoryHandler(SimpleHTTPRequestHandler):
                     print(f"    -> Lỗi lấy giọng đọc: {e}")
                     try: self.send_response(502); self.end_headers()
                     except: pass
+                return
+
+            # Check trùng LIVE: /trung?uid=nguồn/phần ⇒ [[uid_trùng, %], ...] (sắp % giảm) — khớp hệt trung.json
+            if path == '/trung':
+                uid = unquote(qs.get('uid', [''])[0])
+                if not uid:
+                    self.send_json([]); return
+                try:
+                    self.send_json(trung_for_uid(uid))
+                except Exception as e:
+                    print(f"    -> Lỗi check trùng: {e}")
+                    self.send_json([], 500)
                 return
 
             # Các API khác

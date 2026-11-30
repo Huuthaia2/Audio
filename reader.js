@@ -363,7 +363,7 @@ function renderReader() {
     <div class="ad-head">
       <div class="ad-cover" style="--h:${hue}">${icon('headphones')}</div>
       <!-- Góc phải cạnh ảnh bìa: Yêu thích, dưới là Tóm tắt (bảng bật từ đáy) — anh Thai chốt 2026-11-26: đỡ tốn chỗ -->
-      <div class="ad-fav">${favBtnHtml(story.uid, 'icon-btn', ' Yêu thích')}${story.has_sum && raw ? `<button class="icon-btn" id="sumBtn">${icon('fileText', 'sm')} Tóm tắt</button>` : ''}</div>
+      <div class="ad-fav">${favBtnHtml(story.uid, 'icon-btn', ' Yêu thích')}${story.has_sum && raw ? `<button class="icon-btn" id="sumBtn">${icon('fileText', 'sm')} Tóm tắt</button>` : ''}<button class="icon-btn" id="dupBtn" hidden>${icon('copy', 'sm')} Bản trùng</button></div>
       <div class="ad-main">
         <h1>${esc(story.title)}</h1>
         <div class="meta">
@@ -446,6 +446,7 @@ function renderReader() {
     const b = e.target.closest('[data-ftag]');
     if (b) libFilterTag(sourceOf(story), b.dataset.ftag);
   };
+  checkDup(story);                       // hiện nút "Bản trùng" nếu truyện này có bản trùng trong kho
   if (story.has_sum && !raw) loadSummary(story);
   if (story.has_sum && raw) {
     $('sumBtn').onclick = openSumSheet;
@@ -528,6 +529,56 @@ function storyTagsHtml(story) {
   if (tags.length < 2 && !story.tags) return '';
   // 1 dòng duy nhất, vuốt ngang xem hết (anh Thai chốt 2026-11-26)
   return `<div class="story-tags">${tags.map((t) => `<button class="tag" data-ftag="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+}
+
+// Nút "Bản trùng": truyện trong kho giống truyện đang đọc (trung.json tính sẵn bởi build_trung.py — chép y + cụm 4 chữ).
+// Người đọc tự xem % để chọn bản đầy đủ / bản dịch khác. trung.json = {uid: [[uid_trùng, %], ...]} sắp % giảm dần.
+let TRUNG = null;
+function loadTrung() {
+  if (isLocal) return Promise.resolve({});   // local: dùng check trùng live (dưới) ⇒ khỏi tải trung.json, tránh lỗi 404 khi chưa build
+  return TRUNG || (TRUNG = fetch('trung.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+}
+// Local: truyện chưa có trong trung.json (chưa quét tới) ⇒ hỏi server tính live cho đúng truyện này (~1s).
+function liveTrung(uid) {
+  return fetch(`http://127.0.0.1:9999/trung?uid=${encodeURIComponent(uid)}`)
+    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+}
+async function checkDup(story) {
+  const btn = $('dupBtn');
+  if (!btn) return;
+  const data = await loadTrung();
+  let list = data[story.uid];
+  if ((!list || !list.length) && isLocal) list = await liveTrung(story.uid);
+  if (!list || !list.length || $('dupBtn') !== btn) return;   // không trùng, hoặc đã sang truyện khác ⇒ để nút ẩn
+  btn.hidden = false;
+  btn.querySelector('.dup-n')?.remove();
+  btn.insertAdjacentHTML('beforeend', ` <span class="dup-n">${list.length}</span>`);
+  btn.onclick = () => showDupModal(story, list);
+}
+async function showDupModal(story, list) {
+  const byUid = Object.fromEntries((await STORIES).map((s) => [s.uid, s]));
+  const rows = list.map(([uid, pct]) => {
+    const s = byUid[uid];
+    if (!s) return '';
+    return `<a class="dup-row" href="${readLink(uid, s.has_raw ? 'raw' : 'sum')}">
+      <span class="dup-pct">${pct}%</span>
+      <span class="dup-main"><span class="dup-t">${esc(s.title)}</span>
+      <span class="dup-s">${esc(sourceOf(s))} · ${fmtSize(s.size)}${s.ch > 1 ? ` · ${s.ch} chương` : ''}</span></span>
+      ${icon('right', 'sm')}</a>`;
+  }).filter(Boolean).join('');
+  let m = $('dupModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal';
+    m.id = 'dupModal';
+    document.body.appendChild(m);
+    m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]') || e.target.closest('.dup-row')) m.hidden = true; };
+  }
+  m.innerHTML = `<div class="modal-box dup-box">
+    <div class="modal-head">${icon('copy')} Truyện có thể trùng<button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
+    <p class="dup-sub">Các truyện trong kho giống “${esc(story.title)}” — % càng cao càng giống. Bấm để mở bản khác.</p>
+    <div class="dup-list">${rows || '<div class="empty">Không có bản trùng.</div>'}</div></div>`;
+  m.hidden = false;
 }
 
 // Khung Nội dung luôn gập khi mở truyện (anh Thai chốt 2026-11-25), bấm tiêu đề để mở.

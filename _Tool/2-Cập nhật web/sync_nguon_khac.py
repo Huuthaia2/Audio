@@ -137,6 +137,12 @@ def sync_one(src, out_rel, inputs, tmap):
             old = json.load(f)
     except FileNotFoundError:
         old = {}
+    # Truyện đã gỡ vì trùng (soat_trung_doctruyen14.py --go) ⇒ không đưa lại lên web dù nguồn txt còn
+    try:
+        with open(os.path.join(out_dir, "removed.json"), encoding="utf-8") as f:
+            removed_ids = set(json.load(f).get("removed", {}))
+    except (FileNotFoundError, ValueError):
+        removed_ids = set()
 
     files = []
     for in_rel, recursive, skip_dirs in inputs:
@@ -149,9 +155,12 @@ def sync_one(src, out_rel, inputs, tmap):
         else:
             files += [(os.path.join(in_dir, n), "") for n in os.listdir(in_dir) if n.endswith(".txt")]
 
-    best, minor, dup = {}, 0, 0
+    best, minor, dup, gone = {}, 0, 0, 0
     for path, cat in files:
         info = read_info(path, src, cat, tmap)
+        if info["id"] in removed_ids:
+            gone += 1
+            continue
         if MINOR.search(info["title"]) or any(MINOR.search(t) for t in info["tags"]):
             minor += 1
             continue
@@ -192,7 +201,7 @@ def sync_one(src, out_rel, inputs, tmap):
         json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
     mb = sum(os.path.getsize(os.path.join(out_dir, n)) for n in os.listdir(out_dir) if n.endswith(".gz")) / 1e6
     print(f"[OK] {src}: {len(best)} truyện | nén mới {changed} | xoá {removed} | bỏ {minor} truyện về trẻ vị thành niên"
-          f" | trùng {dup} | {mb:.0f} MB")
+          f"{f' | bỏ {gone} đã gỡ (trùng)' if gone else ''} | trùng {dup} | {mb:.0f} MB")
 
 
 _SPLIT = None
