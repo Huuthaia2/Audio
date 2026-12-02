@@ -3,7 +3,7 @@
 //   "Có bản cập nhật" (chạm để tải lại)
 // - File truyện (Truyện/...): trả bản đã lưu ngay + tải lại ở nền; giữ tối đa STORY_MAX truyện mở gần nhất
 // - KHÔNG đụng: giọng đọc TTS (Google / proxy 9999), GitHub Gist (đồng bộ lịch sử)
-const SHELL = 'kho-shell-v1';
+const SHELL = 'kho-shell-v2';
 const STORY = 'kho-story-v1';
 const STORY_MAX = 40;
 const SHELL_FILES = ['./', 'index.html', 'ui.css', 'icons.js', 'library.js', 'reader.js', 'history.js', 'manifest.json', 'icons/icon-192.png', 'stories.json'];
@@ -45,6 +45,9 @@ async function staleWhileRevalidate(e, req, cacheName, isStory) {
     }
     return res;
   }).catch(() => null);
+  // Khung web (html/js/css): có mạng ⇒ LUÔN dùng bản mới (trước trả bản cũ đã lưu ⇒ máy chạy lẫn file cũ/mới, mất UI
+  // trang chi tiết dù đã push bản sửa). Mất mạng ⇒ dùng bản lưu. File truyện vẫn trả bản lưu ngay cho nhanh.
+  if (cached && !isStory) return (await fresh) || cached;
   if (cached) {
     e.waitUntil(fresh);
     return cached;
