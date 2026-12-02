@@ -127,6 +127,8 @@ function autoSplit(text, count = 0) {
 function splitSegs(text) {
   const out = [];
   let cur = '';
+  // TTS không đọc ~ ❤ emoji và chữ Hán sót (chỉ tiếng đọc, chữ hiển thị giữ nguyên)
+  text = text.replace(/[~～❤♥♡\u{1F300}-\u{1FAFF}☀-➿️㐀-鿿豈-﫿]+/gu, ' ').replace(/[ \t]{2,}/g, ' ');
   for (const s of text.split(/([.\n?!])/).filter((x) => x.trim().length > 0)) {
     if (/^[.\n?!]$/.test(s)) {
       cur += s;
@@ -589,7 +591,7 @@ function toggleSection(sec) {
     setFollow(true);
     window.scrollTo(0, fitReadBox());
     paintView(true);
-  }
+  } else if (sec.id === 'textSec') window.scrollTo(0, 0); // gập khung đọc ⇒ cuộn về đầu, không thì ảnh bìa + nút nghe bị khuất
   updateFoldBtn();
 }
 
