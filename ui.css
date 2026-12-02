@@ -94,14 +94,14 @@ main.page { max-width: 1600px; margin: 0 auto; padding: 16px 16px 48px; }
 /* ===================== Màn đọc truyện (#/read) ===================== */
 /* Trang đọc = trang chi tiết audio của Local Cinema: đầu trang có trình phát, Tóm tắt / Nội dung gập mở, Các chương */
 #readView { max-width: 1000px; margin: 0 auto; }
-.ad-head { position: relative; display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
+.sd-head { position: relative; display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
 /* Yêu thích: góc phải trên, cạnh ảnh bìa */
-.ad-fav { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.ad-cover { --h: 330; flex: none; width: 140px; aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; color: #fff;
+.sd-fav { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.sd-cover { --h: 330; flex: none; width: 140px; aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; color: #fff;
   background: linear-gradient(135deg, hsl(var(--h) 55% 42%), hsl(calc(var(--h) + 40) 60% 28%)); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-.ad-cover .i { width: 56px; height: 56px; stroke-width: 1.5; }
-.ad-main { flex: 1; min-width: 0; max-width: 100%; }
-.ad-main h1 { font-size: 22px; margin: 4px 0 8px; line-height: 1.35; }
+.sd-cover .i { width: 56px; height: 56px; stroke-width: 1.5; }
+.sd-main { flex: 1; min-width: 0; max-width: 100%; }
+.sd-main h1 { font-size: 22px; margin: 4px 0 8px; line-height: 1.35; }
 .meta { color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 13px; }
 .meta span { display: inline-flex; align-items: center; gap: 5px; }
 /* Trình phát trên trang (kiểu iPhone): Đoạn | thanh tua theo đoạn | -còn lại, rồi hàng nút */
@@ -126,10 +126,10 @@ main.page { max-width: 1600px; margin: 0 auto; padding: 16px 16px 48px; }
 .adp-btn:disabled, .ab-btn:disabled { opacity: .3; cursor: default; background: none; }
 @media (hover: none) { .adp-btn:not(.adp-play):hover, .ab-btn:not(.ab-play):hover { background: none; } .adp-btn:active, .ab-btn:active { opacity: .6; } }
 @media (max-width: 700px) {
-  .ad-head { flex-direction: column; align-items: stretch; gap: 12px; }
-  .ad-cover { width: 96px; border-radius: 12px; }
-  .ad-cover .i { width: 40px; height: 40px; }
-  .ad-main h1 { font-size: 20px; }
+  .sd-head { flex-direction: column; align-items: stretch; gap: 12px; }
+  .sd-cover { width: 96px; border-radius: 12px; }
+  .sd-cover .i { width: 40px; height: 40px; }
+  .sd-main h1 { font-size: 20px; }
   .adp { max-width: none; }
 }
 
@@ -480,7 +480,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 @media (max-width: 700px) {
   .ab-menu { position: fixed; left: 8px; right: 8px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); max-height: 60vh; max-height: 60dvh; }
 }
-@media (min-width: 701px) { .ad-main h1 { padding-right: 130px; } }
+@media (min-width: 701px) { .sd-main h1 { padding-right: 130px; } }
 
 /* Nhãn "Mới": truyện thêm / cập nhật trong 7 ngày (isNew ở index.html) */
 .new-tag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; background: #22c55e; color: #052e16;

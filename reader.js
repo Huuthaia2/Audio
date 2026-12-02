@@ -362,11 +362,11 @@ function renderReader() {
       <a href="#/" data-crumb-src>${esc(sourceOf(story))}</a> <span class="sep">${icon('right', 'sm')}</span>
       <a href="#/" data-crumb-tag>${esc(story.category)}</a> <span class="sep">${icon('right', 'sm')}</span> <b>${esc(story.title)}</b>
     </div>
-    <div class="ad-head">
-      <div class="ad-cover" style="--h:${hue}">${icon('headphones')}</div>
+    <div class="sd-head">
+      <div class="sd-cover" style="--h:${hue}">${icon('headphones')}</div>
       <!-- Góc phải cạnh ảnh bìa: Yêu thích, dưới là Tóm tắt (bảng bật từ đáy) — anh Thai chốt 2026-11-26: đỡ tốn chỗ -->
-      <div class="ad-fav">${favBtnHtml(story.uid, 'icon-btn', ' Yêu thích')}${story.has_sum && raw ? `<button class="icon-btn" id="sumBtn">${icon('fileText', 'sm')} Tóm tắt</button>` : ''}<button class="icon-btn" id="dupBtn" hidden>${icon('copy', 'sm')} Bản trùng</button></div>
-      <div class="ad-main">
+      <div class="sd-fav">${favBtnHtml(story.uid, 'icon-btn', ' Yêu thích')}${story.has_sum && raw ? `<button class="icon-btn" id="sumBtn">${icon('fileText', 'sm')} Tóm tắt</button>` : ''}<button class="icon-btn" id="dupBtn" hidden>${icon('copy', 'sm')} Bản trùng</button></div>
+      <div class="sd-main">
         <h1>${esc(story.title)}</h1>
         <div class="meta">
           ${raw ? `<span id="metaChs">${icon('fileText', 'sm')} ${s.loading ? `${s.chapters.length}+` : s.chapters.length} chương</span>` : ''}
