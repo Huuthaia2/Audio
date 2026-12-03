@@ -1,7 +1,7 @@
 ### 1. Phân tích các "nhân vật" và mối quan hệ
 
 **Nhân vật chính:**
-- **Tục 写 Đệ (Tôi)**: Môi trường làm việc tại tòa nhà văn phòng, tình cảm phức tạp với mẹ.
+- **Tục Đệ (Tôi)**: Môi trường làm việc tại tòa nhà văn phòng, tình cảm phức tạp với mẹ.
 - **Thầy Chu**: Giáo viên thể dục, quan hệ không ổn định với tôi.
 - **Mẹ**: Người mẹ nuôi tôi lớn, hành vi và cảm xúc phức tạp đối với tôi.
 

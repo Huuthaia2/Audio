@@ -1,7 +1,7 @@
 ### 1. Phân tích các "nhân vật" và mối quan hệ
 
-- **Lưu Wa**: Nhân vật chính,是一位神秘的玩家角色，通过捉弄和利用孩子来获得乐趣。
-- **Snake Spirit (Ác Đích 骑 Sĩ)**: Một nữ thần mặc áo giáp hở ngực để gây chú ý, có khả năng thu hút và điều khiển Lưu Wa. 
+- **Lưu Wa**: Nhân vật chính,là một nhân vật người chơi bí ẩn có niềm vui từ việc trêu chọc và lợi dụng trẻ em.
+- **Snake Spirit (Ác Đích Sĩ)**: Một nữ thần mặc áo giáp hở ngực để gây chú ý, có khả năng thu hút và điều khiển Lưu Wa.
 
 ### 2. Tóm tắt nội dung cốt lõi
 

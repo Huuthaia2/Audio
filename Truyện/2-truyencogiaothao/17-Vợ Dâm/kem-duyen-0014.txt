@@ -672,7 +672,7 @@ Nụ cười em làm cho anh xao xuyến
 Sẽ bên em mãi không xa rời”​
 
 Sau đây anh sẽ hát tặng em ca khúc “nếu là anh”
-https://mp3.zing.vn/bai-hat/Neu-La-Anh-The-Men/IWAWOB80.html
+
  lời bài hát cũng là lời từ trái tim của anh…dành cho em
 
 –        Nếu là anh thì anh sẽ
@@ -843,7 +843,7 @@ em lấy áo khoác buộc ngang lưng rồi đi xuống, tôi đi phía sau l�
 
 				“lightbox_previous”: “Previous”,
 
-				“lightbox_error”: “The requested content cannot be loaded. Please try again later.”,
+“lightbox_error”: “Không thể tải nội dung được yêu cầu. Vui lòng thử lại sau.”,
 
 				“lightbox_start_slideshow”: “Start slideshow”,
 

@@ -13683,7 +13683,7 @@ Cậu xoay người, bước thẳng xuống tầng hầm để xe.
 Tầng B2 của hầm xe có một lối đi thông giữa các tòa nhà, cuối lối đi chính là cầu thang bộ thoát hiểm của tòa C. Tô Dật men theo cầu thang thoát hiểm bước lên, đẩy cánh cửa chống cháy ở tầng mười sáu ra, bước vào hành lang chung của tầng mười sáu tòa C.
 
 
-Tòa C được thiết kế theo cấu trúc hình chữ “Hồi” (回), hành lang chung chạy vòng quanh giếng thang máy và giếng kỹ thuật ở trung tâm, phía ngoài hành lang cứ cách vài mét lại có một khung cửa sổ hướng ra ngoài khu dân cư. Nhưng phía bên trong hành lang, tức là phía hướng vào giếng trời trung tâm, có thể nhìn thấy rõ các khung cửa sổ của các hộ gia đình đối diện.
+Tòa C được thiết kế theo cấu trúc hình chữ “Hồi” ( ), hành lang chung chạy vòng quanh giếng thang máy và giếng kỹ thuật ở trung tâm, phía ngoài hành lang cứ cách vài mét lại có một khung cửa sổ hướng ra ngoài khu dân cư. Nhưng phía bên trong hành lang, tức là phía hướng vào giếng trời trung tâm, có thể nhìn thấy rõ các khung cửa sổ của các hộ gia đình đối diện.
 
 
 Tô Dật đứng bên khung cửa sổ phía trong hành lang tầng mười sáu, nhìn thẳng xuống dưới.

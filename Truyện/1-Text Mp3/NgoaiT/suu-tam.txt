@@ -3078,7 +3078,7 @@ Bật chợt một loạt đèn cao áp từ trên cầu bật lên và chiếu 
 
 “Dừng lại! Các người không được phép vào Việt Nam. Hãy quay thuyền lại!”
 
-“Stop! You are not allowed to enter Viet Nam…”
+"Dừng lại! Bạn không được phép vào Việt Nam..."
 
 Tiếng loa cảnh báo phát ra bằng cả hai thứ tiếng, Minh thấy trên cầu có rất nhiều lính biên phòng đang chỉa súng về phía mình. Hắn liền đừng dậy, giơ hai tay lên và hét lớn:
 

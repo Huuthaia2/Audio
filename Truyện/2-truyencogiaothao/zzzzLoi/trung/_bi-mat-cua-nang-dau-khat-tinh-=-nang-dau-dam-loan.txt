@@ -1,1 +1,1 @@
-SKIP: Da co tai MEGA (Trung Noi Dung): C:\Users\Windows\Documents\MEGA\Audio\Text Mp3\BcNd\nang-dau-dam-loan.txt
+SKIP: Da co tai MEGA (Trung Nội Dung): C:\Users\Windows\Documents\MEGA\Audio\Text Mp3\BcNd\nang-dau-dam-loan.txt

@@ -639,7 +639,7 @@ Bộ đồ bơi buộc dây màu trắng như ánh trăng mặc trên người c
 
 “Được thôi, cậu cởi quần áo giúp tôi, cậu sẽ được đi,” Hồ Già nói với giọng điệu thoải mái, “Liễu Hạ Huệ à, điều này không khó đúng không?” (*)
 
-(*Liễu Hạ Huệ (柳下惠) là một nhân vật lịch sử nổi tiếng thời Xuân Thu, ông là biểu tượng cho người quân tử gặp “sắc dục” mà tâm không bị nhiễu loạn.)
+(*Liễu Hạ Huệ (Lưu Hạ Huy) là một nhân vật lịch sử nổi tiếng thời Xuân Thu, ông là biểu tượng cho người quân tử gặp “sắc dục” mà tâm không bị nhiễu loạn.)
 
 “Nếu dám cương lên, tôi sẽ tháo dương vật của cậu ra.” Cô nói.
 
@@ -7162,13 +7162,13 @@ Hồ Già, anh chú ý đến cái tên của cô ngay từ đầu, điều này
 
 Cô không hiểu một cái tên có ý nghĩa đối với anh như nào.
 
-(*Giải thích: Chữ (笳) – Gìa trong tên của nhân vật nữ Hồ Già (胡笳) có nghĩa là một loại nhạc cụ thổi làm bằng ống tre, tương tự như ống sáo. Chữ này gồm 2 bộ phận (bộ thủ) là bộ trúc (⺮) chỉ cây tre và bộ gia (加).
+(*Giải thích: Chữ ( ) – Gìa trong tên của nhân vật nữ Hồ Già (Hồ gia) có nghĩa là một loại nhạc cụ thổi làm bằng ống tre, tương tự như ống sáo. Chữ này gồm 2 bộ phận (bộ thủ) là bộ trúc (⺮) chỉ cây tre và bộ gia ( ).
 
-Điền Tư lại liên tưởng cái tên Hồ Già với tác phẩm “Hồ Già Thập Bát Phách” (胡笳十八拍) của nữ thi sĩ Thái Văn Cơ thời Đông Hán. Đây là một khúc nhạc cổ nổi tiếng, kể về nỗi buồn ly biệt quê hương của Thái Văn Cơ khi bị ép gả cho một vị Vua người Hung Nô.
+Điền Tư lại liên tưởng cái tên Hồ Già với tác phẩm “Hồ Già Thập Bát Phách” (Hồ gia mười tám nhịp) của nữ thi sĩ Thái Văn Cơ thời Đông Hán. Đây là một khúc nhạc cổ nổi tiếng, kể về nỗi buồn ly biệt quê hương của Thái Văn Cơ khi bị ép gả cho một vị Vua người Hung Nô.
 
-Hồ Già bảo biệt danh của mình là “Giai Giai”, trong đó chữ “Giai” (佳) có nghĩa là tốt đẹp, ưu tú. Chữ này gồm bộ đơn nhân (亻) và 2 chữ thổ (土). Ông ngoại cô đặt tên này vì không biết viết chữ “Già” trong “Hồ Già”, nên thay bằng chữ “Giai” (佳) có cách viết đơn giản hơn và cũng mang theo ý nghĩa tốt đẹp.
+Hồ Già bảo biệt danh của mình là “Giai Giai”, trong đó chữ “Giai” ( ) có nghĩa là tốt đẹp, ưu tú. Chữ này gồm bộ đơn nhân ( ) và 2 chữ thổ ( ). Ông ngoại cô đặt tên này vì không biết viết chữ “Già” trong “Hồ Già”, nên thay bằng chữ “Giai” ( ) có cách viết đơn giản hơn và cũng mang theo ý nghĩa tốt đẹp.
 
-Cả hai chữ (笳) – Già và (佳) – Giai đều có phiên âm pinyin là jiā, đây là hai từ đồng âm trong tiếng Trung.)
+Cả hai chữ ( ) – Già và ( ) – Giai đều có phiên âm pinyin là jiā, đây là hai từ đồng âm trong tiếng Trung.)
 
 ==================== Phần 47 ====================
 
@@ -8051,9 +8051,9 @@ Hồ Già nhìn lối dẫn bên ngoài ga tàu lại ngẩng đầu nói với 
 
 So với đi tàu điện ngầm và xe buýt, cô thích đạp xe đạp hơn, đơn giản và nhẹ nhàng, vừa giữ tay lái, đường phía dưới chân kéo dài một cách nhanh chóng, đối với Hồ Già mà nói đây là một cảm giác bay sát mặt đất. Điền Tư cũng thích đạp xe, lúc ở Hồng Kông, Điền Bồi Anh thường dẫn anh đạp xe từ Đại Vi Kỵ đến Đại Vỹ Đốc, bên cạnh là biển.
 
-(*Đại Vi Kỵ (大围骑):
+(*Đại Vi Kỵ (Cưỡi ngựa tuyệt vời):
 
-Đại Vỹ Đốc (大美督): Đại Vĩ Đốc Thôn là một ngôi làng thuộc Khu Đại Bộ và nằm bên Hồ chứa nước Vịnh Plover thơ mộng ở Hồng Kông. Nơi đây là điểm đến ưa thích của gia đình, người đạp xe và những ai đam mê các môn thể thao dưới nước.)
+Đại Vỹ Đốc (Đại Mỹ Tử): Đại Vĩ Đốc Thôn là một ngôi làng thuộc Khu Đại Bộ và nằm bên Hồ chứa nước Vịnh Plover thơ mộng ở Hồng Kông. Nơi đây là điểm đến ưa thích của gia đình, người đạp xe và những ai đam mê các môn thể thao dưới nước.)
 
 “Được rồi, chúng ta đạp xe trở về.” Anh nói.
 
@@ -9701,7 +9701,7 @@ Một tiếng đồng hồ thăm nom quá gấp gáp.
 
 Canh suông thịt viên, thịt kho tàu, tứ hỉ khảo phù (*), bên ngoài có tôm xào dầu. Ông ngoại cắm máy thở ngoài da, không có khả năng nuốt, Đới Sơn Nguyệt chỉ dùng đũa chấm chấm nước sốt, điểm lên đầu lưỡi của ông ngoại cho ông nếm vị. Bất kỳ món thức ăn cụ thể nào đối với ông cũng là nguy hiểm, Điền Tư liếc nhìn túi dinh dưỡng dạ dày ruột treo bên cạnh, chất lỏng nhão màu be gạo, đây mới chính là thức ăn của ông ngoại.
 
-(*Tôi tra tên món này nhưng không có từ tiếng Việt dịch sang nên đành lấy tên Hán Việt. Tên gốc là 四喜烤麸, là một món ăn truyền thống của ẩm thực Thượng Hải, Trung Quốc. Đây là một món ăn lạnh phổ biến và được yêu thích. 4 nguyên liệu chính của món ăn Tứ hỷ khảo phù là: Khảo phù (烤麸) – một loại gluten lúa mì nướng, đậu phộng, nấm hương khô, kim châm. Tên gọi “Tứ hỷ” (四喜) có nghĩa là “bốn niềm vui”, ám chỉ bốn nguyên liệu chính này tạo nên sự hài hòa và ngon miệng cho món ăn này.)
+(*Tôi tra tên món này nhưng không có từ tiếng Việt dịch sang nên đành lấy tên Hán Việt. Tên gốc là Cám rang Sixi, là một món ăn truyền thống của ẩm thực Thượng Hải, Trung Quốc. Đây là một món ăn lạnh phổ biến và được yêu thích. 4 nguyên liệu chính của món ăn Tứ hỷ khảo phù là: Khảo phù (Cám rang) – một loại gluten lúa mì nướng, đậu phộng, nấm hương khô, kim châm. Tên gọi “Tứ hỷ” (bốn niềm vui) có nghĩa là “bốn niềm vui”, ám chỉ bốn nguyên liệu chính này tạo nên sự hài hòa và ngon miệng cho món ăn này.)
 
 “Ngon không? Tiểu Dương làm riêng cho ông đấy, này, vừa ăn đồ ăn là đã vui rồi.” Đới Sơn Nguyệt cười rộ lên.
 
@@ -10163,7 +10163,7 @@ Trước khi đi, Điền Tư bảo Hồ Già mang hết chỗ cua hoàng đế 
 
 “Anh mẹ.” (*) Hồ Già lẩm bẩm một tiếng, Điền Tư tiễn cô lên taxi, tai hơi nghiêng nghiêng nên không nghe thấy.
 
-(*Từ gốc là 男妈妈 (nam ma ma) là một thuật ngữ lưu hành trên internet bên Trung, đặc biệt trong giới game thủ và fan hâm mộ thể thao điện tử. Nó có nghĩa là: Những fan nam giới bắt chước cách xưng hô của các fan nữ trong các fandom, tự gọi mình là “mẹ” của các game thủ, vận động viên esports mà họ yêu thích. Qua thời gian, “男妈妈” đã trở thành một thuật ngữ phổ biến trong cộng đồng mạng, đặc biệt là giới game thủ và người hâm mộ thể thao điện tử, dùng để chỉ những fan nam “cuồng nhiệt” không kém fan nữ. Xin lỗi tôi không biết dịch từ này sang tiếng Việt sao nên nghe hơi kỳ…)
+(*Từ gốc là cậu bé mẹ (nam ma ma) là một thuật ngữ lưu hành trên internet bên Trung, đặc biệt trong giới game thủ và fan hâm mộ thể thao điện tử. Nó có nghĩa là: Những fan nam giới bắt chước cách xưng hô của các fan nữ trong các fandom, tự gọi mình là “mẹ” của các game thủ, vận động viên esports mà họ yêu thích. Qua thời gian, “Mẹ cậu bé” đã trở thành một thuật ngữ phổ biến trong cộng đồng mạng, đặc biệt là giới game thủ và người hâm mộ thể thao điện tử, dùng để chỉ những fan nam “cuồng nhiệt” không kém fan nữ. Xin lỗi tôi không biết dịch từ này sang tiếng Việt sao nên nghe hơi kỳ…)
 
 “Em vừa nói gì cơ?” Anh hỏi lại cô. Hồ Già không vui nên không nói lại, chỉ khẽ ngẩng đầu nói với anh, “Tạm biệt nhé.”
 
@@ -11191,7 +11191,7 @@ Dưới ánh trăng nhàn nhạt, Điền Tư từ từ vùi đầu vào cổ va
 
 Khi xuống xe, tâm trạng Hồ Già không còn tốt như vậy nữa.
 
-Mỗi lần Hồ Già về nhà, đi trong con hẻm nhỏ hình chữ Hồi (回)không sâu nhưng tối, cô lại cảm thấy ngột ngạt.
+Mỗi lần Hồ Già về nhà, đi trong con hẻm nhỏ hình chữ Hồi ( )không sâu nhưng tối, cô lại cảm thấy ngột ngạt.
 
 “Anh cứ đợi ở đây.” Hồ Già để Điền Tư đợi ở cầu thang còn cô mở dây chống trộm, vặn khóa rồi bước vào.
 
@@ -11655,9 +11655,9 @@ Sòng bạc mà cô tìm khắp nơi hóa ra lại ẩn sau cửa hàng.
 
 Mây đen tránh sang một bên, để lộ ra ánh mặt trăng chua chát.
 
-(*Ý nghĩa tên tiêu đề: 打渔杀家 (Đả ngư sát gia / Đánh cá giết nhà) là một vở kịch nổi tiếng trong nghệ thuật Kinh kịch của Trung Quốc. Đây là một phần của vở kịch lớn hơn có tên 《庆顶珠》(Khánh đỉnh châu). Vở kịch này còn có các tên gọi khác như 《漁夫恨》(Ngư phủ hận) hoặc 《討漁稅》(Thảo ngư thuế).
+(*Ý nghĩa tên tiêu đề: Giết ngư dân (Đả ngư sát gia / Đánh cá giết nhà) là một vở kịch nổi tiếng trong nghệ thuật Kinh kịch của Trung Quốc. Đây là một phần của vở kịch lớn hơn có tên 《Kỷ niệm Dingzhu》(Khánh đỉnh châu). Vở kịch này còn có các tên gọi khác như 《Sự căm ghét của ngư dân"(Ngư phủ hận) hoặc 《Đòi thuế đánh bắt cá"(Thảo ngư thuế).
 
-Cốt truyện của vở kịch xoay quanh nhân vật Tiêu Ân (萧恩), thực chất là Nguyễn Tiểu Thất (阮小七) từ Thủy Hử truyện. Ông cùng con gái sống ẩn dật bên hồ Thái Hồ, làm nghề đánh cá. Khi bị ép buộc phải nộp thuế đánh cá bất hợp pháp, họ đã phải đối mặt với sự áp bức từ địa chủ Đinh Tử Tiếp (丁子燮). Cuối cùng, Tiêu Ân và con gái đã trả thù bằng cách giết chết Đinh Tử Tiếp và gia đình hắn.)
+Cốt truyện của vở kịch xoay quanh nhân vật Tiêu Ân (Sean), thực chất là Nguyễn Tiểu Thất (Nguyễn Tiểu Thất) từ Thủy Hử truyện. Ông cùng con gái sống ẩn dật bên hồ Thái Hồ, làm nghề đánh cá. Khi bị ép buộc phải nộp thuế đánh cá bất hợp pháp, họ đã phải đối mặt với sự áp bức từ địa chủ Đinh Tử Tiếp (Đinh Tử Tà). Cuối cùng, Tiêu Ân và con gái đã trả thù bằng cách giết chết Đinh Tử Tiếp và gia đình hắn.)
 
 ==================== Phần 84 ====================
 
@@ -13195,7 +13195,7 @@ Anh rất cẩn trọng mà hỏi: “Chúng ta cùng đi Thượng Hải đư�
 
 Điền Tư rất nghiêm túc, Hồ Già lại bật cười, cô đẩy đẩy anh: “Làm gì vậy? Anh còn định nổ vàng (*) nữa à?”
 
-(*爆金币 (bào jīn bì): Nghĩa đen là “nổ vàng”, nhưng đây là một thuật ngữ internet ở Trung Quốc, thường dùng để chỉ việc chi tiêu nhiều tiền hoặc kiếm được nhiều tiền một cách nhanh chóng.)
+(*nổ tung đồng tiền vàng (bào jīn bì): Nghĩa đen là “nổ vàng”, nhưng đây là một thuật ngữ internet ở Trung Quốc, thường dùng để chỉ việc chi tiêu nhiều tiền hoặc kiếm được nhiều tiền một cách nhanh chóng.)
 
 Thấy tâm trạng cô có chuyển biến tốt, Điền Tư cũng cười theo, anh dịu dàng nói: “Là làm bảo mẫu, không phải nổ vàng, hơn nữa, anh không muốn em phải lo lắng.”
 
@@ -13409,7 +13409,7 @@ Hồ Già ngẩng đầu, đối diện với ánh mắt của anh: “Ồ, sao 
 
 Hồ Già nghĩ ngợi một chút rồi lựa lời nói: “Chẳng phải anh cũng vậy sao? Mỗi lần anh từ nhà ông nội về là biến thành người Tam Thể mất nước.” (*)
 
-(*”Người Tam Thể” (三体人) là nhân vật trong bộ tiểu thuyết khoa học viễn tưởng nổi tiếng của Trung Quốc “Tam Thể”. Họ là một chủng tộc ngoài hành tinh sống trên một hành tinh có 3 mặt trời, phải thích nghi liên tục với sự thay đổi khắc nghiệt của môi trường.)
+(*”Người Tam Thể” (Trisolaran) là nhân vật trong bộ tiểu thuyết khoa học viễn tưởng nổi tiếng của Trung Quốc “Tam Thể”. Họ là một chủng tộc ngoài hành tinh sống trên một hành tinh có 3 mặt trời, phải thích nghi liên tục với sự thay đổi khắc nghiệt của môi trường.)
 
 Điền Tư không nhịn được mà bật cười, anh ôm Hồ Già rồi nhấc cô lên: “Em ví von cái gì vậy?”
 
@@ -13641,7 +13641,7 @@ Nghiêm Túc hỏi nhân viên bên cạnh.
 
 “Đến đây, vừa lúc tôi dẫn cô đi xem đoạn đường mà cô sẽ chạy.” Nghiêm Túc vỗ vai Hồ Già rồi hai người đi vào trong tòa nhà.
 
-Tòa giảng đường có cấu trúc hình hồi (回), đoàn quay dựng đèn bên ngoài cửa sổ liền chiếu sáng cả tòa nhà, khiến Hồ Già không khỏi nghĩ đến giờ ra chơi dài vào lúc 10 giờ sáng. Đoàn đạo cụ còn rất tâm huyết mà trang bị biển tên kim loại cho mỗi lớp học, qua khung cửa sổ Hồ Già có thể thấy bàn ghế màu xanh nhạt trong lớp, còn có bảng đen bảng trắng.
+Tòa giảng đường có cấu trúc hình hồi ( ), đoàn quay dựng đèn bên ngoài cửa sổ liền chiếu sáng cả tòa nhà, khiến Hồ Già không khỏi nghĩ đến giờ ra chơi dài vào lúc 10 giờ sáng. Đoàn đạo cụ còn rất tâm huyết mà trang bị biển tên kim loại cho mỗi lớp học, qua khung cửa sổ Hồ Già có thể thấy bàn ghế màu xanh nhạt trong lớp, còn có bảng đen bảng trắng.
 
 Nghiêm Túc nén cười rồi hỏi cô, “Cô không cảm thấy có gì kỳ lạ sao?”
 
@@ -14125,7 +14125,7 @@ Ngô Hiểu Nhạc cắn một miếng bánh mì khai vị rồi hỏi cô: “H
 
 Hồ Già không biết nói gì, cô bị những câu hỏi của Ngô Hiểu Nhạc làm bối rối. Cô chỉ cảm thấy nếu có thể lấy được giấy chứng nhận đủ điều kiện (*) của bốn trường lớn là tốt rồi, không nhất thiết phải thi vào trường nào. Nếu phải nói thì Hồ Già có chút cảm tình với Học viện Điện ảnh (*), cô muốn được đóng phim, muốn nhìn thấy mình trên màn ảnh lớn.
 
-(*Trong hệ thống tuyển sinh đại học của Trung Quốc, một số trường nghệ thuật hàng đầu thường có kỳ thi sơ tuyển riêng. Thí sinh phải vượt qua kỳ thi này để nhận được ‘giấy chứng nhận đủ điều kiện’ (合格证), sau đó mới được tham gia kỳ thi tuyển sinh chính thức. Vì vậy, Hồ Già chỉ quan tâm đến việc có thể đạt được giấy chứng nhận này từ cả bốn trường lớn, coi đó là một thành công.
+(*Trong hệ thống tuyển sinh đại học của Trung Quốc, một số trường nghệ thuật hàng đầu thường có kỳ thi sơ tuyển riêng. Thí sinh phải vượt qua kỳ thi này để nhận được ‘giấy chứng nhận đủ điều kiện’ (Giấy chứng nhận), sau đó mới được tham gia kỳ thi tuyển sinh chính thức. Vì vậy, Hồ Già chỉ quan tâm đến việc có thể đạt được giấy chứng nhận này từ cả bốn trường lớn, coi đó là một thành công.
 
 Học viện Điện ảnh ở Trung Quốc chỉ có 1 trường, đó là trường Bắc Điện. Ý Hồ Già ở đây nói đến là trường Học viện Điện ảnh Bắc Kinh.)
 
@@ -15295,7 +15295,7 @@ Cậu anh cẩn thận lau cái bia đó, phủi bụi trên dòng chữ vàng, 
 
 Hôm nay là ngày tuyết đầu mùa. (*)
 
-(*Tuyết đầu mùa: Bản gốc là ngày Tiểu Tuyết. Tiểu tuyết (小雪) là một trong 24 tiết khí của các lịch Trung Quốc, Nhật Bản, Triều Tiên, Việt Nam, Nó thường bắt đầu vào khoảng ngày 22 hay 23 tháng 11 dương lịch (Bắc bán cầu), hoặc 21 hay 22 tháng 5 (Nam bán cầu), khi ở 240° (bằng 240°). Ý nghĩa của tiết khí này, đối với vùng Trung Hoa cổ đại, là Tuyết xuất hiện.)
+(*Tuyết đầu mùa: Bản gốc là ngày Tiểu Tuyết. Tiểu tuyết (Tiểu Tuyết) là một trong 24 tiết khí của các lịch Trung Quốc, Nhật Bản, Triều Tiên, Việt Nam, Nó thường bắt đầu vào khoảng ngày 22 hay 23 tháng 11 dương lịch (Bắc bán cầu), hoặc 21 hay 22 tháng 5 (Nam bán cầu), khi ở 240° (bằng 240°). Ý nghĩa của tiết khí này, đối với vùng Trung Hoa cổ đại, là Tuyết xuất hiện.)
 
 Dự báo thời tiết nói chiều sẽ có tuyết rơi. Điền Tư và cậu còn chưa ra khỏi nghĩa trang thì mưa tuyết đã rơi xuống.
 
@@ -15679,7 +15679,7 @@ Bà nghĩ, gần đây giá nhà giảm mạnh, nếu bà thật sự kiếm đ�
 
 Cuối tuần là kỳ thi thống nhất cấp tỉnh rồi.(*)
 
-(*Kỳ thi thống nhất cấp tỉnh: Bản gốc là ‘省统考’, là viết tắt của ‘省级统一考试’, có nghĩa là ‘kỳ thi thống nhất cấp tỉnh’, là một kỳ thi được tổ chức đồng loạt trong toàn tỉnh dành cho các thí sinh tham gia kỳ thi tuyển sinh đại học, đặc biệt là trong lĩnh vực nghệ thuật.)
+(*Kỳ thi thống nhất cấp tỉnh: Bản gốc là ‘Kỳ thi thống nhất cấp tỉnh', là viết tắt của ‘Kỳ thi thống nhất cấp tỉnh', có nghĩa là ‘kỳ thi thống nhất cấp tỉnh’, là một kỳ thi được tổ chức đồng loạt trong toàn tỉnh dành cho các thí sinh tham gia kỳ thi tuyển sinh đại học, đặc biệt là trong lĩnh vực nghệ thuật.)
 
 Hồ Già ngày ngày đều ngâm mình trong phòng luyện tập trau dồi hình thể, Trần Mạch biết cô học ballet mấy năm liền bắt cô lấy lại độ mềm dẻo vốn có trước đây.
 
@@ -16643,7 +16643,7 @@ Cô nghiêm túc lẩm bẩm: “Nhìn cái này sao giống phát xít quá v�
 
 Điền Tư cười, đôi mắt cong cong như vầng trăng non, anh kiên nhẫn giải thích: “Đó là đại nhân tướng (*) trên thân Như Lai, được gọi là cát tường hải vân (*), đọc là vạn, mang ý nghĩa vạn đức trang nghiêm, công đức viên mãn, tượng trưng cho Phật có trí tuệ vô hạn và từ bi cứu độ vô lượng chúng sinh, khi em lễ bái nhớ nói với Phật Như Lai em là ai, Ngài sẽ phù hộ cho em.”
 
-(*Đại nhân tướng (大人相) là một khái niệm trong Phật giáo, thường được sử dụng để chỉ những đặc điểm hình tướng của một bậc thánh nhân, đặc biệt là Đức Phật. Theo kinh điển, bậc Đại nhân, như Đức Phật Thích Ca Mâu Ni, được mô tả là có 32 tướng tốt (Tam thập nhị hảo) và 80 vẻ đẹp phụ (anubyañjana), phản ánh sự hoàn hảo về cả hình thể lẫn phẩm chất tâm linh.
+(*Đại nhân tướng (giai đoạn trưởng thành) là một khái niệm trong Phật giáo, thường được sử dụng để chỉ những đặc điểm hình tướng của một bậc thánh nhân, đặc biệt là Đức Phật. Theo kinh điển, bậc Đại nhân, như Đức Phật Thích Ca Mâu Ni, được mô tả là có 32 tướng tốt (Tam thập nhị hảo) và 80 vẻ đẹp phụ (anubyañjana), phản ánh sự hoàn hảo về cả hình thể lẫn phẩm chất tâm linh.
 
 *Cát tường hải vân, tiếng Phạn là Swastika, được phiên âm là Thất lợi bạt tha và được dịch là Cát tường Hải vân có nghĩa là vầng mây lành trên biển, hay Cát tường Hải Triền, có nghĩa là Vòng xoay tốt lành.)
 
@@ -16933,7 +16933,7 @@ Hồ Già đưa tay sang nói: “Nặng quá rồi đó, để em xách một �
 
 Hồ Già định giật lại mấy cái túi, Điền Tư liền giơ tay lên, cô liền không với tới nữa, cô giậm chân mắng anh: “Có làm túi máu cũng không có người như anh.”(*)
 
-(*Từ gốc là 血包 (huyết bao – túi máu). Trong ngữ cảnh tâm lý học, đặc biệt liên quan đến rối loạn nhân cách tự mãn (NPD), “血包” (xuè bāo) ám chỉ những người cung cấp sự chú ý, cảm xúc và hỗ trợ cho những người có tính cách tự mãn. Họ thường là những người bị lợi dụng về mặt cảm xúc, cung cấp năng lượng và sự công nhận cho người khác mà không nhận lại được gì tương xứng.)
+(*Từ gốc là gói máu (huyết bao – túi máu). Trong ngữ cảnh tâm lý học, đặc biệt liên quan đến rối loạn nhân cách tự mãn (NPD), “"gói máu" (xuè bāo) ám chỉ những người cung cấp sự chú ý, cảm xúc và hỗ trợ cho những người có tính cách tự mãn. Họ thường là những người bị lợi dụng về mặt cảm xúc, cung cấp năng lượng và sự công nhận cho người khác mà không nhận lại được gì tương xứng.)
 
 Điền Tư chỉ mỉm cười mà không tranh cãi với cô, hai người về đến khu Thâm Thủy Loan, Điền Tư đặt đồ xuống, Hồ Già nhìn tay anh, quả nhiên đều là vết hằn trắng xanh, cô tức tối xoa mấy cái rồi lấy ngón tay chỉ anh nói: “Anh đúng là ngốc chết đi được.”
 
@@ -17211,7 +17211,7 @@ Lý Huệ Quân đầu tư 500 nghìn vào, lên lên rồi lại xuống xuốn
 
 Bà vui vẻ trong lòng, mua cho mình một bộ trang phục phong cách nữ chính của Diệc Thư (*), muốn thay đổi hoàn toàn diện mạo của mình.
 
-(*Cụm từ gốc ‘Nữ chính của Diệc Thư’ (亦舒女郎) là một phong cách nhân vật nữ đặc trưng trong tiểu thuyết của nhà văn Diệc Thư. Đại khái là phong cách này đã trở thành biểu tượng cho người phụ nữ hiện đại, độc lập và thành đạt trong văn học và điện ảnh Trung Quốc.)
+(*Cụm từ gốc ‘Nữ chính của Diệc Thư’ (cô gái Yishu) là một phong cách nhân vật nữ đặc trưng trong tiểu thuyết của nhà văn Diệc Thư. Đại khái là phong cách này đã trở thành biểu tượng cho người phụ nữ hiện đại, độc lập và thành đạt trong văn học và điện ảnh Trung Quốc.)
 
 Nói đến Diệc Thư, Lý Huệ Quân rất thích xem phim Hồng Kông thập niên 80, 90, thích Trương Mạn Ngọc, thích Chung Sở Hồng, thích nhất là xem họ đóng chung “Lưu kim tuế nguyệt”, Trương Mạn Ngọc giỏi giang và phong độ, Hồng Cô phóng khoáng và tự do, áo sơ mi trắng cổ bẻ của họ cứng cáp phẳng phiu, dưới là quần kaki eo cao, thắt đai da bò, bước đi uyển chuyển phong nhã. Lý Huệ Quân mơ ước trở thành nữ chính của Diệc Thư như họ, có tiền, có tình, sự nghiệp thành công, đeo kính râm, dưới ánh nắng gay gắt bước đi giữa Trung Hoàn Hồng Kông, tay xách một xâu túi đồ mua sắm.
 
@@ -17513,7 +17513,7 @@ Một bạn hỏi ngược lại: “Hả? Cứu xong cha chả phải là chế
 
 Hồ Già sững người, chen qua xem màn hình của người bạn học. Cậu ta làm Giả Tư Hiệp (*) trong “Tháp Thông Thiên”, vừa khai hoang, vừa gieo trồng, phát triển hết đất hoang quanh bãi rác, trồng cỏ đuôi ngọt diện tích lớn, lúa nước và khoai tây tròn đầu nhọn hét, cây trồng chín rồi lại bán lại cho bồ câu già, đổi lấy chu kỳ di cư của voi lông dài, săn được hai con voi liền giải quyết vấn đề thiếu thịt trước khi vào đông.
 
-(*Giả Tư Hiệp (贾思勰) là một nhà khoa học nông nghiệp xuất sắc thời cuối Bắc Ngụy (thế kỷ 6), người Thọ Quang, Sơn Đông. Ông từng làm Thái thú quận Cao Dương (nay là phía bắc Lâm Truy, Sơn Đông)
+(*Giả Tư Hiệp (Giả Tư Tư) là một nhà khoa học nông nghiệp xuất sắc thời cuối Bắc Ngụy (thế kỷ 6), người Thọ Quang, Sơn Đông. Ông từng làm Thái thú quận Cao Dương (nay là phía bắc Lâm Truy, Sơn Đông)
 
 Hồ Già cảm thán nói: “Cuộc sống nhỏ bé của cậu sướng ghê ha.”
 
@@ -17739,17 +17739,17 @@ Trong nhà như một bãi chiến trường, Điền Khải Nhân vừa bước
 
 Ăn xong, Điền Khải Nhân nhớ ra rằng công viên thành phố có triển lãm trụ mai (*) nên liền đề nghị đi xem.
 
-(*梅桩 (Trụ mai) là một loại cọc hoặc trụ được làm từ cây mai. Trụ mai cũng có thể được sử dụng để chỉ các vật phẩm trang trí hoặc các công trình nghệ thuật được làm từ gỗ cây mai.)
+(*đống mận (Trụ mai) là một loại cọc hoặc trụ được làm từ cây mai. Trụ mai cũng có thể được sử dụng để chỉ các vật phẩm trang trí hoặc các công trình nghệ thuật được làm từ gỗ cây mai.)
 
 Mặt trời ấm áp và rực rỡ, bốn người đều cùng đi, Điền Trọng Lân chân tay bất tiện, con cái đều phải tránh đường cho ông, nửa che chở nửa theo sau mà đi phía sau ông.
 
 Sân khấu cổ trong công viên là nơi có cảnh tượng náo nhiệt, chỉ riêng trụ mai đã có mấy kiểu dáng, trụ mai chẻ truyền thống Tô Châu, trụ mai khô héo, trụ mai già, trong đó, trụ mai chẻ có ý nghĩa là đẹp nhất, đó là là chặt ngọn cây mai, chẻ đôi, trên đó tiếp nối Ngọc Điệp, Cung Phấn (*), đúng là thời vận hanh thông, trên cành khô nở ra những chấm sao. Điền Trọng Lân thấy thích ý nên trong lòng thầm nhẩm thơ. Đối diện là Ngọc Sinh Hương, Kỳ Xuân Quân(*), Bạch Hoa Khôi, màu sắc khác nhau, có dày có thưa, đậm thì đậm, nhạt thì nhạt, rêu xanh mềm mại, thân cây thô ráp, trên cành non xinh đẹp đầy những nụ hoa. Điền Tư thích Tuyết Linh Long cao vút, anh chụp ảnh một cách nghiêm túc rồi gửi cho Hồ Già.
 
-(*Ngọc Điệp, Cung Phấn: Tên loài hoa, mình search thì 玉蝶 (Ngọc Điệp) nhìn giống sen đá còn 宫粉 (Cung Phấn) thì nhìn giống hoa ban Tây Bắc.
+(*Ngọc Điệp, Cung Phấn: Tên loài hoa, mình search thì bướm ngọc (Ngọc Điệp) nhìn giống sen đá còn bột cung điện (Cung Phấn) thì nhìn giống hoa ban Tây Bắc.
 
-Ngọc Sinh Hương (玉生香) dùng để chỉ một loại hoa có hương thơm dễ chịu và vẻ đẹp thanh khiết, thường xuất hiện trong văn học Trung Quốc.
+Ngọc Sinh Hương (Ngọc Sinh Hương) dùng để chỉ một loại hoa có hương thơm dễ chịu và vẻ đẹp thanh khiết, thường xuất hiện trong văn học Trung Quốc.
 
-Kỳ Xuân Quân (寄春君): Một tên gọi khác của cây mai, được sử dụng như một biệt danh cho cây mai, thể hiện sự liên kết của loài cây này với mùa xuân.)
+Kỳ Xuân Quân (Yoriharu-kun): Một tên gọi khác của cây mai, được sử dụng như một biệt danh cho cây mai, thể hiện sự liên kết của loài cây này với mùa xuân.)
 
 Ra khỏi công viên, Điền Trọng Lân mua ba chậu hoa ở chợ hoa đầu phố.
 
@@ -19393,7 +19393,7 @@ Nét mặt Điền Trọng Lân có hơi cứng lại, ông lùi lại một bư
 
 Kỳ Chấn Quảng vào đồn cảnh sát, lăn qua lộn lại như một miếng thịt quay (*) rồi lại ra ngoài như một người bình thường. Điền Trọng Lân biết chuyện liền trực tiếp gọi cho cấp trên của họ, yêu cầu đồn cảnh sát đưa ra giấy thông báo không lập án, để ông có thể truy cứu trách nhiệm sau này, qua điện thoại, đối phương liên tục xin lỗi Điền Trọng Lân rồi lại quay lại gọi cho đồn cảnh sát, quát mắng mấy viên cảnh sát trẻ một trận, ngay ngày hôm đó, Điền Dục Mẫn nhận được thông báo lập án, Điền Trọng Lân lại giúp cô thuê luật sư, vụ kiện của cô sẽ không dễ thắng, họ đã chuẩn bị cho cuộc chiến kéo dài, Điền Bồi Anh bảo dì Tiểu Cầm mỗi ngày đều nấu canh cho Điền Dục Mẫn, ông nói đây là vì bảo đảm công tác hậu cần thật tốt, Điền Dục Mẫn cong môi cười.
 
-(*Từ gốc là “滚刀肉” (cổn đao nhục) trong tiếng Trung có hai nghĩa. Nghĩa đầu tiên là chỉ một kỹ thuật nấu ăn theo phương pháp truyền thống của Trung Quốc, trong đó thịt được chần nhanh trong nước sôi trước khi xào. Cụm từ này cũng được sử dụng để mô tả tình huống mà ai đó đang phải đối mặt với áp lực cực độ hoặc bị chỉ trích gay gắt. Ngụ ý rằng người đó đang bị “luộc” hoặc “nấu” dưới những hoàn cảnh khó khăn.)
+(*Từ gốc là “''Thịt kiếm vua'' (cổn đao nhục) trong tiếng Trung có hai nghĩa. Nghĩa đầu tiên là chỉ một kỹ thuật nấu ăn theo phương pháp truyền thống của Trung Quốc, trong đó thịt được chần nhanh trong nước sôi trước khi xào. Cụm từ này cũng được sử dụng để mô tả tình huống mà ai đó đang phải đối mặt với áp lực cực độ hoặc bị chỉ trích gay gắt. Ngụ ý rằng người đó đang bị “luộc” hoặc “nấu” dưới những hoàn cảnh khó khăn.)
 
 Mấy ngày nay, Điền Tư vẫn không liên lạc được với Hồ Già, anh gọi điện cho cô không được, tin nhắn Wechat lại càng như đá chìm đáy biển.
 
@@ -19745,7 +19745,7 @@ Lý Tưởng dùng đũa xiên miếng khoai tây, vẽ vòng tròn rồi hỏi 
 
 Hồ Già bị cô nhìn thấu tâm tư nên cũng nhe răng cười: “Là đoàn làm phim này, được chưa?” Nói xong, tầm mắt cô nhìn ra ngoài, lần quay phim này ở một đỉnh núi, nhà xe cũng không lên được, dù là đạo diễn hay diễn viên chính đều phải ngồi xổm ăn cơm hộp ở đây, gió núi mạnh mẽ thổi qua, lá cây cuộn thành sóng, vạt áo của mọi người đều bay phần phật. Trước cảnh tượng này, Hồ Già khẽ nói một câu: “Đúng là gió thổi cỏ rạp xuống, thấy bò dê.” (*)
 
-(*Câu gốc là: 风吹草低见牛羊啊 (Phong xuy thảo đê kiến ngưu dương), lấy từ bài Sắc Lặc ca, một bài dân ca nổi tiếng của Trung Quốc được sáng tác trong thời kỳ Bắc – Nam (Nam Bắc triều). Chỗ này chắc bả bị Điền Tư nhập nên tự dưng nghĩ tới thơ văn nha mấy bác =)))
+(*Câu gốc là: Bò và cừu được nhìn thấy trong gió và cỏ (Phong xuy thảo đê kiến ngưu dương), lấy từ bài Sắc Lặc ca, một bài dân ca nổi tiếng của Trung Quốc được sáng tác trong thời kỳ Bắc – Nam (Nam Bắc triều). Chỗ này chắc bả bị Điền Tư nhập nên tự dưng nghĩ tới thơ văn nha mấy bác =)))
 
 Canh Kỳ nghe thấy lời cô liền bật cười.
 
@@ -20843,7 +20843,7 @@ Hồ Già thu dọn chiếc giường gấp, cô lười biếng vừa vươn va
 
 Điền Tư mỉm cười, anh đặt hộp cơm xuống rồi hỏi Lý Huệ Quân: “Hôm nay cô cảm thấy thế nào ạ? Vết thương của cô còn đau lắm không ạ?”
 
-Đứng trước mặt mấy người trẻ tuổi, Lý Huệ Quân cũng có chút mất tự nhiên, nửa mặt bà co rúm lại rồi bà nói nhỏ: “Cũng đỡ hơn nhiều rồi, cảm ơn cháu nhé, cháu…” Nói đến đây, Lý Huệ Quân chợt nhớ ra mình còn không biết tên của Điền Tư, bà có hơi ngượng ngùng mà quay sang nhìn Hồ Già, Hồ Già nói: “Anh ấy tên Điền Tư, Điền (阗) là chữ Chân (真) trong Cửa (门), Tư trong tư bản ấy, dễ nhớ phải không mẹ?” Lý Huệ Quân gật đầu: “Nhớ rồi, nhớ rồi, cháu Điền tốt quá, làm phiền cháu phải bận rộn rồi, lần này cô thực sự phải cảm ơn cháu.”
+Đứng trước mặt mấy người trẻ tuổi, Lý Huệ Quân cũng có chút mất tự nhiên, nửa mặt bà co rúm lại rồi bà nói nhỏ: “Cũng đỡ hơn nhiều rồi, cảm ơn cháu nhé, cháu…” Nói đến đây, Lý Huệ Quân chợt nhớ ra mình còn không biết tên của Điền Tư, bà có hơi ngượng ngùng mà quay sang nhìn Hồ Già, Hồ Già nói: “Anh ấy tên Điền Tư, Điền ( ) là chữ Chân ( ) trong Cửa ( ), Tư trong tư bản ấy, dễ nhớ phải không mẹ?” Lý Huệ Quân gật đầu: “Nhớ rồi, nhớ rồi, cháu Điền tốt quá, làm phiền cháu phải bận rộn rồi, lần này cô thực sự phải cảm ơn cháu.”
 
 Điền Tư nở một nụ cười ôn hòa: “Không có gì đâu cô, đây là việc cháu nên làm mà.”
 
@@ -20975,7 +20975,7 @@ Hồ Già về khu Long Loan.
 
 Điền Tư đang chiên chả chìa trong bếp, làm một bữa ăn đánh lừa (*) cho cô.
 
-(*Cụm từ gốc là 欺骗餐, nôm na là món X nhưng thật ra nguyên liệu là Y. Ví dụ như món giả cầy bên mình, thịt lợn nhưng ăn như thịt chóa.)
+(*Cụm từ gốc là bữa ăn gian lận, nôm na là món X nhưng thật ra nguyên liệu là Y. Ví dụ như món giả cầy bên mình, thịt lợn nhưng ăn như thịt chóa.)
 
 Hồ Già đi qua rồi nhìn chằm chằm: “Thịt phải thật dày, cắt ra có nước, không già quá cũng không non quá.”
 
@@ -20999,7 +20999,7 @@ Ti vi ở căng tin trường học được mở từ sáng đến tối, Hồ 
 
 Có người đăng cô trên confession (*) của trường Quyến Trung, chụp hình quảng cáo rồi hỏi tên của Hồ Già, hỏi cô học lớp nào, một bài đăng bình thường và nhàm chán như vậy nhưng phía dưới lại có hơn trăm bình luận, những người đó lao nhao nói ra tên và số lớp của Hồ Già, nói mình gặp cô ở đâu, cảm thấy tính cách cô thế nào, gu ăn mặc ra sao. Thậm chí có người còn đăng số QQ của cô lên, trong vòng hai, ba ngày Hồ Già nhận được mấy trăm tin nhắn xác nhận kết bạn, cô thực sự cảm thấy rất phiền.
 
-(*Từ gốc là 表白墙 (“Tường tỏ tình”). Từ này có 2 nghĩa, 1 là bức tường hoặc bảng tin được đặt ở vị trí dễ thấy trong khuôn viên trường học, là nơi học sinh, sinh viên thường dán những mẩu giấy nhỏ để bày tỏ tình cảm với người mình thích hoặc viết những lời nhắn gửi, tâm sự, chia sẻ cảm xúc. 2 là diễn đàn ẩn danh trên mạng xã hội (Wechat/QQ) hoặc bảng tin trường học giống như những trang confessions ở Việt Nam.)
+(*Từ gốc là Bức tường sám hối (“Tường tỏ tình”). Từ này có 2 nghĩa, 1 là bức tường hoặc bảng tin được đặt ở vị trí dễ thấy trong khuôn viên trường học, là nơi học sinh, sinh viên thường dán những mẩu giấy nhỏ để bày tỏ tình cảm với người mình thích hoặc viết những lời nhắn gửi, tâm sự, chia sẻ cảm xúc. 2 là diễn đàn ẩn danh trên mạng xã hội (Wechat/QQ) hoặc bảng tin trường học giống như những trang confessions ở Việt Nam.)
 
 ==================== Phần 169 ====================
 
@@ -21069,7 +21069,7 @@ Hồ Già về khu Long Loan.
 
 Điền Tư đang chiên chả chìa trong bếp, làm một bữa ăn đánh lừa (*) cho cô.
 
-(*Cụm từ gốc là 欺骗餐, nôm na là món X nhưng thật ra nguyên liệu là Y. Ví dụ như món giả cầy bên mình, thịt lợn nhưng ăn như thịt chóa.)
+(*Cụm từ gốc là bữa ăn gian lận, nôm na là món X nhưng thật ra nguyên liệu là Y. Ví dụ như món giả cầy bên mình, thịt lợn nhưng ăn như thịt chóa.)
 
 Hồ Già đi qua rồi nhìn chằm chằm: “Thịt phải thật dày, cắt ra có nước, không già quá cũng không non quá.”
 
@@ -21093,7 +21093,7 @@ Ti vi ở căng tin trường học được mở từ sáng đến tối, Hồ 
 
 Có người đăng cô trên confession (*) của trường Quyến Trung, chụp hình quảng cáo rồi hỏi tên của Hồ Già, hỏi cô học lớp nào, một bài đăng bình thường và nhàm chán như vậy nhưng phía dưới lại có hơn trăm bình luận, những người đó lao nhao nói ra tên và số lớp của Hồ Già, nói mình gặp cô ở đâu, cảm thấy tính cách cô thế nào, gu ăn mặc ra sao. Thậm chí có người còn đăng số QQ của cô lên, trong vòng hai, ba ngày Hồ Già nhận được mấy trăm tin nhắn xác nhận kết bạn, cô thực sự cảm thấy rất phiền.
 
-(*Từ gốc là 表白墙 (“Tường tỏ tình”). Từ này có 2 nghĩa, 1 là bức tường hoặc bảng tin được đặt ở vị trí dễ thấy trong khuôn viên trường học, là nơi học sinh, sinh viên thường dán những mẩu giấy nhỏ để bày tỏ tình cảm với người mình thích hoặc viết những lời nhắn gửi, tâm sự, chia sẻ cảm xúc. 2 là diễn đàn ẩn danh trên mạng xã hội (Wechat/QQ) hoặc bảng tin trường học giống như những trang confessions ở Việt Nam.)
+(*Từ gốc là Bức tường sám hối (“Tường tỏ tình”). Từ này có 2 nghĩa, 1 là bức tường hoặc bảng tin được đặt ở vị trí dễ thấy trong khuôn viên trường học, là nơi học sinh, sinh viên thường dán những mẩu giấy nhỏ để bày tỏ tình cảm với người mình thích hoặc viết những lời nhắn gửi, tâm sự, chia sẻ cảm xúc. 2 là diễn đàn ẩn danh trên mạng xã hội (Wechat/QQ) hoặc bảng tin trường học giống như những trang confessions ở Việt Nam.)
 
 ==================== Phần 170 ====================
 
@@ -21339,9 +21339,9 @@ Bài đăng này cứ thế mà nhẹ nhàng được đăng lên, thực sự c
 
 Taytay: Trời ơi, nói trước cho chị em còn né, Tokyo Hot là Vương Vệ Hạo lớp 5 khối 11 của khu chính, tên này trong lớp đã kỳ quặc lắm rồi, hay xem phim khiêu dâm trong giờ tự học còn chụp lén mấy bạn nữ ở trong lớp, nghe nói còn là một tên bọ rùa (*), hay tụ tập với người khác đi mua dâm, giờ xem phát ngôn của cậu ta thì chắc chuyện mua dâm là thật rồi, tránh xa loại đàn ông bông cải(*) đó đi, kinh tởm chết đi được.
 
-(*Bọ rùa (瓢虫) là tiếng lóng chỉ kẻ thường xuyên đi mại dâm (do bọ rùa có nhiều đốm, liên tưởng đến việc “đổi nhiều đối tác”)
+(*Bọ rùa (bọ rùa) là tiếng lóng chỉ kẻ thường xuyên đi mại dâm (do bọ rùa có nhiều đốm, liên tưởng đến việc “đổi nhiều đối tác”)
 
-Bông cải(菜花男) là tiếng lóng chỉ mụn cóc sinh dục (do hình dạng giống như bông cải, ý của câu chỉ đàn ông mắc bệnh hoa liễu, đặc biệt là HPV.))
+Bông cải(người đàn ông súp lơ) là tiếng lóng chỉ mụn cóc sinh dục (do hình dạng giống như bông cải, ý của câu chỉ đàn ông mắc bệnh hoa liễu, đặc biệt là HPV.))
 
 Chị Lý trang trí AAA: Mấy tên con trai ghê thật đấy, không sao đâu, cứ đuổi thẳng cổ đi…
 
@@ -21459,7 +21459,7 @@ Cứ như vậy và rồi tháng Sáu đến.
 
 Vì sắp phải thi đại học rồi nên Chu Lai đã nghiêm túc biên tập một lời chúc mừng trăm chữ gửi cho Hồ Già, chúc cô thi cử được thuận lợi.
 
-Lý Huệ Quân vẫn chưa thể xuống giường, bà chỉ có thể nằm một chỗ trên giường gói cho cô hai cái bánh ú (粽), tượng trưng cho “cao chung” (đỗ cao), Điền Tư mang bánh ú đến cho cô, Hồ Già cầm chiếc bánh ú nhìn một lúc rồi bật cười nói: “Cũng khó cho mẹ em rồi, ở trên giường gói bánh ú, không biết vị thế nào.”
+Lý Huệ Quân vẫn chưa thể xuống giường, bà chỉ có thể nằm một chỗ trên giường gói cho cô hai cái bánh ú ( ), tượng trưng cho “cao chung” (đỗ cao), Điền Tư mang bánh ú đến cho cô, Hồ Già cầm chiếc bánh ú nhìn một lúc rồi bật cười nói: “Cũng khó cho mẹ em rồi, ở trên giường gói bánh ú, không biết vị thế nào.”
 
 Điền Tư giúp cô luộc chín bánh ú rồi cười nói: “Cô làm hẳn là ngon lắm.”
 
@@ -21487,7 +21487,7 @@ Cổng trường Quyến Trung có rất nhiều hàng rào cách ly chắn, xe 
 
 Hồ Già nhìn anh rồi gật đầu nói: “Tất nhiên rồi, anh mặc cả người toàn Nike, em thi làm sao mà không thuận lợi được chứ?” (*)
 
-(*Nike tiếng Trung là 耐克(nàikè). “耐” (nài) có nghĩa là “chịu đựng, kiên nhẫn, bền bỉ”, ám chỉ sự kiên trì và sức bền. “克” (kè) có nghĩa là “khắc phục, vượt qua”, thể hiện sự vượt qua thử thách và đạt được chiến thắng. Khi kết hợp lại, “耐克” mang ý nghĩa “kiên trì vượt qua thử thách để đạt được chiến thắng”.)
+(*Nike tiếng Trung là Nike(nàikè). “ (nài) có nghĩa là “chịu đựng, kiên nhẫn, bền bỉ”, ám chỉ sự kiên trì và sức bền. “ (kè) có nghĩa là “khắc phục, vượt qua”, thể hiện sự vượt qua thử thách và đạt được chiến thắng. Khi kết hợp lại, “Nike" mang ý nghĩa “kiên trì vượt qua thử thách để đạt được chiến thắng”.)
 
 Điền Tư bị cô vạch trần sự mê tín của mình nên có hơi ngượng ngùng mà cười mỉm, khi anh cười lên trông rất đẹp trai.
 
@@ -21641,13 +21641,13 @@ Lượng tải trên nền tảng game cũng tăng vọt theo, ngày nhiều nh�
 
 Khu bình luận ở bên dưới game trộn lẫn cả tiếng Anh và tiếng Trung như một món ăn Tây kiểu Trung Quốc đẹp mắt vậy, điểm xuyết phô mai và nước chanh.
 
-ZT: I love this game! It has endless story and gameplay!
+ZT: Tôi thích trò chơi này! Nó có câu chuyện và lối chơi vô tận!
 
 Đưa sếp cưỡi đi làm: Cái thế giới quan này đ** má… Voi mũi lợn, ốc sáng rực, cỏ ăn thịt, nguyên tố hiếm, tháp thông thiên… ai đang khoái chứ tôi thì không nói đâu.
 
 Lư Bì Bì: Đến từ Trạm B, thật sự rất hay nha, tác giả thật sự là học sinh cấp 3 sao? Chẳng lẽ là thiên tài à? Với lại ai giúp tôi zới, có ai biết làm sao để thu thập quả mọng nước phát quang không, tôi tìm mấy mảnh đất đều không thấy, tiện thể cũng xin luôn hướng dẫn xây dựng nhà máy phát điện, xin được kết bạn để lập tổ đội đánh Rồng Một Mắt…
 
-Han: This is my first review ever in steam. A beautiful and visually pleasing game with a unique art style and very interesting music. What did I do to deserve this!!!
+Han: Đây là bài đánh giá đầu tiên của tôi trên steam. Một trò chơi đẹp mắt và trực quan với phong cách nghệ thuật độc đáo và âm nhạc rất thú vị. Tôi đã làm gì để đáng phải chịu điều này!!!
 
 Người có chứng chỉ diệt cỏ cấp 3: Chơi ba ngày không ngủ không nghỉ rồi, chết mất, tại sao Hồ Ly Đan cứ đánh tôi hoài vậy…
 

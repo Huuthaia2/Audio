@@ -1,9 +1,9 @@
 ### 1. Phân tích các "nhân vật" và mối quan hệ
 
 - **Tôi** (anh): Một người đàn ông 26 tuổi, đã kết hôn với một người vợ mới cưới nhưng không cảm thấy đủ hứng thú.
-- **Vợ tôi**: Cô ấy là một nhân viên ngân hàng cao龄, có ngoại hình đẹp và năng động. Tôi được giới thiệu với cô ấy thông qua mối quan hệ công việc.
+- **Vợ tôi**: Cô ấy là một nhân viên ngân hàng cao , có ngoại hình đẹp và năng động. Tôi được giới thiệu với cô ấy thông qua mối quan hệ công việc.
 - **Bố mẹ vợ tôi**: Họ sống ở cùng một khu vực mà chúng tôi cũng đang sinh sống. Tôi sống cùng họ vì còn độc thân, trong khi vợ tôi có một người em gái đang học cấp 3.
-- **Mẹ chồng tôi**: Cô ấy là một người phụ nữ cao龄， có kiến thức về tình dục và đã trải qua nhiều mối quan hệ.
+- **Mẹ chồng tôi**: Cô ấy là một người phụ nữ cao có kiến thức về tình dục và đã trải qua nhiều mối quan hệ.
 
 ### 2. Tóm tắt nội dung cốt lõi
 

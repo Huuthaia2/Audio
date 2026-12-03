@@ -2130,7 +2130,7 @@ Cơn đau nhức nhối buốt ran dội thẳng lên đỉnh đầu.
 Cùng lúc đó, trên màn hình máy đo OTDR, đường đặc tuyến tán xạ ngược phẳng lặng bỗng nhiên gãy sụp xuống đáy đồ thị một cách đột ngột. Một vệt sáng đỏ rực nhấp nháy liên hồi kèm theo dòng chữ cảnh báo hệ thống:
 
 
-ALARM: OPTICAL SIGNAL LOST — FIBER BREAK AT 0.00 KM
+BÁO ĐỘNG: MẤT TÍN HIỆU QUANG — ĐOẠN SỢI Ở 0,00 KM
 
 
 (Cảnh báo: Mất tín hiệu quang — Đứt gãy sợi quang tại vị trí 0.00 km).
