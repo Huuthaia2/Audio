@@ -304,7 +304,7 @@ function chapListHtml(s, hue) {
   return s.chapters.map((c, i) => `
       <div class="arow" data-ch="${i}">
         <div class="acover" style="--h:${hue}">${icon('headphones')}<span class="eq"><i></i><i></i><i></i></span></div>
-        <div class="ainfo"><div class="title">${esc(c.title)}</div><div class="sub">${fmtSize(c.content.join(' ').length * 1.4)}</div></div>
+        <div class="ainfo"><div class="title">${esc(c.title)}</div><div class="sub">${fmtListen(c.content.join(' ').length * 1.4)}</div></div>
       </div>`).join('');
 }
 
@@ -372,7 +372,7 @@ function renderReader() {
           ${raw ? `<span id="metaChs">${icon('fileText', 'sm')} ${s.loading ? `${s.chapters.length}+` : s.chapters.length} chương</span>` : ''}
           <span>${icon('folder', 'sm')} ${esc(sourceOf(story))}</span>
           <span>${icon('list', 'sm')} ${esc(story.category)}</span>
-          <span>${icon('drive', 'sm')} ${fmtSize(story.size)}</span>
+          <span>${icon('headphones', 'sm')} ${fmtListen(story.size)}</span>
           ${story.author ? `<span title="Tác giả">✍ ${esc(story.author)}</span>` : ''}
           ${story.t ? `<span title="Cập nhật">${icon('calendar', 'sm')} ${story.t.split('-').reverse().join('/')}</span>` : ''}
           ${story.done !== undefined ? `<span class="st-badge${story.done ? ' done' : ''}">${story.done ? 'Đã hoàn thành' : 'Đang ra'}</span>` : ''}
@@ -565,7 +565,7 @@ async function showDupModal(story, list) {
     return `<a class="dup-row" href="${readLink(uid, s.has_raw ? 'raw' : 'sum')}">
       <span class="dup-pct">${pct}%</span>
       <span class="dup-main"><span class="dup-t">${esc(s.title)}</span>
-      <span class="dup-s">${esc(sourceOf(s))} · ${fmtSize(s.size)}${s.ch > 1 ? ` · ${s.ch} chương` : ''}</span></span>
+      <span class="dup-s">${esc(sourceOf(s))} · ${fmtListen(s.size)}${s.ch > 1 ? ` · ${s.ch} chương` : ''}</span></span>
       ${icon('right', 'sm')}</a>`;
   }).filter(Boolean).join('');
   let m = $('dupModal');
@@ -1464,7 +1464,7 @@ function renderChapMenu() {
   $('chapMenu').innerHTML = `<div class="ab-menu-h">${esc(s.story.title)}</div>` + s.chapters.map((c, i) => {
     const p = cp[i];
     const state = i === s.ch ? icon(playing ? 'volume' : 'play', 'sm') : p >= 100 ? icon('check', 'sm') : p ? `${p}%` : '';
-    return `<button class="${i === s.ch ? 'on' : ''}" data-ch="${i}"><span>${esc(c.title)}</span><small>${fmtSize(c.content.join(' ').length * 1.4)}</small><em>${state}</em></button>`;
+    return `<button class="${i === s.ch ? 'on' : ''}" data-ch="${i}"><span>${esc(c.title)}</span><small>${fmtListen(c.content.join(' ').length * 1.4)}</small><em>${state}</em></button>`;
   }).join('');
   $('chapMenu').querySelector('.on')?.scrollIntoView({ block: 'center' });
 }

@@ -171,6 +171,12 @@ window.addEventListener('resize', () => { clearTimeout(clampTimer); clampTimer =
 function applyFilter(resetPage = true) {
   if (resetPage) lib.page = 1;
   renderFilters();
+  // Chip sắp xếp theo dữ liệu trang gốc chỉ hiện khi nguồn đang chọn có dữ liệu đó (ngày t, lượt đọc v, lượt thích f, đánh giá rc);
+  // sort đang chọn bị ẩn ⇒ về "Mới nhất" (hoặc "Tên A-Z" nếu nguồn không có ngày)
+  const SORT_KEY = { new: 't', views: 'v', favs: 'f', rating: 'rc' }, has = {};
+  for (const st of allStories) if (srcOk(st)) for (const k in SORT_KEY) if (st[SORT_KEY[k]]) has[k] = true;
+  document.querySelectorAll('#sortChips .chip').forEach((b) => { b.hidden = b.dataset.sort in SORT_KEY && !has[b.dataset.sort]; });
+  if (lib.sort in SORT_KEY && !has[lib.sort]) { lib.sort = has.new ? 'new' : 'name'; lib.rev = false; }
   const q = lib.q, words = qWords(q);
   let sorted;
   if (lib.sort === 'new' && lib.rev) {
@@ -211,8 +217,8 @@ function rowHtml(s, extraSub = '') {
   return `<div class="arow" data-uid="${esc(s.uid)}" data-mode="${s.has_raw ? 'raw' : 'sum'}">
     <button class="acover" style="--h:${coverHue(s)}" aria-label="Phát">${icon('headphones', 'ic-idle')}${icon('play', 'fill ic-play')}${icon('pause', 'fill ic-pause')}<span class="eq"><i></i><i></i><i></i></span></button>
     <div class="ainfo">
-      <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}${chapters > 1 ? `<span class="apart">${chapters} chương</span>` : ''}</div>
-      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))} · ${s.t ? `${icon('calendar', 'sm')} ${s.t.split('-').reverse().join('/')} · ` : ''}${s.rc ? `<span title="${s.rc} đánh giá">${icon('star', 'sm')} ${s.r.toLocaleString('vi-VN')}</span> · ` : ''}${s.f ? `${icon('heart', 'sm')} ${s.f.toLocaleString('vi-VN')} · ` : ''}${s.v ? `${icon('eye', 'sm')} ${s.v.toLocaleString('vi-VN')} · ` : ''}${info}${fmtSize(s.size)}`}</div>
+      <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}<span class="apart">${Math.max(1, chapters)} chương</span></div>
+      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))} · ${info}${fmtListen(s.size)}`}</div>
     </div>
     ${s.has_sum ? `<button class="abadge" data-sum="${esc(s.uid)}" title="Xem tóm tắt">${icon('fileText', 'sm')}<span>Tóm tắt</span></button>` : ''}
     ${favBtnHtml(s.uid, 'inline')}
@@ -532,7 +538,7 @@ function qSuggest() {
     const ch = storyChapters(s);
     return `<a class="qitem" href="${readLink(s.uid, s.has_raw ? 'raw' : 'sum')}">
       <span class="acover" style="--h:${coverHue(s)}">${icon('headphones')}</span>
-      <span class="qtext"><span class="qtitle">${esc(s.title)}</span><span class="qsub">${esc(sourceOf(s))} · ${esc(rowTags(s))}${ch > 1 ? ` · ${ch} chương` : ''} · ${fmtSize(s.size)}</span></span>
+      <span class="qtext"><span class="qtitle">${esc(s.title)}</span><span class="qsub">${esc(sourceOf(s))} · ${esc(rowTags(s))} · ${Math.max(1, ch)} chương · ${fmtListen(s.size)}</span></span>
     </a>`;
   }).join('') + `<button type="button" class="qall">Xem tất cả ${n} kết quả</button>`
     : '<div class="qnone">Không có kết quả</div>';
