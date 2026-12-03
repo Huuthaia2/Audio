@@ -31,7 +31,12 @@ cache = json.loads(CACHE_FILE.read_text(encoding="utf-8")) if CACHE_FILE.exists(
 rotate = None
 
 
+URL = re.compile(r"^\s*(https?://|www\.)\S+\s*$")
+
+
 def is_english(line):
+    if URL.match(line):
+        return True
     return len(WORD.findall(line)) >= 8 and not VI_MARK.search(line) and not HAN_CHAR.search(line)
 
 
@@ -43,7 +48,7 @@ def translate(text):
         for eng in ("google", "bing"):
             try:
                 r = ts.translate_text(text, translator=eng, from_language="auto", to_language="vi", timeout=20)
-                if r and r.strip() and r.strip() != text.strip():
+                if r and r.strip():  # giong ban goc (ten rieng...) van nhan, khong coi la bi chan
                     cache[text] = r.strip()
                     return cache[text]
             except Exception:
@@ -78,6 +83,8 @@ def fix_line(line):
         line = HAN_CHAR.sub("", line)
         line = re.sub(r"[ \t]{2,}", " ", line).strip()
         return line
+    if URL.match(line):
+        return ""  # link quang cao -> xoa, TTS khong doc
     if is_english(line):
         t = translate(line.strip())
         return t if t else line
