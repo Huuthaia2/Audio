@@ -104,6 +104,8 @@ main.page { max-width: 1600px; margin: 0 auto; padding: 16px 16px 48px; }
 .sd-main h1 { font-size: 22px; margin: 4px 0 8px; line-height: 1.35; }
 .meta { color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 13px; }
 .meta span { display: inline-flex; align-items: center; gap: 5px; }
+.meta .meta-link { cursor: pointer; }
+.meta .meta-link:hover { color: var(--accent); }
 /* Trình phát trên trang (kiểu iPhone): Đoạn | thanh tua theo đoạn | -còn lại, rồi hàng nút */
 .adp { max-width: 520px; margin: 14px 0 6px; }
 .adp-seek { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }

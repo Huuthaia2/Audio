@@ -370,10 +370,10 @@ function renderReader() {
         <h1>${esc(story.title)}</h1>
         <div class="meta">
           ${raw ? `<span id="metaChs">${icon('fileText', 'sm')} ${s.loading ? `${s.chapters.length}+` : s.chapters.length} chương</span>` : ''}
-          <span>${icon('folder', 'sm')} ${esc(sourceOf(story))}</span>
-          <span>${icon('list', 'sm')} ${esc(story.category)}</span>
+          <span class="meta-link" data-meta-src title="Xem truyện cùng nguồn">${icon('folder', 'sm')} ${esc(sourceOf(story))}</span>
+          <span class="meta-link" data-meta-tag title="Xem truyện cùng thể loại">${icon('list', 'sm')} ${esc(story.category)}</span>
           <span>${icon('headphones', 'sm')} ${fmtListen(story.size)}</span>
-          ${story.author ? `<span title="Tác giả">✍ ${esc(story.author)}</span>` : ''}
+          ${story.author ? `<span class="meta-link" data-meta-author title="Tìm truyện cùng tác giả">✍ ${esc(story.author)}</span>` : ''}
           ${story.t ? `<span title="Cập nhật">${icon('calendar', 'sm')} ${story.t.split('-').reverse().join('/')}</span>` : ''}
           ${story.done !== undefined ? `<span class="st-badge${story.done ? ' done' : ''}">${story.done ? 'Đã hoàn thành' : 'Đang ra'}</span>` : ''}
           ${newTag(story)}
@@ -442,6 +442,11 @@ function renderReader() {
   // Đường dẫn: bấm nguồn ⇒ danh sách lọc nguồn đó; bấm thể loại ⇒ lọc nguồn + tag đó
   $('readView').querySelector('[data-crumb-src]').onclick = (e) => { e.preventDefault(); libFilterTag(sourceOf(story)); };
   $('readView').querySelector('[data-crumb-tag]').onclick = (e) => { e.preventDefault(); libFilterTag(sourceOf(story), story.category); };
+  // Dòng thông tin dưới tên truyện (anh Thai chốt 2026-12-05): nguồn / thể loại như trên; tác giả ⇒ tìm theo tên tác giả trong nguồn đó
+  $('readView').querySelector('[data-meta-src]').onclick = () => libFilterTag(sourceOf(story));
+  $('readView').querySelector('[data-meta-tag]').onclick = () => libFilterTag(sourceOf(story), story.category);
+  const au = $('readView').querySelector('[data-meta-author]');
+  if (au) au.onclick = () => libFilterTag(sourceOf(story), '', story.author);
   // Bấm tag ⇒ về danh sách lọc đúng nguồn + tag đó
   const tagBox = $('readView').querySelector('.story-tags');
   if (tagBox) tagBox.onclick = (e) => {

@@ -111,6 +111,13 @@ html.locked body > :not(#gate) { display: none !important; }
     <div class="sec-head"><h2 class="section-h" id="srcHead">Nguồn</h2></div>
     <div class="src-list" id="srcList"></div>
 
+    <!-- Danh mục: chỉ hiện khi chỉ chọn nguồn fsnovel (chuyên mục trên menu trang fsnovel.com) -->
+    <section id="catSec" hidden>
+      <div class="sec-head"><h2 class="section-h" id="catHead">Danh mục</h2><input id="catSearch" class="tag-search" type="search" placeholder="Tìm danh mục..." autocomplete="off"></div>
+      <div class="tags" id="catList"></div>
+      <button class="sec-link tag-more" id="catMore" hidden></button>
+    </section>
+
     <!-- Tag: chọn nhiều tag ⇒ truyện phải có ĐỦ các tag đã chọn; mặc định hiện tag ≥ 10 truyện + ô tìm tag -->
     <div class="sec-head"><h2 class="section-h" id="tagHead">Tag</h2><input id="tagSearch" class="tag-search" type="search" placeholder="Tìm tag..." autocomplete="off"></div>
     <div class="tags" id="tagList"></div>
