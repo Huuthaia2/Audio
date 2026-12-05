@@ -16,7 +16,7 @@ META_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 ALICE_BASE = "Truyện/4-alicesw"
 ALICE_INDEX = os.path.join(ROOT_DIR, ALICE_BASE, "index.json")
 EXTRA_SOURCES = [("18av", "Truyện/5-18av"), ("fsnovel", "Truyện/6-fsnovel"), ("langyou", "Truyện/7-langyou"),  # sosing gộp vào langyou (2026-11-29)
-                 ("doctruyen14", "Truyện/8-doctruyen14")]
+                 ("doctruyen14", "Truyện/8-doctruyen14"), ("18mh", "Truyện/9-18mh")]
 # Bảng gộp file Text Mp3 (ten_1/_2/... ⇒ ten.txt), ghi bởi _Tool/3-Làm sạch text/gop_file_text_mp3.py
 MERGE_MAP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "3-Làm sạch text", "gop_file_map.json")
 
@@ -340,7 +340,9 @@ def main():
                 "ch": a["ch"] or 1,
             }
             if a.get("author"): st["author"] = a["author"]
-            if nid in views: st["v"] = views[nid][0]
+            if nid in views:
+                st["v"] = views[nid][0]
+                if len(views[nid]) > 2 and views[nid][2]: st["f"] = views[nid][2]  # lượt thích (18mh)
             # sosing gộp vào langyou (2026-11-29): uid cũ "sosing/<id>.txt" ⇒ web chuyển lịch sử nghe + yêu thích sang uid mới
             if key == "langyou" and a["file"].startswith("sosing.com/"): st["was"] = [f"sosing/{nid}.txt"]
             all_stories.append(st)

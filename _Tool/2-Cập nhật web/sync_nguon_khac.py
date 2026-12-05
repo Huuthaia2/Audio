@@ -31,6 +31,8 @@ SOURCES = [
     ("langyou", "Truyện/7-langyou", [("langyou4.langyou895/txt", False, set()), ("sosing.com/txt/_mecon", False, set())]),
     # doctruyen14.net (tiếng Việt sẵn, thêm 2026-11-29): _Tool/1-Tải truyện/leech_doctruyen14.py tải + check trùng trước
     ("doctruyen14", "Truyện/8-doctruyen14", [("doctruyen14.net/txt", False, set())]),
+    # 18mh.net (thêm 2026-12-04): _Tool/1-Tải truyện/update_18mh.py tải + dịch; Tags = Phân loại + Nhãn của trang
+    ("18mh", "Truyện/9-18mh", [("18mh.net/txt", False, set())]),
 ]
 # Thư mục thể loại fsnovel ⇒ tên hiển thị
 FS_CAT = {
@@ -104,7 +106,9 @@ def read_info(path, src, cat, tmap):
     url = field(head, "Nguồn")
     title = next((l.strip() for l in head.splitlines() if l.strip() and ":" not in l[:14]), "") or os.path.splitext(os.path.basename(path))[0]
     # fsnovel: dòng "Tags" là tag chung của CẢ trang (truyện nào cũng y hệt "Loạn luân, Công sở, Nhân thê…") ⇒ bỏ, chỉ dùng thể loại theo thư mục
-    tags = [] if src == "fsnovel" else clean_tags(field(head, "Tags", "Thể loại"), tmap)
+    # truyện tải bằng update_fsnovel.py có dòng "Nhãn" = chuyên mục thật của truyện ⇒ dùng; file cũ không có ⇒ chỉ thể loại thư mục
+    # truyện fsnovel cũ (tải trước 2026-12-04, toàn từ mục 亂倫小說) không có "Nhãn" ⇒ thẻ "Loạn luân" (anh Thai chốt)
+    tags = (clean_tags(field(head, "Nhãn"), tmap) if "Nhãn" in head else ["Loạn luân"]) if src == "fsnovel" else clean_tags(field(head, "Tags", "Thể loại"), tmap)
     if cat and cat not in tags:
         tags.insert(0, cat)
     author = field(head, "Tác giả") or (re.search(r"^\s*Tác giả\s*:\s*(.{1,60}?)\s*$", body[:600], re.M) or [None, ""])[1]
