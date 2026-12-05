@@ -1,7 +1,7 @@
 ### 1. Phân tích các "nhân vật" và mối quan hệ
 
 - **Tổng quan nhân vật chính:**
-- **Tiếu Lạc:** Một học sinh trung học cơ thể cường , được mô tả là người giỏi bóng rổ nhưng lại nổi tiếng với sự hung dữ và không được cô gái yêu thích.
+  - **Tiếu Lạc:** Một học sinh trung học cơ thể cường壮, được mô tả là người giỏi bóng rổ nhưng lại nổi tiếng với sự hung dữ và không được cô gái yêu thích.
   - **Đại Tu:** Đội trưởng đội tranh luận trường đại học, người chơi bóng rổ xuất sắc, nhưng vì tính cách hung dữ nên bị các bạn lớp dưới tránh xa.
 
 - **Mẹ Tiếu Lạc:**

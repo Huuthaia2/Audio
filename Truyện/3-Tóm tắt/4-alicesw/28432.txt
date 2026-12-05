@@ -13,7 +13,7 @@
 ### Tóm tắt nội dung cốt lõi (Các luận điểm chính / Tình tiết diễn biến)
 
 1. **Chương 1**: 
-- Học sinh chuẩn bịKhi tan học, giáo viên chủ nhiệm dùng chuông làm tín hiệu.
+   - Học sinh chuẩn bị放学，班主任使用铃声作为信号。
 2. **Chương 2**:
    - Từ Lâm là một giáo viên tiếng Anh có ảnh hưởng.
 3. **Chương 3**:

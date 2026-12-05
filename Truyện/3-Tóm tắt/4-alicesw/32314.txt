@@ -1,8 +1,8 @@
 ### 1. Phân tích các "nhân vật" và mối quan hệ
 
-- **Bob**: Nhân vật chính của câu chuyện, mộtKhi còn trẻ, bố mẹ anh đã đưa anh đi du lịch Châu Âu vào ngày sinh nhật thứ 18 của anh.
-- **Bob's Mother (Mom)**: BobMẹ 41 tuổi gửi con traiBobquan tâm và quan tâmBobCảm thấy không khỏe trong khi đi du lịch.
-- **Bob's Father (Dad)**: Bobbố của , 46 tuổi, đi cùngBobVượt qua cuộc hành trình.
+- **Bob**: Nhân vật chính của câu chuyện, một小伙子，18岁生日时被父母带去欧洲旅行。
+- **Bob's Mother (Mom)**: Bob的母亲，41岁，对儿子Bob的关心和照顾让Bob在旅行期间感到不适。
+- **Bob's Father (Dad)**: Bob的父亲，46岁，陪伴Bob度过旅程。
 
 ### 2. Tóm tắt nội dung cốt lõi
 
