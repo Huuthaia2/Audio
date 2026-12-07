@@ -15,6 +15,7 @@ import uuid
 import time
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote, quote
+import media_proxy  # mode Video + Hình ảnh (2026-12-07): danh mục link + proxy /m
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # _Tool/6-Đọc truyện TTS/ -> gốc
 TOMTAT_DIR = os.path.join(BASE_DIR, "Truyện", "3-Tóm tắt", "2-truyencogiaothao")
@@ -177,7 +178,7 @@ class StoryHandler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type')
+        self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Range')
         self.end_headers()
 
     def send_json(self, data, status=200):
@@ -202,8 +203,14 @@ class StoryHandler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type')
+        self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Range')
         self.end_headers()
+
+    def do_HEAD(self):
+        parsed = urlparse(self.path)
+        if media_proxy.handle(self, parsed.path, parse_qs(parsed.query)):
+            return
+        return super().do_HEAD()
 
     def do_GET(self):
         try:
@@ -213,6 +220,9 @@ class StoryHandler(SimpleHTTPRequestHandler):
             
             if path.startswith('/api/'):
                 print(f"[*] API Request: {path} - Query: {qs}")
+
+            if media_proxy.handle(self, path, qs):
+                return
 
             # Phục vụ file tĩnh mặc định
             if path == '/' or path == '/index.html':

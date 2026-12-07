@@ -6,7 +6,7 @@
 const SHELL = 'kho-shell-v1';
 const STORY = 'kho-story-v1';
 const STORY_MAX = 40;
-const SHELL_FILES = ['./', 'index.html', 'ui.css', 'icons.js', 'library.js', 'reader.js', 'history.js', 'manifest.json', 'icons/icon-192.png', 'stories.json'];
+const SHELL_FILES = ['./', 'index.html', 'ui.css', 'icons.js', 'library.js', 'reader.js', 'history.js', 'media.js', 'ireader.js', 'reels.js', 'vplayer.js', 'vplayer.css', 'media.css', 'manifest.json', 'icons/icon-192.png', 'stories.json'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

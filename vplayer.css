@@ -1,0 +1,133 @@
+/* Local Cinema — trình phát video */
+.lcp { position: relative; width: 100%; height: 100%; background: #000; overflow: hidden; outline: 0; user-select: none; -webkit-user-select: none; color: #fff; }
+.lcp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.lcp-surface { position: absolute; inset: 0; cursor: pointer; touch-action: manipulation; }
+.lcp.lcp-idle, .lcp.lcp-idle .lcp-surface { cursor: none; }
+.lcp svg { width: 24px; height: 24px; fill: currentColor; display: block; }
+/* Các lớp phủ dùng display:grid/flex sẽ đè thuộc tính [hidden] ⇒ ép ẩn (lỗi: help/đếm ngược/báo lỗi luôn hiện) */
+.lcp [hidden] { display: none !important; }
+
+/* Nút play to ở giữa khi đang dừng */
+.lcp-big { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: rgba(254, 98, 142, .9); display: grid; place-items: center; cursor: pointer; opacity: 0; transform: scale(.8); transition: opacity .2s, transform .2s; pointer-events: none; box-shadow: 0 4px 24px rgba(0,0,0,.4); }
+.lcp-big svg { width: 38px; height: 38px; margin-left: 4px; }
+.lcp.lcp-paused .lcp-big { opacity: 1; transform: none; pointer-events: auto; }
+.lcp.lcp-paused.lcp-drag .lcp-big { opacity: 0; }
+
+/* Vòng xoay chờ tải */
+.lcp-spinner { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border: 4px solid rgba(255,255,255,.2); border-top-color: var(--accent, #fe628e); border-radius: 50%; animation: lcp-spin .8s linear infinite; pointer-events: none; }
+@keyframes lcp-spin { to { transform: rotate(360deg); } }
+
+/* Thông báo giữa màn hình (tua, âm lượng, tốc độ...) */
+.lcp-osd { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); background: rgba(0,0,0,.7); padding: 8px 16px; border-radius: 8px; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; opacity: 0; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lcp-osd.show { animation: lcp-fade 1s ease forwards; }
+@keyframes lcp-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Chạm 2 lần tua trên điện thoại */
+.lcp-ripple { position: absolute; top: 0; bottom: 0; width: 38%; display: grid; place-items: center; font-size: 18px; font-weight: 700; opacity: 0; pointer-events: none; }
+.lcp-ripple.left { left: 0; background: radial-gradient(ellipse at 0% 50%, rgba(255,255,255,.18), transparent 70%); }
+.lcp-ripple.right { right: 0; background: radial-gradient(ellipse at 100% 50%, rgba(255,255,255,.18), transparent 70%); }
+.lcp-ripple.show { animation: lcp-fade .7s ease forwards; }
+
+/* Thanh điều khiển */
+.lcp-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 12px 6px; background: linear-gradient(transparent, rgba(0,0,0,.75)); transition: opacity .25s; }
+.lcp.lcp-idle .lcp-bar { opacity: 0; pointer-events: none; }
+.lcp-ctrls { display: flex; align-items: center; gap: 2px; }
+.lcp-btn { background: none; border: 0; color: #fff; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; padding: 0; opacity: .9; }
+.lcp-btn:hover { opacity: 1; background: rgba(255,255,255,.12); }
+.lcp-btn:focus-visible { outline: 2px solid var(--accent, #fe628e); }
+.lcp-spacer { flex: 1; }
+.lcp-time { font-size: 13px; margin: 0 8px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .95; }
+
+/* Thanh tiến trình */
+.lcp-progress { position: relative; height: 18px; display: flex; align-items: center; cursor: pointer; touch-action: none; margin: 0 4px; }
+.lcp-track { position: relative; width: 100%; height: 4px; background: rgba(255,255,255,.25); border-radius: 2px; overflow: hidden; transition: height .15s; }
+.lcp-progress:hover .lcp-track, .lcp.lcp-drag .lcp-track { height: 6px; }
+.lcp-buf, .lcp-hover, .lcp-played { position: absolute; left: 0; top: 0; bottom: 0; width: 0; }
+.lcp-buf { background: rgba(255,255,255,.35); }
+.lcp-hover { background: rgba(255,255,255,.25); }
+.lcp-played { background: var(--accent, #fe628e); }
+.lcp-knob { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent, #fe628e); transform: scale(0); transition: transform .15s; pointer-events: none; }
+.lcp-progress:hover .lcp-knob, .lcp.lcp-drag .lcp-knob { transform: scale(1); }
+.lcp-preview { position: absolute; bottom: 24px; width: 160px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.lcp-preview img { width: 160px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; border: 2px solid rgba(255,255,255,.85); background: #111; display: none; }
+.lcp-preview img.on { display: block; }
+.lcp-preview span { margin-top: 4px; background: rgba(0,0,0,.75); padding: 1px 8px; border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Âm lượng */
+.lcp-vol { display: flex; align-items: center; }
+.lcp-vol-range { -webkit-appearance: none; appearance: none; width: 0; opacity: 0; height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--v, 100%), rgba(255,255,255,.3) var(--v, 100%)); transition: width .2s, opacity .2s; cursor: pointer; margin: 0; }
+.lcp-vol:hover .lcp-vol-range, .lcp-vol-range:focus { width: 72px; opacity: 1; margin: 0 6px 0 2px; }
+.lcp-vol-range::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.lcp-vol-range::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+
+/* Tốc độ */
+/* Nhãn độ phân giải (1080p, 4K...) — HD trở lên viền màu accent */
+.lcp-res { margin: 0 6px; padding: 1px 6px; border: 1px solid rgba(255,255,255,.45); border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; opacity: .9; cursor: default; user-select: none; }
+.lcp-q-wrap { position: relative; display: flex; align-items: center; }
+.lcp-res { cursor: pointer !important; }
+.lcp-res:hover { border-color: #fff; }
+.lcp-qnote { padding: 4px 16px 6px; font-size: 11px; color: #aaa; white-space: nowrap; }
+.lcp-qmenu { right: auto; left: 50%; transform: translateX(-50%); min-width: 96px; }
+.lcp-res.hd { border-color: var(--accent, #fe628e); color: var(--accent2, #ff8fb0); }
+.lcp-speed-wrap { position: relative; }
+.lcp-speed { width: auto; min-width: 40px; padding: 0 8px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+.lcp-menu { position: absolute; bottom: 46px; right: 0; background: rgba(28,28,32,.96); border-radius: 8px; padding: 6px 0; min-width: 120px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.lcp-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #fff; padding: 7px 16px; cursor: pointer; font-size: 13px; }
+.lcp-menu button:hover { background: rgba(255,255,255,.1); }
+.lcp-menu button.active { color: var(--accent, #fe628e); font-weight: 700; }
+.lcp-menu button.active::before { content: '✓ '; }
+
+/* Lỗi */
+.lcp-error { position: absolute; inset: 0; background: rgba(0,0,0,.8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px; }
+.lcp-error small { color: #aaa; }
+.lcp-error button, .lcp-next-btns button { display: inline-flex; align-items: center; gap: 6px; background: var(--accent, #fe628e); color: #fff; border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; font-weight: 600; margin-top: 6px; }
+.lcp-error button svg, .lcp-next-btns button svg { width: 18px; height: 18px; }
+
+/* Đếm ngược phát tiếp */
+.lcp-next { position: absolute; inset: 0; background: rgba(0,0,0,.7); display: grid; place-items: center; padding: 16px; }
+.lcp-next-card { position: relative; max-width: 420px; width: 100%; text-align: center; }
+.lcp-next-label { font-size: 15px; color: #ccc; margin-bottom: 12px; }
+.lcp-next-label b { color: #fff; font-size: 18px; }
+.lcp-next-row { display: flex; gap: 12px; align-items: center; text-align: left; background: rgba(255,255,255,.06); padding: 8px; border-radius: 10px; }
+.lcp-next-row img { width: 150px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: #222; flex: none; }
+.lcp-next-title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lcp-ring { position: absolute; top: -6px; right: -6px; width: 40px; height: 40px; transform: rotate(-90deg); }
+.lcp-ring circle { fill: none; stroke: var(--accent, #fe628e); stroke-width: 3; stroke-dasharray: 107; stroke-dashoffset: 0; }
+.lcp-ring.run circle { animation: lcp-ring 5s linear forwards; }
+@keyframes lcp-ring { to { stroke-dashoffset: 107; } }
+.lcp-next-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+.lcp-next-btns .lcp-next-cancel { background: rgba(255,255,255,.15); }
+
+/* Bảng phím tắt */
+.lcp-help { position: absolute; inset: 0; background: rgba(0,0,0,.8); display: grid; place-items: center; overflow: auto; padding: 16px; z-index: 2; }
+.lcp-help-card { max-width: 460px; width: 100%; }
+.lcp-help h3 { margin: 0 0 12px; text-align: center; }
+.lcp-help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.lcp-help dt { font-family: ui-monospace, Consolas, monospace; color: var(--accent2, #ff8fb0); text-align: right; white-space: nowrap; }
+.lcp-help dd { margin: 0; }
+
+/* Toàn màn hình (áp cho cả trang → chuyển video vẫn giữ fullscreen) */
+body.lcp-fs { overflow: hidden; }
+body.lcp-fs .player { position: fixed !important; inset: 0; z-index: 1000; width: 100vw !important; height: 100vh !important; max-height: none !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+
+/* Chế độ rạp: player chiếm hết bề ngang, danh sách liên quan xuống dưới */
+body.theater .watch { grid-template-columns: 1fr; }
+body.theater .watch .player { aspect-ratio: auto; height: min(78vh, calc((100vw - 32px) * 9 / 16)); }
+body.theater .watch .side { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 16px; }
+body.theater .watch .side h2 { grid-column: 1 / -1; }
+
+/* Điện thoại / màn cảm ứng */
+@media (hover: none) {
+  .lcp-vol-range, .lcp-theater { display: none; }
+  .lcp-knob { transform: scale(1); }
+}
+@media (max-width: 640px) {
+  .lcp-btn { width: 36px; height: 36px; }
+  .lcp-bar { padding: 20px 6px 2px; }
+  .lcp-time { font-size: 12px; margin: 0 4px; }
+  .lcp-pip, .lcp-prev { display: none; }
+  .lcp-next-row img { width: 110px; }
+  .lcp-big { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+}
+/* Màn rất hẹp: ẩn nút tua ±10s cho đỡ chật — vẫn tua được bằng chạm 2 lần / phím J, L */
+@media (max-width: 420px) { .lcp-back10, .lcp-fwd10, .lcp-res:not(.pick) { display: none; } }

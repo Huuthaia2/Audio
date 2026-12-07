@@ -576,7 +576,10 @@ const qDrop = document.createElement('div');
 qDrop.className = 'qdrop'; qDrop.hidden = true;
 $('searchBox').append(qDrop);
 let qTimer;
+// Đang ở mode Video / Hình ảnh ⇒ ô tìm header tìm trong mode đó (media.js)
+const qMedia = () => typeof mIsRoute === 'function' && mIsRoute(location.hash);
 function qSuggest() {
+  if (qMedia()) return mHeadSuggest(qDrop, $('searchInput').value);
   const words = qWords($('searchInput').value);
   if (!words.length || !libReady) { qDrop.hidden = true; return; }
   // Xếp gợi ý: tên chứa nguyên cụm đã gõ ⇒ tên có đủ các từ (đầu từ) ⇒ còn lại (khớp tag / tên file)
@@ -604,6 +607,7 @@ function qSuggest() {
 function qCommit() {
   clearTimeout(qTimer);
   qDrop.hidden = true; $('searchInput').blur();
+  if (qMedia()) return mHeadCommit($('searchInput').value);
   lib.q = $('searchInput').value.trim();
   if (location.hash !== '#/' && location.hash !== '') location.hash = '#/';
   applyFilter();
@@ -611,6 +615,11 @@ function qCommit() {
 }
 $('searchInput').addEventListener('input', () => {
   clearTimeout(qTimer);
+  if (!$('searchInput').value.trim() && qMedia()) { // xoá trắng ở danh sách đang lọc ⇒ bỏ tìm
+    qDrop.hidden = true;
+    if (/[?&]q=/.test(location.hash)) mHeadCommit('');
+    return;
+  }
   if (!$('searchInput').value.trim() && lib.q) { qDrop.hidden = true; lib.q = ''; applyFilter(); return; } // xoá trắng ⇒ bỏ tìm
   qTimer = setTimeout(qSuggest, 150);
 });

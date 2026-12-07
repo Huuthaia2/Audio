@@ -30,7 +30,8 @@ function loadHist() {
 
 const histGet = (uid) => (hist[uid] && !hist[uid].del ? hist[uid] : null);
 // Các mục còn hiệu lực: [[uid, h], ...] mới nhất trước
-const histList = () => Object.entries(hist).filter(([k, h]) => !h.del && !k.startsWith('fav:')).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+// (khoá "m:<id>" = video / bộ ảnh của mode Video + Hình ảnh, "later:" = Xem sau — media.js tự đọc, không lẫn vào lịch sử truyện)
+const histList = () => Object.entries(hist).filter(([k, h]) => !h.del && !k.startsWith('fav:') && !k.startsWith('m:') && !k.startsWith('later:')).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
 
 // ---- Yêu thích ----
 const favOn = (uid) => !!(hist['fav:' + uid] && hist['fav:' + uid].on);
@@ -159,7 +160,8 @@ function setSyncState(st, msg = '') {
   sync.msg = msg;
   const b = $('syncBtn');
   if (!b) return;
-  b.className = 'icon-btn round sync-' + st;
+  b.className = 'hm-item sync-' + st;
+  $('moreBtn')?.classList.toggle('sync-err', st === 'err'); // lỗi đồng bộ ⇒ nút ⋯ đỏ cho dễ thấy
   b.title = { off: 'Đồng bộ lịch sử: chưa bật', busy: 'Đang đồng bộ...', ok: 'Đã đồng bộ lịch sử', err: 'Lỗi đồng bộ: ' + msg }[st];
 }
 

@@ -539,3 +539,11 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .sum-li::before { content: ''; position: absolute; left: 4px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .sum-li.sub { margin-left: 16px; }
 .sum-li.sub::before { background: var(--muted); }
+
+/* Nút ⋯ trên header: menu Đồng bộ lịch sử + Đổi giao diện */
+.hmore { position: relative; flex: none; }
+.hmenu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 200px; background: var(--bg2); border: 1px solid var(--bg3); border-radius: 12px; padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+.hm-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; text-align: left; white-space: nowrap; }
+.hm-item:hover { background: var(--bg3); }
+.hm-item.sync-ok .i { color: #22c55e; }
+.hm-item.sync-err .i, .hm-item.sync-busy .i { color: var(--accent); }

@@ -43,3 +43,6 @@ _Tool/2-Cập nhật web/chapter_cache.json
 *cookies*.txt
 .dev.vars
 .wrangler/
+
+# Catalog link video / anh (chi o may, KHONG day len GitHub)
+Media/

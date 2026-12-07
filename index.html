@@ -17,6 +17,8 @@
 <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="media.css?v=15">
+<link rel="stylesheet" href="vplayer.css?v=14">
 <!-- Khoá mật khẩu: chỉ trên máy tính (điện thoại vào thẳng). Mở khoá giữ 4 giờ rồi phải nhập lại. -->
 <style>
 html.locked body > :not(#gate) { display: none !important; }
@@ -68,10 +70,20 @@ html.locked body > :not(#gate) { display: none !important; }
       <i data-i="search"></i>
     </form>
     <span class="bar-stat" id="statsText"></span>
+    <!-- Mode Video / Hình ảnh (media.js): chỉ hiện khi server trên máy (cổng 9999) trả lời -->
+    <a class="icon-btn round" id="audBtn" href="#/" title="Truyện audio" hidden><i data-i="headphones"></i></a>
+    <a class="icon-btn round" id="vidBtn" href="#/video" title="Video" hidden><i data-i="film"></i></a>
+    <a class="icon-btn round" id="imgBtn" href="#/img" title="Hình ảnh" hidden><i data-i="image"></i></a>
     <a class="icon-btn round" id="favBtn" href="#/favorites" title="Yêu thích"><i data-i="heart"></i></a>
     <a class="icon-btn round" id="histBtn" href="#/history" title="Lịch sử nghe"><i data-i="history"></i></a>
-    <button class="icon-btn round sync-off" id="syncBtn" title="Đồng bộ lịch sử"><i data-i="cloud"></i></button>
-    <button class="icon-btn round" id="themeToggle" title="Đổi giao diện sáng / tối"></button>
+    <!-- Nút ⋯: Đồng bộ lịch sử + Đổi giao diện (anh Thai 2026-12-07: gom vào cho header gọn) -->
+    <div class="hmore">
+      <button class="icon-btn round" id="moreBtn" title="Thêm" aria-label="Thêm"><i data-i="moreH"></i></button>
+      <div class="hmenu" id="hMenu" hidden>
+        <button class="hm-item sync-off" id="syncBtn" title="Đồng bộ lịch sử"><i data-i="cloud"></i><span>Đồng bộ lịch sử</span></button>
+        <button class="hm-item" id="themeToggle" title="Đổi giao diện sáng / tối"></button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -147,6 +159,9 @@ html.locked body > :not(#gate) { display: none !important; }
 
   <!-- Màn lịch sử nghe (#/history, library.js dựng) -->
   <div id="histView" hidden></div>
+
+  <!-- Mode Video + Hình ảnh (#/video..., #/img..., media.js + ireader.js dựng) -->
+  <div id="mediaView" class="mv" hidden></div>
 </main>
 
 <!-- Nút nổi thu gọn phần nội dung truyện (hiện khi đang cuộn trong nội dung) -->
@@ -252,28 +267,40 @@ function showToast(msg, type = 'info') {
   setTimeout(() => { t.style.transition = '.5s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 500); }, 3500);
 }
 
-function paintThemeBtn() { $('themeToggle').innerHTML = icon(document.documentElement.classList.contains('light') ? 'sun' : 'moon'); }
+function paintThemeBtn() { const l = document.documentElement.classList.contains('light'); $('themeToggle').innerHTML = icon(l ? 'sun' : 'moon') + `<span>${l ? 'Giao diện tối' : 'Giao diện sáng'}</span>`; }
+$('moreBtn').onclick = (e) => { e.stopPropagation(); $('hMenu').hidden = !$('hMenu').hidden; };
+$('hMenu').addEventListener('click', () => { $('hMenu').hidden = true; });
+document.addEventListener('click', (e) => { if (!e.target.closest('.hmore')) $('hMenu').hidden = true; });
 $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.classList.toggle('light') ? 'light' : 'dark'); paintThemeBtn(); };
 paintThemeBtn();
 </script>
 <script src="history.js"></script>
-<script src="library.js"></script>
+<script src="library.js?v=2"></script>
 <script src="reader.js"></script>
+<script src="vplayer.js?v=14"></script>
+<script src="media.js?v=18"></script>
+<script src="ireader.js?v=14"></script>
+<script src="reels.js?v=14"></script>
 <script>
 // ---- Điều hướng theo #hash ----
 let inApp = 0; // số lần đã chuyển màn trong app ⇒ nút ‹ dùng history.back() cho đúng chỗ cuộn
 function showView(id) {
   if (!$('libView').hidden && id !== 'libView') libLeave(); // rời danh sách ⇒ nhớ chỗ đang cuộn
   if (id !== 'readView') readerLeave();
-  for (const v of ['libView', 'readView', 'histView']) $(v).hidden = v !== id;
+  if (id !== 'mediaView' && !$('mediaView').hidden) mLeave();
+  for (const v of ['libView', 'readView', 'histView', 'mediaView']) $(v).hidden = v !== id;
+  $('audBtn').classList.toggle('active', id !== 'mediaView'); // đang ở phần truyện audio
   const lib = id === 'libView';
-  $('backBtn').hidden = lib; $('searchBox').hidden = !lib; $('statsText').hidden = !lib;
+  $('backBtn').hidden = lib; $('searchBox').hidden = !lib && id !== 'mediaView'; $('statsText').hidden = !lib;
   $('histBtn').classList.toggle('active', id === 'histView' && location.hash.startsWith('#/history'));
   $('favBtn').classList.toggle('active', id === 'histView' && location.hash.startsWith('#/favorites'));
 }
 function route() {
   const h = location.hash;
-  if (h.startsWith('#/read?')) {
+  if (typeof mIsRoute === 'function' && mIsRoute(h)) {
+    showView('mediaView');
+    mRoute();
+  } else if (h.startsWith('#/read?')) {
     const q = new URLSearchParams(h.slice(7));
     showView('readView');
     openReader(q.get('uid'), q.get('mode') || 'raw');

@@ -1,0 +1,726 @@
+// Mode Video + Hình ảnh của Kho Truyện (2026-12-07) — giao diện / cách xem theo Local Cinema (public/app.js).
+// Drive chết ⇒ không còn file: chỉ có LINK media (tool zzz/Python/_media_link lấy về), story_server.py (cổng 9999)
+// trả danh mục + làm proxy (gắn Referer / cookie nguồn, viết lại m3u8). Không dò được server ⇒ ẩn 2 nút mode.
+// Route: #/video?f=&q=&g=&sort=&page=&seed=&only=   #/video/watch/<id>   #/video/history?tab=   #/video/fav?tab=
+//        #/img?...   #/img/view/<id>?p=<trang>   #/img/history   #/img/fav     (trình đọc ảnh: ireader.js)
+// Lịch sử dùng chung hist (history.js, đồng bộ Gist): khoá "m:<id>" = { pos: giây / số trang, d: tổng, t: lúc lưu },
+// yêu thích "fav:m:<id>".
+const MAPI = location.protocol === 'https:' ? '' : `http://${location.hostname || '127.0.0.1'}:9999`;
+const mP = (src, url) => (url ? `${MAPI}/m?s=${encodeURIComponent(src)}&u=${encodeURIComponent(url)}` : '');
+
+const M = {
+  ok: false,          // server media trả lời /media/ping
+  data: {},           // kind ⇒ { all, byId, tree }
+  loading: {},        // kind ⇒ Promise
+  loadAt: {},         // kind ⇒ lúc hỏi danh sách gần nhất
+  hp: null,           // LCPlayer đang mở
+  vid: null,          // <video> đang mở
+};
+const KINDS = {
+  video: { base: '#/video', label: 'Video', unit: 'video', home: 'Video', allLabel: 'Tất cả video', resume: 'Lịch sử xem', empty: 'Chưa có video nào.' },
+  img: { base: '#/img', label: 'Hình ảnh', unit: 'bộ', home: 'Hình ảnh', allLabel: 'Tất cả bộ ảnh', resume: 'Lịch sử đọc', empty: 'Chưa có bộ ảnh nào.' },
+};
+const M_SORTS = {
+  video: { name: 'Tên A-Z', new: 'Mới nhất', old: 'Cũ nhất', views: 'Xem nhiều', likes: 'Thích nhiều', long: 'Dài nhất', short: 'Ngắn nhất', random: 'Ngẫu nhiên' },
+  img: { name: 'Tên A-Z', new: 'Mới nhất', old: 'Cũ nhất', many: 'Nhiều ảnh', few: 'Ít ảnh', random: 'Ngẫu nhiên' },
+};
+const M_PER = { video: 24, img: 30 };
+const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter' };
+
+// ---- Tiện ích (giống app.js Local Cinema) ----
+const mNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+const M_COLL = new Intl.Collator('vi', { numeric: true }), M_COLL_BASE = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+const mNat = (a, b) => M_COLL.compare(a.title, b.title);
+const M_SORTED = new WeakMap();
+const mByName = (arr) => { let s = M_SORTED.get(arr); if (!s) M_SORTED.set(arr, (s = [...arr].sort(mNat))); return s; };
+const M_SN = new WeakMap();
+const mSearchNorm = (v) => { let n = M_SN.get(v); if (n === undefined) M_SN.set(v, (n = mNorm(v.title + ' ' + v.f + ' ' + (v.tags || []).join(' ') + ' ' + (v.authors || []).join(' ') + ' ' + (v.series || '') + ' ' + [].concat(v.studio || []).join(' ')))); return n; };
+function mDur(s) { if (s == null || !isFinite(s) || s <= 0) return '--:--'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+const mDate = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString('vi-VN') : '');
+const mSeeded = (seed) => { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; };
+const mNewSeed = () => Math.floor(Math.random() * 2147483645) + 1;
+const mLast = (f) => f.split('/').pop();
+const mIn = (v, f) => !f || v.f === f || v.f.startsWith(f + '/');
+const mFolderLink = (kind, f) => KINDS[kind].base + '?' + new URLSearchParams(f ? { f } : {});
+const mThumb = (v) => mP(v.src, v.thumb || v.cover);
+
+// ---- Lịch sử / yêu thích / xem sau (trong hist của history.js) ----
+const mH = (id) => histGet('m:' + id);
+const mPct = (h) => (h && h.d ? Math.min(1, (h.pos || 0) / h.d) : 0);
+// Xong = còn ≤ 5% và ≤ 60 giây (tối thiểu 10s) như Local Cinema; bộ ảnh: tới trang cuối
+const mDone = (h) => !!(h && h.d && (h.img ? h.pos >= h.d - 1 : h.pos >= h.d - Math.min(60, Math.max(10, h.d * 0.05))));
+const mPartial = (h) => !!(h && (h.img ? h.pos > 0 : h.pos > 5) && !mDone(h));
+function mSave(id, pos, d, img = false) {
+  if (!isFinite(pos) || !d) return;
+  histSet('m:' + id, { pos, d, img: img || undefined });
+}
+const mFavOn = (id) => favOn('m:' + id);
+function mToggle(type, id) {
+  const on = favToggle('m:' + id);
+  document.querySelectorAll(`.mv [data-mt="${type}"][data-mk="${id}"]`).forEach((b) => b.classList.toggle('on', on));
+}
+const mFavBtn = (id, cls = 'card-fav', label = '') => `<button class="mfav ${cls} ${mFavOn(id) ? 'on' : ''}" data-mt="fav" data-mk="${id}" aria-label="Yêu thích"><span class="heart">${icon('heart')}</span>${label}</button>`;
+// Bấm tim nằm trong thẻ <a> ⇒ bắt ở pha capture để không chuyển trang
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.mv [data-mt]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  mToggle(b.dataset.mt, b.dataset.mk);
+}, true);
+
+// =====================================================================
+// Dò server + tải danh mục
+// =====================================================================
+async function mPing() {
+  if (!MAPI) return;
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch(MAPI + '/media/ping', { signal: ctl.signal });
+    clearTimeout(t);
+    const j = await r.json();
+    M.ok = !!j.ok;
+    $('vidBtn').hidden = !M.ok;
+    $('audBtn').hidden = !M.ok;
+    $('imgBtn').hidden = !M.ok;
+  } catch (e) { M.ok = false; }
+}
+const M_READY = mPing();
+
+// Danh sách cũ hơn 30s ⇒ hỏi lại server (ETag ⇒ không đổi thì rất nhẹ). App ghim trên điện thoại ít khi tải lại trang,
+// giữ mãi bản đầu thì quét thêm link / sửa catalog không thấy.
+function mLoad(kind) {
+  if (M.loading[kind] && Date.now() - (M.loadAt[kind] || 0) < 30e3) return M.loading[kind];
+  M.loadAt[kind] = Date.now();
+  return (M.loading[kind] = fetch(`${MAPI}/media/list?kind=${kind}`, { cache: 'no-cache' }).then((r) => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then((list) => {
+    for (const v of list) v.f = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
+    const tree = new Map([['', { count: 0, children: new Set(), cover: null }]]);
+    for (const v of list) {
+      let cur = '';
+      tree.get('').count++;
+      for (const seg of v.f.split('/')) {
+        const next = cur ? cur + '/' + seg : seg;
+        if (!tree.has(next)) tree.set(next, { count: 0, children: new Set(), cover: null });
+        tree.get(cur).children.add(next);
+        const n = tree.get(next);
+        n.count++; n.cover ??= v;
+        cur = next;
+      }
+    }
+    M.data[kind] = { all: list, byId: new Map(list.map((v) => [v.id, v])), tree };
+    return M.data[kind];
+  }).catch((e) => { M.loading[kind] = null; if (M.data[kind]) return M.data[kind]; throw e; }));
+}
+
+// =====================================================================
+// Ảnh bìa: hàng đợi ưu tiên ảnh đang hiện (6 ảnh / lần — proxy lấy từ trang nguồn)
+// =====================================================================
+const mThumbWait = new Set(), mThumbActive = new Set();
+const mThumbObs = new IntersectionObserver((es) => { for (const e of es) e.target._near = e.isIntersecting; mPump(); }, { rootMargin: '400px 0px' });
+function mWatchThumbs(root) {
+  for (const img of mThumbActive) if (!img.isConnected) { img.removeAttribute('src'); mThumbActive.delete(img); }
+  for (const img of mThumbWait) if (!img.isConnected) { mThumbObs.unobserve(img); mThumbWait.delete(img); }
+  root.querySelectorAll('img[data-thumb]').forEach((img) => { if (!img.dataset.thumb) return; mThumbWait.add(img); mThumbObs.observe(img); });
+}
+function mPump() {
+  while (mThumbActive.size < 6) {
+    let best = null, bestScore = Infinity;
+    for (const img of mThumbWait) {
+      if (!img._near) continue;
+      const r = img.getBoundingClientRect();
+      const score = r.bottom > 0 && r.top < innerHeight ? r.top + r.left / 1e4 : 1e5 + (r.top < 0 ? -r.bottom : r.top - innerHeight);
+      if (score < bestScore) { bestScore = score; best = img; }
+    }
+    if (!best) return;
+    mThumbWait.delete(best); mThumbObs.unobserve(best); mThumbActive.add(best);
+    const img = best;
+    const done = (ok) => { mThumbActive.delete(img); if (ok) mPortrait(img); else img.style.opacity = 0; mPump(); };
+    img.onload = () => done(true);
+    img.onerror = () => done(false);
+    img.src = img.dataset.thumb;
+  }
+}
+let mScrollT;
+addEventListener('scroll', () => { clearTimeout(mScrollT); mScrollT = setTimeout(mPump, 120); }, { passive: true });
+// Ảnh dọc trong khung ngang (poster) ⇒ hiện trọn ảnh, 2 bên nền mờ của chính ảnh (Local Cinema)
+function mPortrait(img) {
+  const box = img.closest('.thumb, .fimg');
+  if (!box || box.closest('.mcard[data-album]')) return;
+  if (img.naturalHeight <= img.naturalWidth * 1.05) return;
+  box.classList.add('portrait');
+  box.style.setProperty('--bgimg', `url("${img.src}")`);
+}
+
+// =====================================================================
+// HTML dùng chung
+// =====================================================================
+function mCardHtml(v, showFolder, extraSub = '') {
+  const h = mH(v.id), pct = mPct(h) * 100;
+  const isNewV = v.at && Date.now() / 1000 - v.at < 7 * 86400;
+  return `<a class="mcard" href="#/video/watch/${v.id}" data-id="${v.id}">
+    <div class="thumb">
+      <img data-thumb="${esc(mThumb(v))}" alt="">${v.thumb ? '' : icon('film')}
+      ${mFavBtn(v.id)}
+      ${isNewV ? '<span class="badge left">MỚI</span>' : ''}
+      ${v.dur ? `<span class="badge">${mDur(v.dur)}</span>` : ''}
+      ${pct ? `<span class="progress" style="width:${pct}%"></span>` : ''}
+    </div>
+    <div class="title">${esc(v.title)}</div>
+    <div class="sub">${extraSub || `${showFolder ? icon('folder', 'sm') + ' ' + esc(mLast(v.f)) + ' · ' : ''}${mDate(v.at)}`}</div>
+  </a>`;
+}
+function mAlbumCardHtml(b, showFolder, extraSub = '') {
+  const h = mH(b.id), pct = mPct(h) * 100;
+  const n = b.vids ? `${b.count - b.vids} ảnh · ${b.vids} video` : `${b.count || 0} ảnh`;
+  const sub = extraSub || (mDone(h) ? `${icon('check', 'sm')} Đã đọc xong · ${n}` : h && h.pos ? `Đang đọc trang ${h.pos + 1}/${b.count}` : `${showFolder ? esc(mLast(b.f)) + ' · ' : ''}${n}`);
+  // Bộ có video (twitter) ⇒ mở thẳng màn lướt video kiểu TikTok (reels.js); nút ảnh trên thanh sang xem ảnh
+  return `<a class="mcard" data-album="1" href="#/img/${b.vids ? 'reels' : 'view'}/${b.id}" data-id="${b.id}">
+    <div class="thumb">
+      <img data-thumb="${esc(mP(b.src, b.cover))}" alt="">
+      ${mFavBtn(b.id)}
+      ${b.at && Date.now() / 1000 - b.at < 7 * 86400 ? '<span class="badge left">MỚI</span>' : ''}
+      <span class="badge">${b.count || 0}</span>
+      ${pct ? `<span class="progress" style="width:${pct}%"></span>` : ''}
+    </div>
+    <div class="title">${esc(b.title)}</div>
+    <div class="sub">${sub}</div>
+  </a>`;
+}
+const mItem = (kind, v, showFolder, sub) => (kind === 'img' ? mAlbumCardHtml(v, showFolder, sub) : mCardHtml(v, showFolder, sub));
+function mFolderCardHtml(kind, p) {
+  const n = M.data[kind].tree.get(p), cov = n.cover;
+  const url = cov ? (kind === 'img' ? mP(cov.src, cov.cover) : mThumb(cov)) : '';
+  return `<a class="fcard" href="${esc(mFolderLink(kind, p))}">
+    <div class="fimg">${icon('folder')}${url ? `<img data-thumb="${esc(url)}" alt="">` : ''}</div>
+    <div style="min-width:0;flex:1"><div class="fname" title="${esc(mLast(p))}">${esc(mLast(p))}</div>
+      <div class="fcount">${n.count} ${KINDS[kind].unit} · ${n.children.size} thư mục</div></div>
+  </a>`;
+}
+function mCrumbs(kind, f, last) {
+  const parts = f ? f.split('/') : [];
+  let acc = '';
+  const links = [`<a href="${KINDS[kind].base}">${icon(kind === 'img' ? 'image' : 'film', 'sm')} ${KINDS[kind].home}</a>`];
+  parts.forEach((seg) => { acc = acc ? acc + '/' + seg : seg; links.push(`<a href="${esc(mFolderLink(kind, acc))}">${esc(seg)}</a>`); });
+  if (last) links.push(`<b>${last}</b>`);
+  else if (links.length > 1) links[links.length - 1] = `<b>${esc(parts[parts.length - 1])}</b>`;
+  return `<nav class="crumbs">${links.join(icon('right', 'sm sep'))}</nav>`;
+}
+function mPager(cur, pages, link) {
+  if (pages <= 1) return '';
+  const nums = [];
+  for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - cur) <= 2) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+  return `<div class="pager">
+    <button ${cur === 1 ? 'disabled' : ''} data-go="${esc(link(cur - 1))}">${icon('left')}</button>
+    ${nums.map((n) => (n === '…' ? '<button disabled>…</button>' : `<button class="${n === cur ? 'active' : ''}" data-go="${esc(link(n))}">${n}</button>`)).join('')}
+    <button ${cur === pages ? 'disabled' : ''} data-go="${esc(link(cur + 1))}">${icon('right')}</button>
+    ${nums.includes('…') ? `<form class="pager-jump" novalidate data-tpl="${esc(link('__P__'))}" data-max="${pages}">
+      <input type="number" min="1" max="${pages}" placeholder="${cur}/${pages}" aria-label="Nhảy tới trang"><button type="submit" title="Nhảy tới trang">${icon('arrowRight')}</button>
+    </form>` : ''}
+  </div>`;
+}
+function mBindPager(root) {
+  root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { location.hash = b.dataset.go; scrollTo(0, 0); }));
+  root.querySelectorAll('.pager-jump').forEach((f) => (f.onsubmit = (e) => {
+    e.preventDefault();
+    const n = Math.round(+f.querySelector('input').value);
+    if (!n) return;
+    location.hash = f.dataset.tpl.replace('__P__', Math.min(+f.dataset.max, Math.max(1, n)));
+    scrollTo(0, 0);
+  }));
+}
+// Số mục / trang = bội số số cột lưới ⇒ hàng cuối luôn đầy (Local Cinema fitPerPage)
+function mFitPer(kind, root) {
+  const g = document.createElement('div');
+  g.className = 'mgrid' + (kind === 'img' ? ' album' : '');
+  g.style.cssText = 'visibility:hidden;height:0;overflow:hidden';
+  root.appendChild(g);
+  const n = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+  g.remove();
+  return Math.max(n, Math.round(M_PER[kind] / n) * n);
+}
+
+// Chạm để dừng trang đang trôi (điện thoại) KHÔNG tính là bấm mở thẻ (Local Cinema SCROLL_GUARD)
+let mLastScroll = 0;
+addEventListener('scroll', () => { mLastScroll = Date.now(); }, { passive: true, capture: true });
+document.addEventListener('click', (e) => {
+  if (Date.now() - mLastScroll < 350 && e.target.closest('.mv a.mcard, .mv a.fcard')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+// Rê chuột 500ms trên thẻ video mp4 ⇒ xem trước tắt tiếng từ ~30% (HLS bỏ qua: phải nạp hls.js cho từng thẻ)
+let mHoverT;
+document.addEventListener('mouseover', (e) => {
+  const card = e.target.closest('.mv .mcard:not([data-album])');
+  if (!card || card.querySelector('video') || matchMedia('(hover: none)').matches) return;
+  const v = M.data.video && M.data.video.byId.get(card.dataset.id);
+  if (!v || v.kind !== 'mp4' || v.expire || !v.media) return;
+  clearTimeout(mHoverT);
+  mHoverT = setTimeout(() => {
+    const vid = document.createElement('video');
+    vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'metadata';
+    vid.src = mP(v.src, v.media) + (v.dur ? `#t=${Math.floor(v.dur * 0.3)}` : '');
+    vid.oncanplay = () => vid.classList.add('on');
+    card.querySelector('.thumb').appendChild(vid);
+    vid.play().catch(() => {});
+    card.addEventListener('mouseleave', () => { vid.pause(); vid.removeAttribute('src'); vid.load(); vid.remove(); }, { once: true });
+  }, 500);
+});
+document.addEventListener('mouseout', (e) => { if (e.target.closest('.mv .mcard')) clearTimeout(mHoverT); });
+
+// Menu thẻ (chuột phải / nhấn giữ): Yêu thích, Bỏ khỏi lịch sử, Mở trang nguồn
+const mMenu = document.createElement('div');
+mMenu.className = 'cmenu'; mMenu.hidden = true;
+document.body.appendChild(mMenu);
+const mMenuClose = () => { mMenu.hidden = true; };
+document.addEventListener('pointerdown', (e) => { if (!mMenu.hidden && !mMenu.contains(e.target)) mMenuClose(); }, true);
+addEventListener('scroll', mMenuClose, { passive: true });
+function mShowMenu(card, x, y) {
+  const kind = card.dataset.album ? 'img' : 'video';
+  const v = M.data[kind] && M.data[kind].byId.get(card.dataset.id);
+  if (!v) return;
+  mMenu.innerHTML = `<div class="cm-t">${esc(v.title)}</div>
+    <button data-a="fav">${icon('heart', 'sm')} ${mFavOn(v.id) ? 'Bỏ yêu thích' : 'Yêu thích'}</button>
+    ${mH(v.id) ? `<button data-a="rm">${icon('x', 'sm')} Xoá khỏi lịch sử</button>` : ''}
+    ${v.page ? `<button data-a="src">${icon('globe', 'sm')} Mở trang nguồn</button>` : ''}`;
+  mMenu.hidden = false;
+  mMenu.style.left = Math.max(8, Math.min(x, innerWidth - mMenu.offsetWidth - 8)) + 'px';
+  mMenu.style.top = Math.max(8, Math.min(y, innerHeight - mMenu.offsetHeight - 8)) + 'px';
+  mMenu.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
+    mMenuClose();
+    const a = b.dataset.a;
+    if (a === 'fav') mToggle(a, v.id);
+    else if (a === 'rm') { histDel(['m:' + v.id]); mRoute(); }
+    else if (a === 'src') window.open(v.page, '_blank', 'noopener');
+  }));
+}
+document.addEventListener('contextmenu', (e) => {
+  const card = e.target.closest('.mv .mcard');
+  if (!card) return;
+  e.preventDefault();
+  mShowMenu(card, e.clientX, e.clientY);
+});
+{ // nhấn giữ 550ms (điện thoại)
+  let t = null, sx = 0, sy = 0, fired = false;
+  document.addEventListener('touchstart', (e) => {
+    const card = e.target.closest('.mv .mcard');
+    if (!card || e.touches.length > 1) return;
+    fired = false; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    t = setTimeout(() => { fired = true; mShowMenu(card, sx, sy); }, 550);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => { if (t && Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) { clearTimeout(t); t = null; } }, { passive: true });
+  document.addEventListener('touchend', () => { clearTimeout(t); t = null; }, { passive: true });
+  document.addEventListener('click', (e) => { if (fired && e.target.closest('.mv .mcard')) { fired = false; e.preventDefault(); e.stopPropagation(); } }, true);
+}
+
+// =====================================================================
+// Trang danh sách / thư mục (Local Cinema renderList)
+// =====================================================================
+const M_GENRE_TOP = 16;
+// Bộ lọc theo trường của nguồn (hentaivs: Kiểm duyệt / Loại phim / Năm) — đặt từ link ở trang chi tiết video
+const M_FACETS = [['censor', 'Kiểm duyệt'], ['vtype', 'Loại phim'], ['year', 'Năm']];
+function mRenderList(kind, params, root) {
+  const { all, tree } = M.data[kind], PER = mFitPer(kind, root), K = KINDS[kind];
+  const f = tree.has(params.get('f') || '') ? params.get('f') || '' : '';
+  const q = params.get('q') || '';
+  const g = (params.get('g') || '').split(',').filter(Boolean); // tag đang chọn: phải có ĐỦ các tag
+  const sorts = M_SORTS[kind];
+  const sort = sorts[params.get('sort')] ? params.get('sort') : 'new';
+  const directCount = all.filter((v) => v.f === f).length;
+  const onlyDefault = !!f && directCount > 0 && !q && !g.length;
+  const only = params.has('only') ? params.get('only') === '1' : onlyDefault;
+  const page = Math.max(1, +params.get('page') || 1);
+
+  const words = mNorm(q).split(/\s+/).filter(Boolean);
+  const qOk = (v) => !words.length || words.every((w) => mSearchNorm(v).includes(w));
+  const gOk = (v) => !g.length || g.every((x) => v.tags && v.tags.includes(x));
+  const fx = Object.fromEntries(M_FACETS.map(([k]) => [k, params.get(k) || '']));
+  const fxOk = (v, skip) => M_FACETS.every(([k]) => k === skip || !fx[k] || String(v[k] ?? '') === fx[k]);
+  const base = (sort === 'name' ? mByName(all) : all).filter((v) => (only ? v.f === f : mIn(v, f)) && qOk(v));
+  let list = base.filter((v) => fxOk(v));
+  const tagBase = list.filter((v) => v.tags && v.tags.length);
+  list = list.filter(gOk);
+  const hideKey = 'mv-hidedone-' + kind, hideDone = lsGet(hideKey) === '1';
+  if (hideDone) list = list.filter((v) => !mDone(mH(v.id)));
+  list = [...list];
+  const cmp = {
+    new: (a, b) => (b.upd || b.at || 0) - (a.upd || a.at || 0), old: (a, b) => (a.upd || a.at || 0) - (b.upd || b.at || 0),
+    views: (a, b) => (b.views || 0) - (a.views || 0), likes: (a, b) => (b.likes || 0) - (a.likes || 0),
+    long: (a, b) => (b.dur || 0) - (a.dur || 0), short: (a, b) => (a.dur || 1e9) - (b.dur || 1e9),
+    many: (a, b) => (b.count || 0) - (a.count || 0), few: (a, b) => (a.count || 1e9) - (b.count || 1e9),
+  }[sort];
+  const seed = sort === 'random' ? +params.get('seed') || 1 : '';
+  if (sort === 'random') {
+    const r = mSeeded(seed % 2147483646 + 1);
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  } else if (cmp) list.sort(cmp);
+
+  const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(page, pages);
+  const items = list.slice((cur - 1) * PER, cur * PER);
+  const link = (o) => {
+    const p = new URLSearchParams({ f, q, g: g.join(','), ...fx, sort, page: cur, only: only === onlyDefault ? '' : only ? '1' : '0', seed, ...o });
+    for (const k of [...p.keys()]) if (!p.get(k)) p.delete(k);
+    return K.base + '?' + p;
+  };
+  const subs = [...(tree.get(f)?.children || [])].sort((a, b) => M_COLL.compare(mLast(a), mLast(b)));
+  const firstView = !q && !g.length && !M_FACETS.some(([k]) => params.get(k)) && cur === 1;
+
+  // Hàng tag: đếm trên danh sách đã lọc ⇒ chọn thêm là thu hẹp; mặc định 16 tag nhiều nhất + "Tất cả tag" (Local Cinema)
+  let tagHtml = '';
+  if (tagBase.length) {
+    const cnt = new Map(g.map((x) => [x, 0]));
+    for (const v of tagBase) if (gOk(v)) for (const x of v.tags) cnt.set(x, (cnt.get(x) || 0) + 1);
+    const chips = [...cnt].filter(([x, n]) => n || g.includes(x)).sort((a, b) => g.includes(b[0]) - g.includes(a[0]) || M_COLL_BASE.compare(a[0], b[0]));
+    const top = new Set([...chips].sort((a, b) => b[1] - a[1]).slice(0, M_GENRE_TOP).map(([x]) => x));
+    const open = sessionStorage.getItem('mv-gopen') === '1';
+    const tog = (x) => link({ g: (g.includes(x) ? g.filter((y) => y !== x) : [...g, x]).join(','), page: 1 });
+    tagHtml = `<div class="gbox ${open ? 'open' : ''}" id="mgBox"><div class="tabs genres">${g.length ? `<a class="tab" href="${esc(link({ g: '', page: 1 }))}">${icon('x', 'sm')} Bỏ chọn</a>` : ''}${chips.map(([x, n]) =>
+      `<a class="tab ${g.includes(x) ? 'active' : ''} ${top.has(x) || g.includes(x) ? '' : 'g-more'}" href="${esc(tog(x))}" data-g="${esc(mNorm(x))}">${g.includes(x) ? icon('check', 'sm') + ' ' : ''}${esc(x)} <span class="gn">${n}</span></a>`).join('')}</div>
+      ${chips.length > M_GENRE_TOP ? `<div class="gtools"><button class="tab" id="mgMore" type="button">${open ? 'Thu gọn' : `Tất cả tag (${chips.length})`} ${icon(open ? 'chevronUp' : 'right', 'sm')}</button>
+        <input id="mgFind" type="search" placeholder="Tìm tag..." autocomplete="off"></div>` : ''}</div>`;
+  }
+
+  // Bộ lọc trường: KHÔNG hiện cả hàng chip (anh Thai chốt — lọc bằng cách bấm ở trang chi tiết video);
+  // chỉ hiện chip đang chọn để bấm bỏ lọc
+  const facetHtml = M_FACETS.filter(([k]) => fx[k]).map(([k, label]) =>
+    `<div class="tabs genres facet"><span class="facet-h">${label}</span><a class="tab active" href="${esc(link({ [k]: '', page: 1 }))}">${icon('check', 'sm')} ${esc(fx[k])} ${icon('x', 'sm')}</a></div>`).join('');
+
+  // Lịch sử xem / đọc (5 gần nhất trong thư mục đang mở, gồm cả mục đã xem hết)
+  const resume = firstView ? Object.entries(hist).filter(([k, h]) => k.startsWith('m:') && !h.del && (mPartial(h) || mDone(h)))
+    .map(([k, h]) => [M.data[kind].byId.get(k.slice(2)), h]).filter(([v]) => v && mIn(v, f))
+    .sort((a, b) => b[1].t - a[1].t).slice(0, 5) : [];
+  const gridCls = 'mgrid' + (kind === 'img' ? ' album' : '');
+
+  root.innerHTML = `
+    ${mCrumbs(kind, f)}
+    ${resume.length ? `<div class="row-head"><h2 class="section-h">${icon('play', 'fill sm')} ${K.resume}</h2><a href="${K.base}/history">Xem tất cả ${icon('arrowRight', 'sm')}</a></div>
+      <div class="${gridCls} resume">${resume.map(([v, h]) => mItem(kind, v, true, kind === 'video' ? mResumeSub(h) : '')).join('')}</div>` : ''}
+    ${subs.length && firstView ? `<h2 class="section-h">Thư mục (${subs.length})</h2><div class="folders">${subs.map((p) => mFolderCardHtml(kind, p)).join('')}</div>` : ''}
+    <div class="toolbar">
+      <h1>${q ? `Kết quả: “${esc(q)}”` : g.length ? esc(g.join(' + ')) : f ? esc(mLast(f)) : K.allLabel}</h1><span class="count">${list.length} ${K.unit}</span>
+      ${subs.length && directCount ? `<label class="toggle"><input type="checkbox" id="mOnly" ${only ? 'checked' : ''}> Chỉ thư mục này (${directCount})</label>` : ''}
+      <label class="toggle"><input type="checkbox" id="mHideDone" ${hideDone ? 'checked' : ''}> ${kind === 'img' ? 'Ẩn bộ đã đọc' : 'Ẩn video đã xem'}</label>
+      <span class="spacer"></span>
+      <div class="tabs">${Object.entries(sorts).map(([k, l]) => `<a class="tab ${k === sort ? 'active' : ''}" href="${esc(link({ sort: k, page: 1, seed: k === 'random' ? mNewSeed() : '' }))}">${k === 'random' ? icon('shuffle', 'sm') + ' ' : ''}${l}</a>`).join('')}</div>
+    </div>
+    ${facetHtml}
+    ${tagHtml}
+    ${items.length ? `<div class="${gridCls}">${items.map((v) => mItem(kind, v, v.f !== f)).join('')}</div>` : `<div class="empty">${all.length ? 'Không có mục nào khớp.' : K.empty + '<br><small>Chạy _Tool/9. Lay link video anh.bat để lấy link.</small>'}</div>`}
+    ${mPager(cur, pages, (n) => link({ page: n }))}`;
+  mBindPager(root);
+  mWatchThumbs(root);
+  // Ô tìm trên header (mHeadSuggest / mHeadCommit): đang mở thư mục ⇒ tìm trong thư mục đó
+  $('searchInput').value = q;
+  if (f) $('searchInput').placeholder = `Tìm trong “${mLast(f)}”...`;
+  $('mHideDone').onchange = (e) => { lsSet(hideKey, e.target.checked ? '1' : '0'); mRoute(); };
+  if ($('mOnly')) $('mOnly').onchange = (e) => { location.hash = link({ only: e.target.checked === onlyDefault ? '' : e.target.checked ? '1' : '0', page: 1 }); };
+  if ($('mgMore')) {
+    $('mgMore').onclick = () => { sessionStorage.setItem('mv-gopen', sessionStorage.getItem('mv-gopen') === '1' ? '0' : '1'); mRoute(); };
+    $('mgFind').oninput = () => { const w = mNorm($('mgFind').value.trim()); root.querySelectorAll('#mgBox .tab[data-g]').forEach((a) => { a.hidden = !!w && !a.dataset.g.includes(w); }); };
+  }
+}
+const mResumeSub = (h) => mDone(h) ? `${icon('check', 'sm')} Đã xem hết · ${mDur(h.d)}` : `Đã xem ${mDur(h.pos)} / ${mDur(h.d)} · ${Math.round(mPct(h) * 100)}%`;
+
+// =====================================================================
+// Lịch sử + Yêu thích của 2 mode
+// =====================================================================
+const M_HTABS = { all: 'Tất cả', partial: 'Đang xem dở', done: 'Đã xem xong' };
+function mDay(ms) {
+  const d = new Date(ms); d.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - d) / 864e5);
+  return diff === 0 ? 'Hôm nay' : diff === 1 ? 'Hôm qua' : d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+function mRenderHistory(kind, params, root) {
+  const K = KINDS[kind], { byId } = M.data[kind], PER = mFitPer(kind, root);
+  const tab = M_HTABS[params.get('tab')] ? params.get('tab') : 'all';
+  const lbl = (s) => (kind === 'img' ? s.replace('xem', 'đọc') : s);
+  let list = Object.entries(hist).filter(([k, h]) => k.startsWith('m:') && !h.del && byId.has(k.slice(2))).map(([k, h]) => [byId.get(k.slice(2)), h]).sort((a, b) => b[1].t - a[1].t);
+  const total = list.length;
+  if (tab === 'partial') list = list.filter(([, h]) => mPartial(h));
+  if (tab === 'done') list = list.filter(([, h]) => mDone(h));
+  const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(Math.max(1, +params.get('page') || 1), pages);
+  const items = list.slice((cur - 1) * PER, cur * PER);
+  const link = (o) => K.base + '/history?' + new URLSearchParams({ tab, page: cur, ...o });
+  const groups = [];
+  for (const [v, h] of items) {
+    const label = mDay(h.t);
+    if (!groups.length || groups[groups.length - 1].label !== label) groups.push({ label, items: [] });
+    groups[groups.length - 1].items.push([v, h]);
+  }
+  const gridCls = 'mgrid' + (kind === 'img' ? ' album' : '');
+  root.innerHTML = `
+    ${mCrumbs(kind, '', lbl('Lịch sử xem'))}
+    <div class="toolbar">
+      <h1>${icon('history')} ${lbl('Lịch sử xem')}</h1><span class="count">${list.length} ${K.unit}</span>
+      <span class="spacer"></span>
+      <div class="tabs">${Object.entries(M_HTABS).map(([k, l]) => `<a class="tab ${k === tab ? 'active' : ''}" href="${esc(link({ tab: k, page: 1 }))}">${lbl(l)}</a>`).join('')}</div>
+      ${total ? `<button class="icon-btn" id="mClear">${icon('trash')} Xoá tất cả</button>` : ''}
+    </div>
+    ${groups.length ? groups.map((gr) => `<h3 class="day-h">${gr.label}</h3>
+      <div class="${gridCls}">${gr.items.map(([v, h]) => `<div class="mhcard">
+        ${mItem(kind, v, true, `${mDone(h) ? icon('check', 'sm') + ' ' + lbl('Đã xem xong') : kind === 'img' ? `Trang ${h.pos + 1}/${h.d}` : mResumeSub(h)} · ${new Date(h.t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`)}
+        <button class="rm" data-rm="${v.id}" title="Xoá khỏi lịch sử">${icon('x', 'sm')}</button></div>`).join('')}</div>`).join('') : `<div class="empty">Chưa có lịch sử.</div>`}
+    ${mPager(cur, pages, (n) => link({ page: n }))}`;
+  mBindPager(root);
+  mWatchThumbs(root);
+  root.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { histDel(['m:' + b.dataset.rm]); mRoute(); }));
+  if ($('mClear')) $('mClear').onclick = () => {
+    if (!confirm(lbl('Xoá toàn bộ lịch sử xem?'))) return;
+    histDel(Object.keys(hist).filter((k) => k.startsWith('m:') && byId.has(k.slice(2))));
+    mRoute();
+  };
+}
+function mRenderFav(kind, params, root) {
+  const K = KINDS[kind], { byId } = M.data[kind], PER = mFitPer(kind, root);
+  const favs = favList().filter((u) => u.startsWith('m:') && byId.has(u.slice(2))).map((u) => byId.get(u.slice(2)));
+  const list = favs;
+  const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(Math.max(1, +params.get('page') || 1), pages);
+  const link = (o) => K.base + '/fav?' + new URLSearchParams({ page: cur, ...o });
+  root.innerHTML = `
+    ${mCrumbs(kind, '', 'Yêu thích')}
+    <div class="toolbar"><h1>${icon('heart')} Yêu thích</h1><span class="count">${favs.length} ${K.unit}</span></div>
+    ${list.length ? `<div class="mgrid${kind === 'img' ? ' album' : ''}">${list.slice((cur - 1) * PER, cur * PER).map((v) => mItem(kind, v, true)).join('')}</div>`
+      : `<div class="empty">Chưa có mục yêu thích nào.<br><small>Bấm ♡ trên thẻ, hoặc giữ thẻ / chuột phải.</small></div>`}
+    ${mPager(cur, pages, (n) => link({ page: n }))}`;
+  mBindPager(root);
+  mWatchThumbs(root);
+}
+
+// =====================================================================
+// Trang xem video (Local Cinema renderWatch)
+// =====================================================================
+const mSeriesKey = (x) => x._sk ??= mNorm(x.title).replace(/\d+/g, ' ').replace(/[^a-z\u0080-￿]+/g, ' ').trim();
+function mSeriesNav(all, v) {
+  const key = mSeriesKey(v);
+  if (key.length < 3) return {};
+  const s = all.filter((x) => mSeriesKey(x) === key).sort(mNat), i = s.indexOf(v);
+  const after = s.slice(i + 1), before = s.slice(0, i).reverse(), same = (x) => x.f === v.f;
+  const other = (x) => x.title !== v.title && /\d/.test(x.title) && /\d/.test(v.title);
+  return { prev: before.find(same) || before.find(other), next: after.find(same) || after.find(other) };
+}
+function mRelated(all, v, n) {
+  const key = mSeriesKey(v);
+  const series = key.length >= 3 ? all.filter((x) => x.id !== v.id && mSeriesKey(x) === key).sort(mNat) : [];
+  const after = series.filter((x) => mNat(x, v) > 0), before = series.filter((x) => mNat(x, v) <= 0);
+  const eps = [after[0], before[before.length - 1], ...after.slice(1), ...before.slice(0, -1).reverse()].filter(Boolean);
+  const inS = new Set(eps.map((x) => x.id));
+  const parent = v.f.split('/').slice(0, -1).join('/');
+  const words = new Set(mNorm(v.title).split(/[^a-z0-9]+/).filter((w) => w.length > 2));
+  const tags = new Set(v.tags || []);
+  const r = mSeeded(parseInt(v.id.slice(0, 8), 16) % 2147483646 + 1);
+  const rest = all.filter((x) => x.id !== v.id && !inS.has(x.id) && (mIn(x, parent) || (x.tags || []).some((t) => tags.has(t))))
+    .map((x) => ({ x, s: (x.f === v.f ? 10 : mIn(x, parent) ? 3 : 0) + (x.tags || []).filter((t) => tags.has(t)).length * 2
+      + mNorm(x.title).split(/[^a-z0-9]+/).filter((w) => words.has(w)).length + r() }))
+    .sort((a, b) => b.s - a.s).slice(0, n).map((o) => o.x);
+  return [...eps, ...rest].slice(0, n);
+}
+
+// Link mới cho video link hết hạn (server gọi resolve() của nguồn)
+async function mResolve(v) {
+  const r = await fetch(`${MAPI}/media/resolve/${v.id}`);
+  if (!r.ok) return null;
+  const j = await r.json();
+  if (!j.media) return null;
+  v.media = j.media; v.kind = j.kind || v.kind;
+  return { src: mP(v.src, v.media), kind: v.kind };
+}
+
+// hls.js (400KB) chỉ nạp khi mở video HLS lần đầu — trang truyện / GitHub Pages không phải tải; nạp lỗi ⇒ vplayer dùng HLS gốc
+let mHlsP = null;
+function mNeedHls() {
+  if (window.Hls) return Promise.resolve(); // nạp cả khi có HLS gốc: hls.js mới chọn được độ phân giải
+  return (mHlsP ||= new Promise((ok) => { const s = document.createElement('script'); s.src = 'vendor/hls.min.js'; s.onload = s.onerror = ok; document.head.appendChild(s); }));
+}
+function mSavePlayer() { if (M.vid && M.vidId && M.vid.currentTime > 0) mSave(M.vidId, M.vid.currentTime, M.vid.duration || M.data.video.byId.get(M.vidId)?.dur); }
+function mDestroyPlayer() {
+  mSavePlayer();
+  if (M.hp) { M.hp.destroy(); M.hp = null; }
+  M.vid = null; M.vidId = null;
+}
+addEventListener('pagehide', mSavePlayer);
+
+// Khung chi tiết gọn kiểu trang hentaivs (anh Thai 2026-12-07): "6,4 Tr lượt xem • Cập nhật 4 năm trước", mô tả 3 dòng +
+// "Xem thêm" (mở ra: bộ, tên khác, tags, loại phim / kiểm duyệt / năm, hãng phim, trang nguồn), Thể loại = chip nhỏ luôn hiện
+const mCompact = (n) => n >= 1e6 ? (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' Tr' : n >= 1e3 ? Math.round(n / 1e3) + ' N' : String(n);
+function mAgo(sec) {
+  const d = Math.max(0, Date.now() / 1000 - sec);
+  for (const [u, l] of [[31536000, 'năm'], [2592000, 'tháng'], [86400, 'ngày'], [3600, 'giờ'], [60, 'phút']]) if (d >= u) return `${Math.floor(d / u)} ${l} trước`;
+  return 'vừa xong';
+}
+function mWatchCard(v) {
+  const src = v.f.split('/')[0], L = (o) => esc('#/video?' + new URLSearchParams({ f: src, ...o }));
+  const top = [v.views ? `${mCompact(v.views)} lượt xem` : '', v.likes ? `${mCompact(v.likes)} lượt thích` : '', (v.upd || v.at) ? `Cập nhật ${mAgo(v.upd || v.at)}` : '', v.dur ? mDur(v.dur) : '']
+    .filter(Boolean).join(' • ');
+  const links = (arr) => [].concat(arr || []).map((x) => `<a href="${L({ q: x })}">${esc(x)}</a>`).join('');
+  const field = (label, body) => body ? `<div class="vc-f"><div class="vc-h">${label}</div><div class="vc-v">${body}</div></div>` : '';
+  const grid = [['vtype', 'Loại phim'], ['censor', 'Kiểm duyệt'], ['year', 'Năm phát hành']].filter(([k]) => v[k] != null && v[k] !== '')
+    .map(([k, l]) => field(l, `<a href="${L({ [k]: v[k] })}">${esc(v[k])}</a>`)).join('');
+  const more = (v.series ? field('Xem trọn bộ', `<a href="${L({ q: v.series, sort: 'name' })}">${esc(v.series)}</a>`) : '')
+    + field('Tên khác', (v.alt || []).map(esc).join(' · '))
+    + field('Tags', links(v.keywords))
+    + (grid ? `<div class="vc-grid">${grid}</div>` : '')
+    + field('Hãng phim', links(v.studio))
+    + field('Nguồn', `<a href="${esc(mFolderLink('video', v.f))}">${esc(mLast(v.f))}</a>${v.page ? ` · <a href="${esc(v.page)}" target="_blank" rel="noopener noreferrer">Trang nguồn ${icon('globe', 'sm')}</a>` : ''}`);
+  const tags = v.tags && v.tags.length ? `<div class="vc-h">Thể loại</div><div class="vc-chips">${v.tags.map((x) => `<a href="${L({ g: x })}">${esc(x)}</a>`).join('')}</div>` : '';
+  return `<div class="vcard" id="mVCard">
+    ${top ? `<div class="vc-top">${top}</div>` : ''}
+    ${v.desc ? `<div class="vc-desc">${esc(v.desc)}</div>` : ''}
+    <div class="vc-more">${more}</div>
+    <button class="vc-tog" id="mVTog" type="button">Xem thêm</button>
+    ${tags ? `<div class="vc-tags">${tags}</div>` : ''}
+  </div>`;
+}
+async function mRenderWatch(id, root) {
+  const { all, byId } = M.data.video, v = byId.get(id);
+  if (!v) { root.innerHTML = '<div class="empty">Không tìm thấy video.</div>'; return; }
+  document.title = v.title + ' – Kho Truyện';
+  const sibs = mByName(all).filter((x) => x.f === v.f), idx = sibs.indexOf(v);
+  const sn = mSeriesNav(all, v);
+  const prev = sn.prev || sibs[idx - 1], next = sn.next || sibs[idx + 1];
+  root.innerHTML = `
+    ${mCrumbs('video', v.f, esc(v.title))}
+    <div class="watch">
+      <div>
+        <div class="player" id="mPlayerBox"></div>
+        <div class="wtop"><h1>${esc(v.title)}</h1><div class="wtop-r"><span class="resume-note" id="mResumeNote" hidden></span>${mFavBtn(v.id, 'icon-btn', ' Yêu thích')}</div></div>
+        ${mWatchCard(v)}
+      </div>
+      <aside class="side" id="mSide"></aside>
+    </div>
+    <div id="mMore"></div>`;
+  // Link có hạn ⇒ lấy link mới trước khi phát, TRỪ khi hạn ghi trong URL (e= / end= / expires=, giây hoặc ms) còn > 10 phút:
+  // lấy link mới đi qua trang nguồn mất 1–10s (đo 2026-12-07 hentaivietsub) ⇒ chỉ làm khi cần; phát lỗi thì onFail vẫn lấy lại
+  const expAt = (() => { const m = /[?&](?:e|end|expires?)=(\d{10,13})\b/.exec(v.media || ''); return m ? +m[1] * (m[1].length > 10 ? 1 : 1000) : 0; })();
+  if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) $('mPlayerBox').innerHTML = '<div class="mwait"><div class="spinner"></div>Đang lấy link mới từ trang nguồn...</div>';
+  if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) { try { if (await mResolve(v)) v._fresh = 1; } catch (e) {} }
+  if (v.kind === 'hls') await mNeedHls();
+  if (!$('mPlayerBox')) return; // đã rời trang trong lúc chờ
+  M.hp = LCPlayer.mount($('mPlayerBox'), {
+    src: mP(v.src, v.media), kind: v.kind, id: v.id, title: v.title, poster: v.thumb ? mThumb(v) : '', duration: v.dur,
+    onPrev: prev ? () => { location.hash = '#/video/watch/' + prev.id; } : null,
+    onNext: next ? () => { location.hash = '#/video/watch/' + next.id; } : null,
+    next: next ? { titleHtml: esc(next.title), thumb: mThumb(next) } : null,
+    onFail: () => mResolve(v),
+  });
+  const vid = M.hp.video, alive = () => M.vid === vid;
+  M.vid = vid; M.vidId = id;
+  setTimeout(() => {
+    if (!alive()) return;
+    const rel = mRelated(all, v, 24), side = rel.slice(0, 10), more = rel.slice(10);
+    $('mSide').innerHTML = `<h2>Video liên quan</h2>${side.map((x) => `<a class="mcard row" href="#/video/watch/${x.id}" data-id="${x.id}">
+      <div class="thumb"><img data-thumb="${esc(mThumb(x))}" alt="">${x.dur ? `<span class="badge">${mDur(x.dur)}</span>` : ''}${mPct(mH(x.id)) ? `<span class="progress" style="width:${mPct(mH(x.id)) * 100}%"></span>` : ''}</div>
+      <div><div class="title">${esc(x.title)}</div><div class="sub">${esc(mLast(x.f))}</div></div></a>`).join('')}`;
+    $('mMore').outerHTML = more.length ? `<section class="more"><h2>Có thể bạn thích</h2><div class="mgrid">${more.map((x) => mCardHtml(x, true)).join('')}</div></section>` : '';
+    mWatchThumbs(root);
+  }, 0);
+  // Xem tiếp từ chỗ cũ — đọc hist LÚC video sẵn sàng (lịch sử máy khác có thể vừa đồng bộ về)
+  vid.addEventListener('loadedmetadata', () => {
+    const h = mH(id);
+    if (alive() && mPartial(h) && h.pos < vid.duration - 10) {
+      vid.currentTime = h.pos;
+      const note = $('mResumeNote');
+      note.innerHTML = `${icon('play', 'fill sm')} Đang xem tiếp từ ${mDur(h.pos)}`;
+      note.hidden = false;
+    }
+  }, { once: true });
+  let last = 0;
+  vid.addEventListener('timeupdate', () => { if (alive() && Math.abs(vid.currentTime - last) >= 5) { last = vid.currentTime; mSavePlayer(); } });
+  vid.addEventListener('pause', () => { if (alive()) mSavePlayer(); });
+  vid.addEventListener('seeked', () => { if (alive()) { last = vid.currentTime; mSavePlayer(); } });
+  vid.addEventListener('ended', () => { if (!alive()) return; mSave(id, vid.duration, vid.duration); });
+  // Video phát ⇒ dừng đọc truyện TTS (mỗi lúc chỉ 1 thứ phát)
+  $('mVTog').onclick = (e) => { const c = $('mVCard'), on = c.classList.toggle('open'); e.currentTarget.textContent = on ? 'Thu gọn' : 'Xem thêm'; };
+  scrollTo(0, 0);
+}
+
+// =====================================================================
+// Điều hướng (index.html route() gọi mRoute khi hash bắt đầu bằng #/video hoặc #/img)
+// =====================================================================
+const mIsRoute = (h) => /^#\/(video|img)(\/|\?|$)/.test(h);
+
+// Ô tìm trên header ở mode Video / Hình ảnh (library.js gọi sang): gợi ý trong mode đang xem — đang ở danh sách thư mục
+// nào thì tìm trong thư mục đó (như mode truyện tìm theo bộ lọc đang chọn); Enter / "Xem tất cả" ⇒ danh sách kết quả.
+function mHeadScope() {
+  const m = /^#\/(video|img)(?:\?(.*))?$/.exec(location.hash) || /^#\/(video|img)/.exec(location.hash);
+  const params = new URLSearchParams(m[2] || ''), f = params.get('f') || ''; // m[2] chỉ có ở trang danh sách
+  return { kind: m[1], f: M.data[m[1]]?.tree.has(f) ? f : '', params };
+}
+function mHeadSuggest(drop, text) {
+  const { kind, f } = mHeadScope(), d = M.data[kind];
+  const words = mNorm(text).split(/\s+/).filter(Boolean);
+  if (!words.length || !d) { drop.hidden = true; return; }
+  const phrase = ' ' + words.join(' '), best = [[], [], []];
+  let n = 0;
+  for (const v of d.all) {
+    if (!mIn(v, f) || !words.every((w) => mSearchNorm(v).includes(w))) continue;
+    n++;
+    const t = ' ' + mNorm(v.title);
+    const r = t.includes(phrase) ? 0 : words.every((w) => t.includes(' ' + w)) ? 1 : 2;
+    if (best[r].length < 8) best[r].push(v);
+  }
+  const hits = best.flat().slice(0, 8);
+  drop.innerHTML = hits.length ? hits.map((v) => {
+    const href = kind === 'video' ? `#/video/watch/${v.id}` : `#/img/${v.vids ? 'reels' : 'view'}/${v.id}`;
+    const sub = [mLast(v.f), kind === 'video' ? (v.dur ? mDur(v.dur) : '') : `${v.count || 0} ảnh`].filter(Boolean).join(' · ');
+    return `<a class="qitem" href="${href}">
+      <span class="acover mthumb">${icon(kind === 'video' ? 'film' : 'image')}<img src="${esc(mThumb(v))}" alt="" loading="lazy" onerror="this.remove()"></span>
+      <span class="qtext"><span class="qtitle">${esc(v.title)}</span><span class="qsub">${esc(sub)}</span></span>
+    </a>`;
+  }).join('') + `<button type="button" class="qall">Xem tất cả ${n} kết quả</button>`
+    : '<div class="qnone">Không có kết quả</div>';
+  drop.hidden = false;
+}
+function mHeadCommit(text) {
+  const { kind, params: p } = mHeadScope(); // giữ sort / thư mục / bộ lọc đang chọn, bỏ tag + về trang 1
+  p.set('q', text.trim()); p.delete('g'); p.delete('page'); p.delete('seed');
+  for (const k of [...p.keys()]) if (!p.get(k)) p.delete(k);
+  location.hash = KINDS[kind].base + (p.size ? '?' + p : '');
+}
+let mLastKey = '';
+async function mRoute() {
+  const h = location.hash, root = $('mediaView');
+  const m = /^#\/(video|img)(?:\/(watch|view|reels|history|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h);
+  if (!m) return;
+  const [, kind, page, id, qs] = m, params = new URLSearchParams(qs || '');
+  if (!(M.ok || (await M_READY, M.ok))) {
+    root.innerHTML = `<div class="empty">${icon('cloud')} Chưa bật server trên máy (cửa sổ "TTS proxy", cổng 9999).<br><small>Chạy _Tool/3. Mở web trên máy.bat rồi tải lại trang.</small></div>`;
+    return;
+  }
+  // Rời trang xem / trình đọc ⇒ dừng video, lưu vị trí
+  if (page !== 'watch') mDestroyPlayer();
+  if (page !== 'view' && typeof irLeave === 'function') irLeave();
+  if (page !== 'reels' && typeof rlLeave === 'function') rlLeave();
+  for (const b of ['vidBtn', 'imgBtn']) $(b).classList.toggle('active', (b === 'vidBtn') === (kind === 'video'));
+  $('searchInput').placeholder = kind === 'img' ? 'Tìm bộ ảnh, tag...' : 'Tìm video, tag...';
+  if (page) $('searchInput').value = '';
+  $('favBtn').href = KINDS[kind].base + '/fav'; $('histBtn').href = KINDS[kind].base + '/history';
+  document.querySelector('header .logo').href = KINDS[kind].base; // logo ⇒ trang chủ của mode đang xem
+  $('favBtn').classList.toggle('active', page === 'fav'); $('histBtn').classList.toggle('active', page === 'history');
+  if (!M.data[kind]) root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang tải danh sách...</div>';
+  try { await mLoad(kind); } catch (e) { root.innerHTML = `<div class="empty">Không tải được danh sách: ${esc(e.message)}</div>`; return; }
+  if (location.hash !== h) return; // đã chuyển trang trong lúc tải
+  const key = kind + '|' + (page || '') + '|' + (id || '');
+  if (page === 'watch') { if (key !== mLastKey || !M.hp) { mDestroyPlayer(); await mRenderWatch(id, root); } }
+  else if (page === 'view') irOpen(M.data.img, id, params, root);
+  else if (page === 'reels') rlOpen(M.data.img, id, root);
+  else {
+    document.title = KINDS[kind].label + ' – Kho Truyện';
+    if (page === 'history') mRenderHistory(kind, params, root);
+    else if (page === 'fav') mRenderFav(kind, params, root);
+    else mRenderList(kind, params, root);
+  }
+  mLastKey = key;
+}
+function mLeave() {
+  mDestroyPlayer();
+  if (typeof irLeave === 'function') irLeave();
+  if (typeof rlLeave === 'function') rlLeave();
+  mLastKey = '';
+  for (const b of ['vidBtn', 'imgBtn']) $(b).classList.remove('active');
+  $('searchInput').placeholder = 'Tìm kiếm tên truyện, tag...'; $('searchInput').value = lib.q; // trả ô tìm cho mode truyện
+  $('favBtn').href = '#/favorites'; $('histBtn').href = '#/history';
+  document.querySelector('header .logo').href = '#/';
+}
+// Lịch sử máy khác vừa đồng bộ về ⇒ vẽ lại danh sách (không vẽ lại trang xem / trình đọc)
+window.addEventListener('histchange', () => { if (!$('mediaView').hidden && !/\/(watch|view|reels)\//.test(location.hash)) mRoute(); });
