@@ -336,6 +336,9 @@ def _proxy(h, src, url, seg=''):
             if head == b'#EXTM3U':
                 is_m3u8 = True
                 text = (head + r.raw.read()).decode('utf-8', 'replace')
+            elif src == 'pornavhd':
+                _stream_png_ts(h, r, head)
+                return
             else:
                 _stream(h, r, prefix=head)
                 return
@@ -348,9 +351,46 @@ def _proxy(h, src, url, seg=''):
             body = rewrite_m3u8(text, r.url, src).encode('utf-8')
             _send(h, 200, body, 'application/vnd.apple.mpegurl', {'Cache-Control': 'no-cache'})
             return
+        if src == 'pornavhd' and r.status_code == 200:
+            _stream_png_ts(h, r)
+            return
         _stream(h, r, whole=bool(seg))
     finally:
         r.close()
+
+
+def _stream_png_ts(h, r, head=b''):
+    """pornavhd: mỗi segment = 1 ảnh PNG nhỏ (hết ở chunk IEND) + MPEG-TS thật ghép sau (giống _strip_png_prefix của
+    zzz/Python/pornavhd/download_pornavhd.py) ⇒ cắt phần PNG, trả .ts. Không phải PNG (ảnh bìa, mp4...) ⇒ chuyển nguyên."""
+    while len(head) < 65536:
+        chunk = r.raw.read(8192)
+        if not chunk:
+            break
+        head += chunk
+        if head[:4] != b'\x89PNG' or b'IEND' in head:
+            break
+    pos = head.find(b'IEND') if head[:4] == b'\x89PNG' else -1
+    if pos == -1:
+        _stream(h, r, prefix=head)
+        return
+    head = head[pos + 8:]  # bỏ 'IEND'(4) + CRC(4)
+    h.send_response(200)
+    h.send_header('Content-Type', 'video/mp2t')
+    n = int(r.headers.get('Content-Length') or 0)
+    if n:
+        h.send_header('Content-Length', str(n - pos - 8))
+    h.send_header('Access-Control-Allow-Origin', '*')
+    h.send_header('Cache-Control', 'public, max-age=86400')
+    h.end_headers()
+    if h.command == 'HEAD':
+        return
+    try:
+        h.wfile.write(head)
+        for chunk in r.raw.stream(CHUNK, decode_content=False):
+            if chunk:
+                h.wfile.write(chunk)
+    except (ConnectionError, BrokenPipeError, ConnectionResetError, OSError):
+        pass
 
 
 def _stream(h, r, prefix=b'', whole=False):
