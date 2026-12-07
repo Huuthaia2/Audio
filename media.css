@@ -161,6 +161,14 @@ a.rd-btn { color: #fff; }
   .rd-more .rd-btn:hover { background: rgba(255,255,255,.1); }
   .rd-more .rd-ml { display: inline; }
 }
+/* Dịch ảnh (imt.js): nút bật = màu nhấn; chọn ngôn ngữ gốc; dòng trạng thái dưới đáy */
+#rdMt.on { color: var(--accent); }
+.rd-mtlang { flex: none; display: flex; align-items: center; gap: 6px; color: #bbb; font-size: 12px; white-space: nowrap; }
+.rd-mtlang select { height: 30px; border-radius: 999px; padding: 0 10px; font-size: 12px; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15); outline: 0; }
+.rd-mtlang select option { background: var(--bg2); color: var(--text); }
+@media (max-width: 640px) { .rd-mtlang { padding: 6px 12px 8px; font-size: 13px; } .rd-mtlang select { flex: 1; } }
+.rd-mtst { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 16; max-width: 90vw;
+  background: rgba(0,0,0,.8); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 12px; pointer-events: none; }
 .rd-pageno { flex: none; border: 1px solid rgba(255,255,255,.2); background: none; color: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-variant-numeric: tabular-nums; font-size: 13px; }
 .rd-toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 16; background: rgba(0,0,0,.8); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; }
 .rd-scroll { display: flex; flex-direction: column; align-items: center; padding-top: var(--rdbar, 56px); overflow-anchor: auto; }

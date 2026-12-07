@@ -1,0 +1,281 @@
+// Dịch ảnh truyện tranh sang tiếng Việt NGAY TRÊN TRÌNH DUYỆT (2026-12-07) — không cần máy tính / exe như Local Cinema
+// (Local Cinema dịch bằng Google Dịch hình ảnh trong exe Electron; điện thoại Android làm server không chạy được exe).
+// Cách làm: Tesseract.js (nhận chữ trên ảnh — lần đầu tải bộ chữ vài MB / ngôn ngữ, trình duyệt lưu lại) ⇒ Google dịch
+// (translate_a, chung mTtGoogle của media.js) ⇒ vẽ lại ảnh: phủ màu nền lên chỗ chữ gốc + viết chữ Việt ⇒ thay ảnh trong
+// trình đọc bằng ảnh đã dịch (blob). Chạm ảnh đã dịch ⇒ xem ảnh gốc ⇄ bản dịch.
+// Kém hơn Google Dịch hình ảnh: OCR hay đọc sai chữ viết tay / chữ dọc trong bong bóng, có trang không nhận ra chữ nào.
+// ireader.js gọi: imtMenuHtml, imtBind, imtWant (đổi trang), imtCached (dựng ảnh), imtTap (chạm ảnh), imtStop (rời trình đọc).
+const IMT_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const IMT_LANGS = { jpn: 'Nhật', jpn_vert: 'Nhật (chữ dọc)', chi_sim: 'Trung giản thể', chi_tra: 'Trung phồn thể', kor: 'Hàn', eng: 'Anh' };
+const IMT_DEF = { ehentai: 'jpn' };          // ngôn ngữ mặc định theo nguồn (đổi trong menu ⋯, nhớ theo nguồn)
+const IMT_AHEAD = 2, IMT_KEEP = 40;          // dịch trước 2 trang kế; giữ tối đa 40 ảnh đã dịch trong RAM
+const IMT_MAX_PX = 12e6;                     // ảnh lớn hơn (dải webtoon dài) ⇒ thu nhỏ trước khi đọc chữ / vẽ (giới hạn canvas iPhone)
+const imt = { lib: null, worker: null, wlang: '', wP: null, cache: new Map(), q: [], busy: false, pct: '' };
+
+const imtLang = (src) => lsGet('imt-lang:' + src) || IMT_DEF[src] || 'jpn';
+const imtKey = (i) => `${ir.lang}|${ir.files[i]}`;
+
+// ---- Menu ⋯ của trình đọc: nút Dịch + chọn ngôn ngữ gốc ----
+function imtMenuHtml(src) {
+  const cur = imtLang(src);
+  return `<button class="rd-btn" id="rdMt" title="Dịch chữ trên ảnh sang tiếng Việt">${icon('languages')}<span class="rd-ml"></span></button>
+    <label class="rd-mtlang" id="rdMtLangRow">Chữ gốc: <select id="rdMtLang">${Object.entries(IMT_LANGS).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
+}
+function imtPaint() {
+  const b = irQ('rdMt');
+  if (!b) return;
+  b.classList.toggle('on', !!ir.mt);
+  b.querySelector('.rd-ml').textContent = ir.mt ? 'Tắt dịch (xem ảnh gốc)' : 'Dịch sang tiếng Việt';
+}
+function imtBind() {
+  ir.mt = lsGet('imt-on') === '1';
+  ir.lang = imtLang(ir.b.src);
+  imtPaint();
+  irQ('rdMt').onclick = () => {
+    ir.mt = !ir.mt;
+    lsSet('imt-on', ir.mt ? '1' : '0');
+    imtPaint();
+    if (ir.mt) imtWant(ir.cur);
+    else { imt.q = []; imtStatus(''); imtShowAll(false); }
+  };
+  const sel = irQ('rdMtLang');
+  for (const ev of ['click', 'pointerdown']) sel.parentElement.addEventListener(ev, (e) => e.stopPropagation()); // không đóng menu
+  sel.onchange = () => {
+    lsSet('imt-lang:' + ir.b.src, sel.value);
+    ir.lang = sel.value;
+    imt.q = [];
+    imtShowAll(false);
+    if (ir.mt) imtWant(ir.cur);
+  };
+  if (ir.mt) imtWant(ir.cur);
+}
+
+// ---- Hàng đợi: trang đang đọc trước, rồi 2 trang kế; mỗi lúc dịch 1 trang ----
+function imtWant(i) {
+  if (!ir || !ir.mt) return;
+  const want = [];
+  for (let k = i; k <= i + IMT_AHEAD && k < ir.files.length; k++) if (!irIsVid(ir.files[k]) && !imt.cache.has(imtKey(k))) want.push(k);
+  imt.q = want.concat(imt.q.filter((k) => !want.includes(k) && Math.abs(k - i) <= IMT_AHEAD + 2));
+  imtShow(i);
+  imtPump();
+}
+async function imtPump() {
+  if (imt.busy) return;
+  imt.busy = true;
+  try {
+    while (ir && ir.mt && imt.q.length) {
+      const i = imt.q.shift(), key = imtKey(i), r0 = ir;
+      if (imt.cache.has(key)) { imtShow(i); continue; }
+      imtStatus(`Đang dịch trang ${i + 1}…`);
+      let res;
+      try { res = await imtPage(irSrc(i), ir.lang); } catch (e) { console.warn('[dịch ảnh]', e); res = { err: e.message || String(e) }; }
+      imtPut(key, res);
+      if (ir !== r0) continue;
+      if (res.err) imtStatus(`Lỗi dịch trang ${i + 1}: ${res.err}`, 4000);
+      else if (!res.url && i === ir.cur) imtStatus(`Trang ${i + 1}: không thấy chữ để dịch`, 2500);
+      imtShow(i);
+    }
+  } finally {
+    imt.busy = false;
+    if (ir && !imt.q.length && /^Đang/.test(irQ('rdMtSt')?.textContent || '')) imtStatus('');
+  }
+}
+function imtPut(key, res) {
+  imt.cache.set(key, res);
+  while (imt.cache.size > IMT_KEEP) {
+    const [k, v] = imt.cache.entries().next().value;
+    if (v.url) URL.revokeObjectURL(v.url);
+    imt.cache.delete(k);
+  }
+}
+function imtStatus(msg, ms = 0) {
+  const el = irQ('rdMtSt');
+  if (!el) return;
+  clearTimeout(imt.stT);
+  el.textContent = msg;
+  el.hidden = !msg;
+  if (msg && ms) imt.stT = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+// ---- Thay ảnh trên màn hình ----
+const imtImgs = (i) => [...document.querySelectorAll(`#rdBody .rd-page[data-i="${i}"] > img`), ...(ir.mode === 'page' && ir.cur === i ? document.querySelectorAll('#rdStage > img') : [])];
+// irMedia gọi khi dựng ảnh trang i: đã có bản dịch ⇒ dùng luôn
+function imtCached(i) {
+  if (!ir || !ir.mt || !ir.lang) return '';
+  return imt.cache.get(imtKey(i))?.url || '';
+}
+function imtShow(i) {
+  const url = imtCached(i);
+  if (!url) return;
+  for (const im of imtImgs(i)) if (!im.dataset.orig) { im.dataset.orig = im.src; im.src = url; im.classList.add('rd-mtd'); }
+}
+function imtShowAll(on) {
+  document.querySelectorAll('#rdBody img.rd-mtd').forEach((im) => {
+    if (!on && im.dataset.orig) { im.src = im.dataset.orig; delete im.dataset.orig; delete im.dataset.tr; im.classList.remove('rd-mtd'); }
+  });
+}
+// Chạm ảnh đã dịch ⇒ đổi ảnh gốc ⇄ bản dịch. Trả true nếu đã xử lý (trình đọc khỏi ẩn / hiện thanh trên)
+function imtTap(t) {
+  if (!ir || !ir.mt || !(t instanceof HTMLImageElement) || !t.classList.contains('rd-mtd')) return false;
+  if (t.dataset.tr) { t.src = t.dataset.tr; delete t.dataset.tr; } else { t.dataset.tr = t.src; t.src = t.dataset.orig; }
+  imtStatus(t.dataset.tr ? 'Ảnh gốc — chạm lại để xem bản dịch' : 'Bản dịch', 1500);
+  return true;
+}
+function imtStop() { imt.q = []; }
+
+// =====================================================================
+// Dịch 1 ảnh: tải ⇒ đọc chữ ⇒ dịch ⇒ vẽ. Trả { url: blob ảnh đã dịch } | { url: '' } (không có chữ) | lỗi ném ra
+// =====================================================================
+function imtLoadLib() {
+  return imt.lib || (imt.lib = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = IMT_LIB;
+    s.onload = () => ok(window.Tesseract);
+    s.onerror = () => { imt.lib = null; no(new Error('không tải được bộ nhận chữ (mất mạng?)')); };
+    document.head.appendChild(s);
+  }));
+}
+async function imtWorker(lang) {
+  if (imt.wlang === lang && imt.wP) return imt.wP;
+  const old = imt.wP;
+  imt.wlang = lang;
+  imt.wP = (async () => {
+    if (old) (await old.catch(() => null))?.terminate();
+    const T = await imtLoadLib();
+    return T.createWorker(lang, 1, {
+      logger: (m) => {
+        if (/loading|initializ/i.test(m.status) && m.progress < 1) imtStatus(`Lần đầu: tải bộ nhận chữ ${IMT_LANGS[lang]}… ${Math.round(m.progress * 100)}%`);
+      },
+    });
+  })();
+  imt.wP.catch(() => { if (imt.wlang === lang) { imt.wP = null; imt.wlang = ''; } });
+  return imt.wP;
+}
+
+async function imtPage(src, lang) {
+  const r = await fetch(src);
+  if (!r.ok) throw new Error('tải ảnh HTTP ' + r.status);
+  const blob = await r.blob();
+  if (/gif/i.test(blob.type)) return { url: '' };
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, Math.sqrt(IMT_MAX_PX / (bmp.width * bmp.height)));
+  const W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0, W, H);
+  bmp.close?.();
+
+  const w = await imtWorker(lang);
+  const { data } = await w.recognize(c);
+  const paras = imtGroups(data.lines || []);
+  if (!paras.length) return { url: '' };
+
+  // Truyện tranh tiếng Anh hay viết IN HOA ⇒ đổi về chữ thường trước khi dịch (không thì bản dịch cũng in hoa hết)
+  const tr = await mTtGoogle(paras.map((p) => (/\p{Ll}/u.test(p.text) ? p.text : p.text.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (m, a, c) => a + c.toUpperCase()))));
+  // Màu nền mỗi ô = màu viền quanh chữ (đo TRƯỚC khi phủ ô nào) ⇒ bong bóng trắng phủ trắng, nền tối phủ tối
+  const bg = paras.map((p) => imtEdgeColor(g, p, W, H));
+  // Cỡ chữ tối thiểu tính theo khổ hiện trên màn (ảnh 1500px hiện ở 400px ⇒ chữ ảnh phải to gấp ~3,7 mới đọc được)
+  const scale = W / Math.min(900, innerWidth || 900);
+  let drawn = 0;
+  paras.forEach((p, n) => {
+    const t = (tr[n] || '').trim();
+    if (!t || t.toLowerCase() === p.text.toLowerCase()) return;
+    imtDraw(g, p, t, bg[n], scale, W, H);
+    drawn++;
+  });
+  if (!drawn) return { url: '' };
+  const out = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
+  return { url: URL.createObjectURL(out) };
+}
+
+// Tesseract hay gộp cả trang thành 1 đoạn ⇒ tự gom: lấy từng DÒNG (lọc dòng đọc kém = nét vẽ bị tưởng là chữ), dòng nằm sát
+// nhau (cách < ~1 cỡ chữ) ⇒ cùng 1 bong bóng. Chữ dọc (dòng cao hơn rộng) ⇒ đọc từ phải sang trái.
+const IMT_CJK_RE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー、。！？…「」]/u;
+// Khoảng trắng OCR chèn giữa chữ Trung / Nhật ⇒ bỏ; giữa chữ Latin ⇒ giữ
+const imtClean = (t) => t.replace(/\s+/g, ' ').replace(/(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー、。！？…「」]) | (?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー、。！？…「」])/gu, '').trim();
+function imtGroups(lines) {
+  const L = lines.map((l) => {
+    const { x0, y0, x1, y1 } = l.bbox;
+    return { t: imtClean(l.text), conf: l.confidence, x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }).filter((l) => l.conf >= 50 && l.w >= 6 && l.h >= 6 && /\p{L}/u.test(l.t));
+  const par = L.map((_, i) => i);
+  const root = (i) => (par[i] === i ? i : (par[i] = root(par[i])));
+  for (let i = 0; i < L.length; i++) {
+    for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], s = 1.3 * Math.min(a.w, a.h, b.w, b.h);
+      if (a.x - s < b.x + b.w && b.x - s < a.x + a.w && a.y - s < b.y + b.h && b.y - s < a.y + a.h) par[root(i)] = root(j);
+    }
+  }
+  const G = new Map();
+  L.forEach((l, i) => { const r = root(i); if (!G.has(r)) G.set(r, []); G.get(r).push(l); });
+  const out = [];
+  for (const ls of G.values()) {
+    const vert = ls.every((l) => l.h > 1.5 * l.w);
+    ls.sort((a, b) => (vert ? b.x - a.x : a.y - b.y));
+    let text = '';
+    for (const l of ls) text += text && !IMT_CJK_RE.test(text.slice(-1)) && !IMT_CJK_RE.test(l.t[0]) ? ' ' + l.t : l.t;
+    if ((text.match(/\p{L}/gu) || []).length < 2) continue;
+    const x = Math.min(...ls.map((l) => l.x)), y = Math.min(...ls.map((l) => l.y));
+    out.push({ text, x, y, w: Math.max(...ls.map((l) => l.x + l.w)) - x, h: Math.max(...ls.map((l) => l.y + l.h)) - y });
+  }
+  return out;
+}
+
+function imtEdgeColor(g, p, W, H) {
+  const pad = 3, x = Math.max(0, p.x - pad), y = Math.max(0, p.y - pad);
+  const w = Math.min(W - x, p.w + 2 * pad), h = Math.min(H - y, p.h + 2 * pad);
+  const d = g.getImageData(x, y, w, h).data;
+  let r = 0, gg = 0, b = 0, n = 0;
+  const add = (i) => { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; };
+  for (let i = 0; i < w; i++) { add(i * 4); add(((h - 1) * w + i) * 4); }
+  for (let j = 0; j < h; j++) { add(j * w * 4); add((j * w + w - 1) * 4); }
+  r /= n; gg /= n; b /= n;
+  const lum = 0.299 * r + 0.587 * gg + 0.114 * b;
+  return { fill: `rgb(${r | 0},${gg | 0},${b | 0})`, ink: lum > 140 ? '#111' : '#fff' };
+}
+
+// Viết chữ Việt vào ô: thử cỡ chữ từ to tới nhỏ; không vừa ⇒ nới ô rộng / cao dần (chữ dọc Nhật: ô hẹp cao)
+function imtDraw(g, p, text, col, scale, W, H) {
+  const minFs = Math.max(9, 11 * scale), maxFs = Math.max(minFs, Math.min(30 * scale, p.h * 0.9));
+  const font = (fs) => `600 ${fs}px "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+  let fit = null, box = null;
+  for (const grow of [1, 1.35, 1.8, 2.4, 3.2]) {
+    const w = Math.min(W, p.w * grow + 4 * scale), h = Math.min(H, p.h * Math.sqrt(grow) + 4 * scale);
+    for (let fs = maxFs; fs >= minFs; fs -= Math.max(1, fs * 0.08)) {
+      g.font = font(fs);
+      const lines = imtWrap(g, text, w * 0.94);
+      if (lines && lines.length * fs * 1.18 <= h) { fit = { fs, lines }; break; }
+    }
+    box = { w, h };
+    if (fit) break;
+  }
+  if (!fit) { g.font = font(minFs); fit = { fs: minFs, lines: imtWrap(g, text, box.w * 0.94, true) }; box.h = Math.min(H, Math.max(box.h, fit.lines.length * minFs * 1.18 + 4)); }
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  const x = Math.max(0, Math.min(W - box.w, cx - box.w / 2)), y = Math.max(0, Math.min(H - box.h, cy - box.h / 2));
+  g.fillStyle = col.fill;
+  g.fillRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4);           // xoá chữ gốc
+  g.fillRect(x, y, box.w, box.h);
+  g.fillStyle = col.ink;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const lh = fit.fs * 1.18, top = y + box.h / 2 - (fit.lines.length - 1) * lh / 2;
+  fit.lines.forEach((l, k) => g.fillText(l, x + box.w / 2, top + k * lh));
+}
+// Ngắt dòng theo từ; 1 từ dài hơn ô ⇒ null (thử cỡ nhỏ hơn), trừ khi force (cắt cả từ)
+function imtWrap(g, text, maxW, force = false) {
+  const out = [];
+  let line = '';
+  for (const word of text.split(/\s+/)) {
+    const t = line ? line + ' ' + word : word;
+    if (g.measureText(t).width <= maxW) { line = t; continue; }
+    if (line) out.push(line);
+    if (g.measureText(word).width <= maxW) { line = word; continue; }
+    if (!force) return null;
+    let part = '';
+    for (const ch of word) { if (g.measureText(part + ch).width > maxW && part) { out.push(part); part = ch; } else part += ch; }
+    line = part;
+  }
+  if (line) out.push(line);
+  return out;
+}

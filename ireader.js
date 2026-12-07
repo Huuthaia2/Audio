@@ -196,6 +196,7 @@ async function irOpen(data, id, params, root) {
             <button class="rd-btn" id="rdMode" title="Đổi kiểu đọc"></button>
             ${b.page ? `<a class="rd-btn" href="${esc(b.page)}" target="_blank" rel="noopener noreferrer" title="Mở trang nguồn">${icon('globe')}<span class="rd-ml">Mở trang nguồn</span></a>` : ''}
             <button class="rd-btn" id="rdFs" title="Toàn màn hình">${icon('maximize')}<span class="rd-ml">Toàn màn hình</span></button>
+            ${imtMenuHtml(b.src)}
           </div>
         </div>
         ${chap ? `<div class="rd-chap" id="rdChapRow">
@@ -212,6 +213,7 @@ async function irOpen(data, id, params, root) {
         </div>
         <div class="rd-strip-list" id="rdStripList"></div>
       </div>
+      <div class="rd-mtst" id="rdMtSt" hidden></div>
       ${start > 0 ? `<div class="rd-toast" id="rdToast">Đọc tiếp từ trang ${start + 1}</div>` : ''}
     </div>`;
   // Đọc theo chương ⇒ Back về trang chi tiết truyện (thay mục lịch sử, Local Cinema rdBack)
@@ -252,6 +254,7 @@ async function irOpen(data, id, params, root) {
   irQ('rdBody').addEventListener('click', (e) => {
     if (e.target.closest('a, button, video, .rd-nav')) return;
     if (Date.now() - mLastScroll < 350) return; // chạm để dừng trang đang trôi
+    if (imtTap(e.target)) return;               // ảnh đã dịch: chạm ⇒ ảnh gốc ⇄ bản dịch (imt.js)
     R.classList.contains('rd-idle') ? show() : hide();
   });
   ir.onScroll = () => {
@@ -266,6 +269,7 @@ async function irOpen(data, id, params, root) {
   R.style.setProperty('--rdbar', bar.offsetHeight + 'px');
   show();
   irBuild();
+  imtBind();
 }
 
 // Trang i: ảnh, hoặc mp4 (twitter) tự phát tắt tiếng lặp lại — bấm bật tiếng, có thanh tua
@@ -295,7 +299,9 @@ function irMedia(i) {
   }
   const img = document.createElement('img');
   img.decoding = 'async'; img.alt = '';
-  img.src = irSrc(i);
+  const tr = imtCached(i);   // đang bật Dịch và trang đã dịch xong ⇒ hiện bản dịch luôn (imt.js)
+  if (tr) { img.dataset.orig = irSrc(i); img.classList.add('rd-mtd'); }
+  img.src = tr || irSrc(i);
   // Ảnh lỗi (link chết / trang nguồn chặn) ⇒ thử lại 1 lần sau 1,5s rồi hiện ô báo lỗi
   img.onerror = () => {
     if (!img.dataset.retry) { img.dataset.retry = 1; setTimeout(() => { img.src = irSrc(i) + '&r=1'; }, 1500); return; }
@@ -456,6 +462,7 @@ function irSetCur(i, silent = false) {
   if (!ir) return;
   ir.cur = i;
   irPreload(i);
+  imtWant(i);
   const pn = irQ('rdPageNo');
   if (pn) pn.textContent = `${i + 1} / ${ir.files.length}`;
   if (silent) return;
@@ -540,6 +547,7 @@ function irLeave() {
   if (!ir) { document.documentElement.classList.remove('reading'); return; }
   clearTimeout(ir.saveT);
   if (ir.cur > 0) irSave();
+  imtStop();
   for (const o of ir.obs) o.disconnect();
   for (const im of ir.pre?.values() || []) im.src = '';
   document.querySelectorAll('#rdBody video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
