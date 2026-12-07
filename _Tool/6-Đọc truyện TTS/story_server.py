@@ -204,6 +204,8 @@ class StoryHandler(SimpleHTTPRequestHandler):
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Range')
+        # Trang GitHub Pages (https, công khai) gọi vào 127.0.0.1 ⇒ Chrome hỏi preflight Private Network Access
+        self.send_header('Access-Control-Allow-Private-Network', 'true')
         self.end_headers()
 
     def do_HEAD(self):

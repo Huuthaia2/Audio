@@ -6,7 +6,9 @@
 //        #/img/history   #/img/fav     (trình đọc + trang chi tiết: ireader.js)
 // Lịch sử dùng chung hist (history.js, đồng bộ Gist): khoá "m:<id>" = { pos: giây / số trang, d: tổng, t: lúc lưu },
 // yêu thích "fav:m:<id>".
-const MAPI = location.protocol === 'https:' ? '' : `http://${location.hostname || '127.0.0.1'}:9999`;
+// GitHub Pages (https) ⇒ dò server trên CHÍNH máy đang mở (127.0.0.1 — Chrome / Edge / Firefox cho trang https gọi localhost);
+// điện thoại mở link Pages thì không có server ⇒ vẫn ẩn 2 mode
+const MAPI = location.protocol === 'https:' ? 'http://127.0.0.1:9999' : `http://${location.hostname || '127.0.0.1'}:9999`;
 const mP = (src, url) => (url ? `${MAPI}/m?s=${encodeURIComponent(src)}&u=${encodeURIComponent(url)}` : '');
 
 const M = {
