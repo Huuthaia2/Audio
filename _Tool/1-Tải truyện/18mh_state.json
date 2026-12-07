@@ -1,0 +1,125 @@
+{
+ "novels": {
+  "33778": {
+   "file": "Lịch sử loạn luân và tình yêu tục tĩu giữa mẹ con thời nhà Đường.txt",
+   "title": "Lịch sử loạn luân và tình yêu tục tĩu giữa mẹ con thời nhà Đường",
+   "full": 10,
+   "total": 27,
+   "locked": true,
+   "v": 2500,
+   "f": 5,
+   "t": "2026-12-02",
+   "ts": "2026-12-02 18:26:37"
+  },
+  "33761": {
+   "file": "Chia sẻ mẹ với em gái (Oedipus).txt",
+   "title": "Chia sẻ mẹ với em gái (Oedipus)",
+   "full": 10,
+   "total": 100,
+   "locked": true,
+   "v": 531,
+   "f": 1,
+   "t": "2026-12-02",
+   "ts": "2026-12-02 18:25:52"
+  },
+  "33759": {
+   "file": "Hoàng hậu Chân Hoàn_ Mẹ của Càn Long.txt",
+   "title": "Hoàng hậu Chân Hoàn: Mẹ của Càn Long",
+   "full": 1,
+   "total": 1,
+   "locked": false,
+   "v": 347,
+   "f": 3,
+   "t": "2026-12-02",
+   "ts": "2026-12-02 18:25:46"
+  },
+  "33730": {
+   "file": "Trở lại thế giới.txt",
+   "title": "Trở lại thế giới",
+   "full": 17,
+   "total": 73,
+   "locked": true,
+   "v": 1500,
+   "f": 2,
+   "t": "2026-12-02",
+   "ts": "2026-12-02 15:34:17"
+  },
+  "33662": {
+   "file": "Đại bàng Iberia.txt",
+   "title": "Đại bàng Iberia",
+   "full": 10
+  },
+  "33734": {
+   "file": "Tình yêu của một con rối đồng hồ - Tình yêu phi đạo đức của Sandonne.txt",
+   "title": "Tình yêu của một con rối đồng hồ - Tình yêu phi đạo đức của Sandonne",
+   "full": 1,
+   "total": 1,
+   "locked": false,
+   "v": 75,
+   "f": 1,
+   "t": "2026-12-02",
+   "ts": "2026-12-02 15:34:27"
+  },
+  "33720": {
+   "file": "Khoảng thời gian hậu cung về quê lập nghiệp.txt",
+   "title": "Khoảng thời gian hậu cung về quê lập nghiệp",
+   "full": 14,
+   "total": 14,
+   "locked": false,
+   "v": 608,
+   "f": 2,
+   "t": "2026-12-02",
+   "ts": "2026-12-02 15:33:48"
+  },
+  "33601": {
+   "file": "Điều Miyuki thực sự muốn làm.txt",
+   "title": "Điều Miyuki thực sự muốn làm",
+   "full": 10,
+   "total": 29,
+   "locked": true,
+   "v": 586,
+   "f": 2,
+   "t": "2026-12-01",
+   "ts": "2026-12-01 12:15:21"
+  },
+  "33602": {
+   "file": "Được nữ thần lựa chọn để bước vào thế giới riêng tư và bắt đầu hành trình ân ái không kiềm chế.txt",
+   "title": "Được nữ thần lựa chọn để bước vào thế giới riêng tư và bắt đầu hành trình ân ái không kiềm chế",
+   "full": 3,
+   "total": 3,
+   "locked": false,
+   "v": 798,
+   "f": 11,
+   "t": "2026-12-01",
+   "ts": "2026-12-01 12:15:23"
+  },
+  "33547": {
+   "file": "gia đình hạnh phúc tình dục.txt",
+   "title": "gia đình hạnh phúc tình dục",
+   "full": 0
+  },
+  "33310": {
+   "file": "Là một Drifter và là con gái của Aemis, tôi có nên biết điều gì không_.txt",
+   "title": "Là một Drifter và là con gái của Aemis, tôi có nên biết điều gì không?",
+   "full": 2,
+   "total": 2,
+   "locked": false,
+   "v": 306,
+   "f": 5,
+   "t": "2026-11-30",
+   "ts": "2026-11-30 12:36:11"
+  },
+  "32790": {
+   "file": "Hệ thống tưởng tượng cấp thần.txt",
+   "title": "Hệ thống tưởng tượng cấp thần",
+   "full": 0
+  },
+  "33394": {
+   "file": "Series Nông Thôn_ Những rắc rối trong gia đình tôi.txt",
+   "title": "Series Nông Thôn: Những rắc rối trong gia đình tôi",
+   "full": 0
+  }
+ },
+ "failed": {},
+ "scanned": {}
+}

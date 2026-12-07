@@ -1,0 +1,34 @@
+[*] Cập nhật chỉ mục: đọc 3363 truyện (8 luồng)... lần đầu mất vài phút
+    1000/3363  (12s)
+Traceback (most recent call last):
+  File "C:\Users\Windows\Documents\zzz\Audio\_Tool\2-C\u1eadp nh\u1eadt web\update_index.py", line 369, in <module>
+    main()
+  File "C:\Users\Windows\Documents\zzz\Audio\_Tool\2-C\u1eadp nh\u1eadt web\update_index.py", line 250, in main
+    print(f"Scanning {base}...")
+  File "C:\Users\Windows\AppData\Local\Programs\Python\Python311\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u1ec7' in position 13: character maps to <undefined>
+[*] 13685 truyện web | ngưỡng 5% | tối đa 20 bản/truyện
+[*] Nạp chỉ mục check trùng (kho đổi nhiều thì mất vài phút)...
+[*] Cập nhật chỉ mục: đọc 3363 truyện (8 luồng)... lần đầu mất vài phút
+    1000/3363  (28s)
+    2000/3363  (102s)
+    3000/3363  (135s)
+[*] Xong: 21891 truyện trong chỉ mục (139s)
+    ...1000/13685 (288s, tính mới 144)
+    ...2000/13685 (474s, tính mới 245)
+    ...3000/13685 (765s, tính mới 406)
+    ...4000/13685 (826s, tính mới 440)
+    ...5000/13685 (2107s, tính mới 1126)
+    ...6000/13685 (3765s, tính mới 2042)
+    ...7000/13685 (4961s, tính mới 2654)
+    ...8000/13685 (5034s, tính mới 2713)
+    ...9000/13685 (5119s, tính mới 2776)
+    ...10000/13685 (5196s, tính mới 2834)
+    ...11000/13685 (5273s, tính mới 2888)
+    ...12000/13685 (5353s, tính mới 2949)
+    ...13000/13685 (5450s, tính mới 3013)
+[OK] 6334 truyện có bản trùng ⇒ C:\Users\Windows\Documents\zzz\Audio\trung.json (0.8 MB) | tính mới 3047/13685 (5499s)
+To https://github.com/Huuthaia2/Audio.git
+   56189284..9e87ebf0  main -> main

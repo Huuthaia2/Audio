@@ -2,6 +2,7 @@
 // Ảnh = link trang nguồn qua proxy /m (media.js mP). Bỏ: dịch ảnh (cần exe), chế độ Web, ảnh nhỏ /pthumb (dải trang dùng ảnh gốc).
 // Giữ: cuộn dọc (gắn/gỡ ảnh ±2 màn, ảo hoá > 300 trang), lật trang (chạm nửa trái/phải, vuốt, phím), thanh trên tự ẩn,
 // "n / N" mở dải ảnh trang + ô nhảy trang, chương (vinahentai), tải trước 5 ảnh, thẻ cuối sang bộ / chương kế, nhớ trang.
+// Trang chi tiết truyện chia chương #/img/manga/<id> = renderManga của Local Cinema (public/reader.js).
 // Lịch sử: hist "m:<id>" = { pos: chỉ số ảnh trong CẢ bộ, d: tổng ảnh, img: true }.
 let ir = null;
 const IR_PRE = 5, IR_VIRT = 300, IR_CHUNK = 40;
@@ -16,6 +17,123 @@ function irDetail(id) {
 const irQ = (s) => document.getElementById(s);
 const irFileIdx = (i) => ir.off + i;
 const irSrc = (i) => mP(ir.b.src, ir.files[i]);
+
+// =====================================================================
+// Trang chi tiết truyện chia chương: #/img/manga/<id> — bố cục theo trang truyện vinahentai (anh Thai chốt 2026-12-07):
+// bìa trái | tên, #mã, kẻ ngang, Tình trạng / Tác giả / Dịch giả (chip + số truyện) / Cập nhật "x trước" / Thể loại (8 chip +
+// "…" mở hết) / Tổng quan (lượt xem, thích, số ảnh) / nút Yêu thích (viền) + Đọc từ đầu + Đọc mới nhất; dưới: Giới thiệu, chương.
+// album json { files, chaps:[{t, i}], meta:{alt, desc, doujinshi, characters, upd, code, views?, likes?} };
+// index (b): tags, authors, translators, status, chapN, upd (giây — mLoad đã đổi)
+// =====================================================================
+const irNameCnt = new WeakMap(); // data.all ⇒ Map("a|tên" / "t|tên" ⇒ số truyện)
+function irCount(all, k, name) {
+  let m = irNameCnt.get(all);
+  if (!m) {
+    irNameCnt.set(all, (m = new Map()));
+    for (const v of all) for (const [p, arr] of [['a', v.authors], ['t', v.translators]]) for (const x of arr || []) m.set(p + '|' + x, (m.get(p + '|' + x) || 0) + 1);
+  }
+  return m.get(k + '|' + name) || 0;
+}
+const IR_TAG_TOP = 8;
+// "Cùng tác giả" (chung ≥ 1 tác giả, mới cập nhật trước) + "Có thể bạn thích" (cùng nguồn, nhiều thể loại chung nhất;
+// thứ tự cố định theo id để mở lại không nhảy) — mỗi mục tối đa 6
+function irRelated(data, b) {
+  const au = new Set(b.authors || []), tg = new Set(b.tags || []);
+  const same = au.size ? data.all.filter((x) => x !== b && x.f === b.f && (x.authors || []).some((a) => au.has(a)))
+    .sort((x, y) => (y.upd || y.at || 0) - (x.upd || x.at || 0)).slice(0, 6) : [];
+  const skip = new Set([b, ...same]), r = mSeeded(parseInt(b.id.slice(0, 8), 16) % 2147483646 + 1);
+  const like = tg.size ? data.all.filter((x) => !skip.has(x) && x.f === b.f && x.tags?.length)
+    .map((x) => ({ x, s: x.tags.filter((t) => tg.has(t)).length + r() })).filter((o) => o.s >= 2)
+    .sort((p, q) => q.s - p.s).slice(0, 6).map((o) => o.x) : [];
+  return { same, like };
+}
+const irRelRow = (x) => `<a class="mg-rel" href="${mAlbumHref(x)}" data-id="${x.id}">
+  <span class="mg-rc"><img src="${esc(mP(x.src, x.cover))}" alt="" loading="lazy" onerror="this.remove()"></span>
+  <span class="mg-rt"><b>${esc(x.title)}</b><span class="mg-rd">${x.chapN ? x.chapN + ' chap' : (x.count || 0) + ' ảnh'}${x.status ? ' · ' + esc(x.status) : ''}</span></span></a>`;
+async function irManga(data, id, root) {
+  const b = data.byId.get(id);
+  if (!b) { root.innerHTML = '<div class="empty">Không tìm thấy bộ ảnh.</div>'; return; }
+  const want = location.hash;
+  root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang mở...</div>';
+  const d = await irDetail(id);
+  if (location.hash !== want) return; // đã rời trang trong lúc tải
+  if (!d?.chaps?.length) { location.replace('#/img/view/' + id); return; } // không chia chương ⇒ đọc thẳng
+  document.title = b.title + ' – Kho Truyện';
+  const m = d.meta || {}, h = mH(id), total = d.files.length;
+  const cs = d.chaps.map((c, k) => ({ t: c.t, s: c.i, n: (d.chaps[k + 1] ? d.chaps[k + 1].i : total) - c.i }));
+  let reading = -1;
+  if (h && !mDone(h) && h.pos > 0) { reading = 0; while (reading + 1 < cs.length && cs[reading + 1].s <= h.pos) reading++; }
+  const chHref = (k) => `#/img/view/${id}?c=${k + 1}`;
+  // Tác giả / dịch giả ⇒ danh sách cùng nguồn tìm theo tên; thể loại ⇒ lọc tag
+  const listHref = (o) => esc('#/img?' + new URLSearchParams({ f: b.f, ...o }));
+  const people = (arr, k) => arr.map((x) => `<a class="mg-chip" href="${listHref({ q: x })}">${esc(x)}<span class="mg-n">${irCount(data.all, k, x)}</span></a>`).join('');
+  const plain = (arr) => arr.map((x) => `<span class="mg-chip">${esc(x)}</span>`).join('');
+  const row = (label, body) => (body ? `<div class="mg-row"><span class="mg-k">${label}:</span><div class="mg-v">${body}</div></div>` : '');
+  const tags = b.tags || [];
+  const tagHtml = tags.map((g, i) => `<a class="mg-chip${i >= IR_TAG_TOP ? ' mg-x' : ''}" href="${listHref({ g })}">${esc(g)}</a>`).join('')
+    + (tags.length > IR_TAG_TOP ? `<button class="mg-chip mg-dots" id="mgTagMore" title="Xem hết thể loại">…</button><button class="mg-chip" id="mgTagN">+${tags.length - IR_TAG_TOP}</button>` : '');
+  const upd = b.upd || mSec(m.upd || 0);
+  const stats = [m.views != null ? `<span>${icon('eye', 'sm')} ${Number(m.views).toLocaleString('vi-VN')}</span>` : '',
+    m.likes != null ? `<span>${icon('thumbsUp', 'sm')} ${Number(m.likes).toLocaleString('vi-VN')}</span>` : '',
+    `<span title="Số chương">${icon('bookOpen', 'sm')} ${cs.length}</span>`,
+    `<span title="Số ảnh">${icon('image', 'sm')} ${total.toLocaleString('vi-VN')}</span>`].join('');
+  const desc = String(m.desc || '').trim();
+  const { same, like } = irRelated(data, b);
+  const newFirst = irLs.get('mv-mg-sort', 'new') === 'new';
+  const order = newFirst ? cs.map((c, k) => k).reverse() : cs.map((c, k) => k);
+  root.innerHTML = `
+    ${mCrumbs('img', b.f, esc(b.title))}
+    <div class="mg">
+      <div class="mg-top">
+        <div class="mg-cover"><img src="${esc(mP(b.src, b.cover))}" alt=""></div>
+        <div class="mg-info">
+          <div class="mg-head">
+            <h1>${esc(b.title)}</h1>
+            ${m.alt ? `<div class="mg-alt">${esc(m.alt)}</div>` : ''}
+            ${m.code != null ? `<div class="mg-code">#${esc(m.code)}</div>` : ''}
+          </div>
+          ${row('Tình trạng', b.status ? `<b>${esc(b.status)}</b>` : '')}
+          ${row('Tác giả', b.authors?.length ? people(b.authors, 'a') : '')}
+          ${row('Dịch giả', b.translators?.length ? people(b.translators, 't') : '')}
+          ${row('Doujinshi', m.doujinshi?.length ? plain(m.doujinshi) : '')}
+          ${row('Nhân vật', m.characters?.length ? plain(m.characters) : '')}
+          ${row('Cập nhật', upd ? `<b title="${new Date(upd * 1000).toLocaleString('vi-VN')}">${mAgo(upd)}</b>` : '')}
+          ${row('Thể loại', tags.length ? `<div class="mg-tags" id="mgTags">${tagHtml}</div>` : '')}
+          ${row('Tổng quan', `<div class="mg-stats">${stats}</div>`)}
+          <div class="mg-btns">
+            ${mFavBtn(id, 'mg-btn mg-out', ' Yêu thích')}
+            ${reading >= 0 ? `<a class="mg-btn mg-fill" href="${chHref(reading)}">Đọc tiếp ${esc(cs[reading].t)}</a>` : `<a class="mg-btn mg-fill" href="${chHref(0)}">Đọc từ đầu</a>`}
+            ${reading >= 0 ? `<a class="mg-btn mg-fill" href="${chHref(0)}">Đọc từ đầu</a>` : ''}
+            <a class="mg-btn mg-fill" href="${chHref(cs.length - 1)}">Đọc mới nhất</a>
+            ${b.page ? `<a class="mg-btn mg-out mg-ic" href="${esc(b.page)}" target="_blank" rel="noopener noreferrer" title="Mở trang gốc">${icon('globe', 'sm')}</a>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="mg-cols"><div class="mg-main">
+      ${desc ? `<h2 class="mg-h">${icon('sparkles')} Giới Thiệu</h2><div class="mg-desc" id="mgDesc">${esc(desc)}</div><button class="mg-more" id="mgMore" hidden>Xem thêm</button>` : ''}
+      <div class="mg-h mg-h2"><h2>${icon('list')} Danh sách chương (${cs.length})</h2>
+        <button class="mg-btn mg-out mg-sm" id="mgSort">${newFirst ? 'Mới nhất trước' : 'Cũ nhất trước'}</button></div>
+      <div class="mg-chaps">${order.map((k) => `<a class="mg-ch ${k === reading ? 'on' : ''}" href="${chHref(k)}"><b>${esc(cs[k].t)}</b><span>${k === reading ? '<em>Đang đọc</em> · ' : ''}${cs[k].n} trang</span></a>`).join('')}</div>
+      </div><aside class="mg-side">
+        ${same.length ? `<h2 class="mg-h">${icon('user')} Cùng tác giả</h2><div class="mg-box">${same.map(irRelRow).join('')}</div>` : ''}
+        ${like.length ? `<h2 class="mg-h">${icon('thumbsUp')} Có thể bạn thích</h2><div class="mg-box">${like.map(irRelRow).join('')}</div>` : ''}
+      </aside></div>
+    </div>`;
+  // Thể loại dài ⇒ 8 chip đầu + "…" / "+N" bấm mở hết
+  for (const t of [irQ('mgTagMore'), irQ('mgTagN')]) if (t) t.onclick = () => { irQ('mgTags').classList.add('open'); irQ('mgTagMore').remove(); irQ('mgTagN').remove(); };
+  // Mô tả dài ⇒ thu gọn 4 dòng + "Xem thêm"
+  const dsc = irQ('mgDesc'), more = irQ('mgMore');
+  if (dsc && dsc.scrollHeight > dsc.clientHeight + 4) { more.hidden = false; more.onclick = () => { dsc.classList.add('open'); more.remove(); }; }
+  irQ('mgSort').onclick = () => { irLs.set('mv-mg-sort', newFirst ? 'old' : 'new'); irManga(data, id, root); };
+  // Chương đang đọc ⇒ cuộn khung danh sách tới đó (không cuộn cả trang)
+  const on = root.querySelector('.mg-ch.on'), box = on?.parentElement;
+  if (on) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.offsetHeight / 2;
+  // Mô tả ngắn của thẻ liên quan nằm trong file ảnh từng bộ ⇒ tải sau, lần lượt
+  for (const el of root.querySelectorAll('.mg-rel[data-id]')) {
+    irDetail(el.dataset.id).then((x) => { const t = String(x?.meta?.desc || '').trim(); if (t && el.isConnected) el.querySelector('.mg-rd').textContent = t; });
+  }
+  scrollTo(0, 0);
+}
 
 async function irOpen(data, id, params, root) {
   const b = data.byId.get(id);
@@ -42,7 +160,7 @@ async function irOpen(data, id, params, root) {
     if (!files.length) { location.replace('#/img/reels/' + id); return; }
   }
   const h0 = mH(id), histPage = mDone(h0) || !h0 ? 0 : h0.pos || 0;
-  if (d.chaps && d.chaps.length > 1) {
+  if (d.chaps && d.chaps.length) {
     // Truyện chia chương: chỉ nạp ảnh của chương đang chọn (?c=số chương, không có ⇒ chương theo lịch sử)
     const cs = d.chaps.map((c, k) => ({ t: c.t, s: c.i, n: (d.chaps[k + 1] ? d.chaps[k + 1].i : files.length) - c.i }));
     ci = ck ? Math.min(cs.length - 1, Math.max(0, +ck - 1)) : Math.max(0, cs.findIndex((c) => histPage >= c.s && histPage < c.s + c.n));
@@ -96,7 +214,8 @@ async function irOpen(data, id, params, root) {
       </div>
       ${start > 0 ? `<div class="rd-toast" id="rdToast">Đọc tiếp từ trang ${start + 1}</div>` : ''}
     </div>`;
-  irQ('rdBack').onclick = () => (inApp > 0 ? history.back() : (location.hash = mFolderLink('img', b.f)));
+  // Đọc theo chương ⇒ Back về trang chi tiết truyện (thay mục lịch sử, Local Cinema rdBack)
+  irQ('rdBack').onclick = () => (chap ? location.replace('#/img/manga/' + id) : inApp > 0 ? history.back() : (location.hash = mFolderLink('img', b.f)));
   irQ('rdReels')?.addEventListener('click', (e) => { e.preventDefault(); location.replace('#/img/reels/' + id); });
   irQ('rdPageNo').onclick = () => (irQ('rdStrip').hidden ? irStripOpen() : irStripClose());
   irQ('rdMode').onclick = () => { ir.mode = ir.mode === 'scroll' ? 'page' : 'scroll'; irLs.set('mv-rmode', ir.mode); irBuild(); };

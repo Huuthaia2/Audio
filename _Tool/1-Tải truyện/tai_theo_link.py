@@ -448,7 +448,7 @@ class LinkWorker:
         finally:
             D.OUT_DIR = orig_out
             if warp_on:
-                subprocess.run([D.WARP, "disconnect"], capture_output=True)
+                subprocess.run([D.WARP, "disconnect"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 self.log("[*] Đã tắt lại Cloudflare WARP.")
             if tmp_dir:
                 shutil.rmtree(tmp_dir, ignore_errors=True)

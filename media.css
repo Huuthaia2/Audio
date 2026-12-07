@@ -289,3 +289,80 @@ html.reading #abar, html.reading .fold-btn { display: none !important; }
 .mv .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .mv .vc-chips a { background: var(--bg3); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
 .mv .vc-chips a:hover { color: var(--accent); }
+
+/* Nhãn chương mới nhất trên ảnh bìa (bấm ⇒ vào thẳng chương đó); có nhãn chương thì "MỚI" lên góc trên */
+.mv .badge.chap { cursor: pointer; left: 6px; right: auto; max-width: calc(100% - 60px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv .badge.top { top: 6px; bottom: auto; }
+
+/* Trang chi tiết truyện chia chương #/img/manga/<id> — bố cục theo trang truyện vinahentai (anh Thai chốt 2026-12-07) */
+.mv .mg { max-width: 1100px; margin: 0 auto; }
+.mv .mg-top { display: flex; gap: 28px; align-items: flex-start; }
+.mv .mg-cover { flex: none; width: 280px; border-radius: 12px; overflow: hidden; background: var(--bg2); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.mv .mg-cover img { display: block; width: 100%; height: auto; }
+.mv .mg-info { flex: 1; min-width: 0; display: grid; gap: 12px; align-content: start; }
+.mv .mg-head { padding-bottom: 14px; border-bottom: 1px solid var(--bg3); display: grid; gap: 6px; }
+.mv .mg-head h1 { font-size: 24px; line-height: 1.3; margin: 0; font-weight: 700; }
+.mv .mg-alt { color: var(--muted); font-size: 13px; }
+.mv .mg-code { color: var(--muted); font-size: 13px; }
+.mv .mg-row { display: flex; gap: 12px; font-size: 14px; align-items: baseline; }
+.mv .mg-k { flex: none; width: 100px; color: var(--muted); }
+.mv .mg-v { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mv .mg-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--bg3); border-radius: 6px;
+  background: color-mix(in srgb, var(--bg2) 70%, transparent); font: inherit; font-size: 13px; color: inherit; cursor: pointer; }
+.mv a.mg-chip:hover, .mv button.mg-chip:hover { border-color: var(--accent); color: var(--accent2); }
+.mv .mg-n { padding-left: 8px; border-left: 1px solid var(--bg3); font-weight: 600; font-size: 12px; }
+.mv .mg-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.mv .mg-tags .mg-x { display: none; }
+.mv .mg-tags.open .mg-x { display: inline-flex; }
+.mv .mg-dots { border-color: transparent; background: none; padding: 4px 6px; letter-spacing: 1px; }
+.mv .mg-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 600; }
+.mv .mg-stats span { display: inline-flex; align-items: center; gap: 6px; }
+.mv .mg-stats .i { color: var(--muted); }
+.mv .mg-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.mv .mg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 10px;
+  font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; border: 1px solid transparent; }
+.mv .mg-btn.mg-out { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent2); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.mv .mg-btn.mg-out:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.mv .mg-btn.mg-fill { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #fff; box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 35%, transparent); }
+.mv .mg-btn.mg-fill:hover { filter: brightness(1.08); }
+.mv .mg-btn.mg-ic { padding: 0 14px; }
+.mv .mg-btn.mg-sm { min-height: 34px; padding: 0 14px; font-size: 13px; }
+.mv .mg-h { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin: 28px 0 12px; }
+.mv .mg-h .i { color: var(--accent); }
+.mv .mg-h2 { justify-content: space-between; }
+.mv .mg-h2 h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 0; }
+.mv .mg-desc { padding: 14px 16px; border: 1px solid var(--bg3); border-radius: 10px; background: color-mix(in srgb, var(--bg2) 60%, transparent);
+  white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mv .mg-desc.open { display: block; }
+.mv .mg-more { background: none; border: 0; padding: 6px 0; color: var(--accent2); cursor: pointer; font: inherit; }
+/* Chương: list dọc trong khung, dài thì cuộn trong khung | cột phải: Cùng tác giả, Có thể bạn thích */
+.mv .mg-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; margin-bottom: 32px; }
+.mv .mg-chaps { display: flex; flex-direction: column; max-height: 560px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--bg3); border-radius: 12px; background: color-mix(in srgb, var(--bg2) 60%, transparent); }
+.mv .mg-ch { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bg3); }
+.mv .mg-ch:last-child { border-bottom: 0; }
+.mv .mg-ch b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.mv .mg-ch span { flex: none; color: var(--muted); font-size: 12px; }
+.mv .mg-ch em { font-style: normal; color: var(--accent2); font-weight: 600; }
+.mv .mg-ch:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.mv .mg-ch.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.mv .mg-ch.on b { color: var(--accent2); }
+.mv .mg-side .mg-h { text-transform: uppercase; font-size: 16px; }
+.mv .mg-box { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--bg3); border-radius: 12px; background: color-mix(in srgb, var(--bg2) 60%, transparent); }
+.mv .mg-rel { display: flex; gap: 12px; padding: 4px; border-radius: 8px; }
+.mv .mg-rel:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.mv .mg-rel:hover b { color: var(--accent2); }
+.mv .mg-rc { flex: none; width: 70px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: var(--bg3); }
+.mv .mg-rc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mv .mg-rt { min-width: 0; display: grid; gap: 6px; align-content: start; padding-top: 2px; }
+.mv .mg-rt b { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mv .mg-rd { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 900px) { .mv .mg-cols { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .mv .mg-top { flex-direction: column; align-items: stretch; gap: 16px; }
+  .mv .mg-cover { width: 60%; max-width: 240px; margin: 0 auto; }
+  .mv .mg-head h1 { font-size: 20px; }
+  .mv .mg-k { width: 84px; }
+  .mv .mg-btns .mg-fill { flex: 1; padding: 0 12px; }
+  .mv .mg-chaps { max-height: 420px; }
+}

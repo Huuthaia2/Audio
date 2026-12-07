@@ -81,7 +81,7 @@ def ensure_net():
     if not os.path.exists(WARP):
         sys.exit("[!] Không vào được doctruyen14.net (nhà mạng chặn) và máy không có Cloudflare WARP")
     print("[*] Nhà mạng chặn doctruyen14.net ⇒ bật Cloudflare WARP...", flush=True)
-    subprocess.run([WARP, "connect"], capture_output=True)
+    subprocess.run([WARP, "connect"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     for _ in range(30):
         time.sleep(1)
         if reachable():
@@ -382,7 +382,7 @@ def run_refresh(a, ui, stop):
             ui.log(f"     Đã ghi lại {WEB_INDEX} ⇒ mở lại web là thấy Thể Loại mới")
     finally:
         if warp_on:
-            subprocess.run([WARP, "disconnect"], capture_output=True)
+            subprocess.run([WARP, "disconnect"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             ui.log("[*] Đã tắt lại Cloudflare WARP")
     return 0
 
@@ -486,7 +486,7 @@ def run(a, ui, stop):
         ui.log('     Lý do từng truyện bỏ: state.json (st = trung). Đưa lên web: chạy "2. Cập nhật web.bat"')
     finally:
         if warp_on:
-            subprocess.run([WARP, "disconnect"], capture_output=True)
+            subprocess.run([WARP, "disconnect"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             ui.log("[*] Đã tắt lại Cloudflare WARP")
     return 0
 

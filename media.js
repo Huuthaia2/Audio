@@ -2,7 +2,8 @@
 // Drive chết ⇒ không còn file: chỉ có LINK media (tool zzz/Python/_media_link lấy về), story_server.py (cổng 9999)
 // trả danh mục + làm proxy (gắn Referer / cookie nguồn, viết lại m3u8). Không dò được server ⇒ ẩn 2 nút mode.
 // Route: #/video?f=&q=&g=&sort=&page=&seed=&only=   #/video/watch/<id>   #/video/history?tab=   #/video/fav?tab=
-//        #/img?...   #/img/view/<id>?p=<trang>   #/img/history   #/img/fav     (trình đọc ảnh: ireader.js)
+//        #/img?...   #/img/manga/<id> (chi tiết truyện chia chương)   #/img/view/<id>?c=<chương>&p=<trang>
+//        #/img/history   #/img/fav     (trình đọc + trang chi tiết: ireader.js)
 // Lịch sử dùng chung hist (history.js, đồng bộ Gist): khoá "m:<id>" = { pos: giây / số trang, d: tổng, t: lúc lưu },
 // yêu thích "fav:m:<id>".
 const MAPI = location.protocol === 'https:' ? '' : `http://${location.hostname || '127.0.0.1'}:9999`;
@@ -25,7 +26,7 @@ const M_SORTS = {
   img: { name: 'Tên A-Z', new: 'Mới nhất', old: 'Cũ nhất', many: 'Nhiều ảnh', few: 'Ít ảnh', random: 'Ngẫu nhiên' },
 };
 const M_PER = { video: 24, img: 30 };
-const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter' };
+const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai' };
 
 // ---- Tiện ích (giống app.js Local Cinema) ----
 const mNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -34,8 +35,11 @@ const mNat = (a, b) => M_COLL.compare(a.title, b.title);
 const M_SORTED = new WeakMap();
 const mByName = (arr) => { let s = M_SORTED.get(arr); if (!s) M_SORTED.set(arr, (s = [...arr].sort(mNat))); return s; };
 const M_SN = new WeakMap();
-const mSearchNorm = (v) => { let n = M_SN.get(v); if (n === undefined) M_SN.set(v, (n = mNorm(v.title + ' ' + v.f + ' ' + (v.tags || []).join(' ') + ' ' + (v.authors || []).join(' ') + ' ' + (v.series || '') + ' ' + [].concat(v.studio || []).join(' ')))); return n; };
+const mSearchNorm = (v) => { let n = M_SN.get(v); if (n === undefined) M_SN.set(v, (n = mNorm(v.title + ' ' + v.f + ' ' + (v.tags || []).join(' ') + ' ' + (v.authors || []).join(' ') + ' ' + (v.translators || []).join(' ') + ' ' + (v.series || '') + ' ' + [].concat(v.studio || []).join(' ')))); return n; };
 function mDur(s) { if (s == null || !isFinite(s) || s <= 0) return '--:--'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+// Ngày cập nhật ⇒ giây. Nguồn khác lưu số giây; vinahentai lưu chuỗi số ms ("1795068819509") hoặc ISO (trang danh sách)
+// ⇒ trừ nhau ra NaN, sắp "Mới nhất" lộn xộn (lỗi 2026-12-07)
+const mSec = (x) => { const n = Number(x); return n ? (n > 1e11 ? Math.floor(n / 1000) : n) : Math.floor((Date.parse(x) || 0) / 1000); };
 const mDate = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString('vi-VN') : '');
 const mSeeded = (seed) => { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; };
 const mNewSeed = () => Math.floor(Math.random() * 2147483645) + 1;
@@ -82,6 +86,7 @@ async function mPing() {
     $('vidBtn').hidden = !M.ok;
     $('audBtn').hidden = !M.ok;
     $('imgBtn').hidden = !M.ok;
+    $('ttBtn').hidden = !M.ok;
   } catch (e) { M.ok = false; }
 }
 const M_READY = mPing();
@@ -95,7 +100,10 @@ function mLoad(kind) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }).then((list) => {
-    for (const v of list) v.f = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
+    for (const v of list) {
+      v.f = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
+      if (v.upd != null) v.upd = mSec(v.upd);
+    }
     const tree = new Map([['', { count: 0, children: new Set(), cover: null }]]);
     for (const v of list) {
       let cur = '';
@@ -173,14 +181,16 @@ function mCardHtml(v, showFolder, extraSub = '') {
 }
 function mAlbumCardHtml(b, showFolder, extraSub = '') {
   const h = mH(b.id), pct = mPct(h) * 100;
-  const n = b.vids ? `${b.count - b.vids} ảnh · ${b.vids} video` : `${b.count || 0} ảnh`;
+  // Truyện chia chương (vinahentai, b.chapN) ⇒ "12 chap · Đang tiến hành" như Local Cinema
+  const n = b.vids ? `${b.count - b.vids} ảnh · ${b.vids} video` : b.chapN ? `${b.chapN} chap${b.status ? ' · ' + esc(b.status) : ''}` : `${b.count || 0} ảnh`;
   const sub = extraSub || (mDone(h) ? `${icon('check', 'sm')} Đã đọc xong · ${n}` : h && h.pos ? `Đang đọc trang ${h.pos + 1}/${b.count}` : `${showFolder ? esc(mLast(b.f)) + ' · ' : ''}${n}`);
   // Bộ có video (twitter) ⇒ mở thẳng màn lướt video kiểu TikTok (reels.js); nút ảnh trên thanh sang xem ảnh
-  return `<a class="mcard" data-album="1" href="#/img/${b.vids ? 'reels' : 'view'}/${b.id}" data-id="${b.id}">
+  return `<a class="mcard" data-album="1" href="${mAlbumHref(b)}" data-id="${b.id}">
     <div class="thumb">
       <img data-thumb="${esc(mP(b.src, b.cover))}" alt="">
       ${mFavBtn(b.id)}
-      ${b.at && Date.now() / 1000 - b.at < 7 * 86400 ? '<span class="badge left">MỚI</span>' : ''}
+      ${b.at && Date.now() / 1000 - b.at < 7 * 86400 ? `<span class="badge left${b.lastChap ? ' top' : ''}">MỚI</span>` : ''}
+      ${b.lastChap ? `<span class="badge chap" data-chap="#/img/view/${b.id}?c=${b.chapN}">${esc(b.lastChap)}</span>` : ''}
       <span class="badge">${b.count || 0}</span>
       ${pct ? `<span class="progress" style="width:${pct}%"></span>` : ''}
     </div>
@@ -188,6 +198,15 @@ function mAlbumCardHtml(b, showFolder, extraSub = '') {
     <div class="sub">${sub}</div>
   </a>`;
 }
+// Bấm thẻ bộ ảnh: twitter có video ⇒ lướt video; truyện chia chương ⇒ trang chi tiết chọn chương (Local Cinema); còn lại ⇒ đọc
+const mAlbumHref = (b) => `#/img/${b.vids ? 'reels' : b.chapN ? 'manga' : 'view'}/${b.id}`;
+// Nhãn chương mới nhất trên ảnh bìa ⇒ vào thẳng chương đó (không lồng <a> trong <a> được nên bắt ở pha capture)
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('.mv .mcard [data-chap]');
+  if (!c) return;
+  e.preventDefault(); e.stopPropagation();
+  if (Date.now() - mLastScroll >= 350) location.hash = c.dataset.chap;
+}, true);
 const mItem = (kind, v, showFolder, sub) => (kind === 'img' ? mAlbumCardHtml(v, showFolder, sub) : mCardHtml(v, showFolder, sub));
 function mFolderCardHtml(kind, p) {
   const n = M.data[kind].tree.get(p), cov = n.cover;
@@ -661,8 +680,8 @@ function mHeadSuggest(drop, text) {
   }
   const hits = best.flat().slice(0, 8);
   drop.innerHTML = hits.length ? hits.map((v) => {
-    const href = kind === 'video' ? `#/video/watch/${v.id}` : `#/img/${v.vids ? 'reels' : 'view'}/${v.id}`;
-    const sub = [mLast(v.f), kind === 'video' ? (v.dur ? mDur(v.dur) : '') : `${v.count || 0} ảnh`].filter(Boolean).join(' · ');
+    const href = kind === 'video' ? `#/video/watch/${v.id}` : mAlbumHref(v);
+    const sub = [mLast(v.f), kind === 'video' ? (v.dur ? mDur(v.dur) : '') : v.chapN ? `${v.chapN} chap` : `${v.count || 0} ảnh`].filter(Boolean).join(' · ');
     return `<a class="qitem" href="${href}">
       <span class="acover mthumb">${icon(kind === 'video' ? 'film' : 'image')}<img src="${esc(mThumb(v))}" alt="" loading="lazy" onerror="this.remove()"></span>
       <span class="qtext"><span class="qtitle">${esc(v.title)}</span><span class="qsub">${esc(sub)}</span></span>
@@ -680,7 +699,7 @@ function mHeadCommit(text) {
 let mLastKey = '';
 async function mRoute() {
   const h = location.hash, root = $('mediaView');
-  const m = /^#\/(video|img)(?:\/(watch|view|reels|history|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h);
+  const m = /^#\/(video|img)(?:\/(watch|view|manga|reels|history|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h);
   if (!m) return;
   const [, kind, page, id, qs] = m, params = new URLSearchParams(qs || '');
   if (!(M.ok || (await M_READY, M.ok))) {
@@ -703,6 +722,7 @@ async function mRoute() {
   const key = kind + '|' + (page || '') + '|' + (id || '');
   if (page === 'watch') { if (key !== mLastKey || !M.hp) { mDestroyPlayer(); await mRenderWatch(id, root); } }
   else if (page === 'view') irOpen(M.data.img, id, params, root);
+  else if (page === 'manga') irManga(M.data.img, id, root);
   else if (page === 'reels') rlOpen(M.data.img, id, root);
   else {
     document.title = KINDS[kind].label + ' – Kho Truyện';
@@ -723,4 +743,75 @@ function mLeave() {
   document.querySelector('header .logo').href = '#/';
 }
 // Lịch sử máy khác vừa đồng bộ về ⇒ vẽ lại danh sách (không vẽ lại trang xem / trình đọc)
-window.addEventListener('histchange', () => { if (!$('mediaView').hidden && !/\/(watch|view|reels)\//.test(location.hash)) mRoute(); });
+window.addEventListener('histchange', () => { if (!$('mediaView').hidden && !/\/(watch|view|manga|reels)\//.test(location.hash)) mRoute(); });
+
+// =====================================================================
+// Dịch tiêu đề Video / Hình ảnh sang tiếng Việt (anh Thai 2026-12-07) — bật/tắt ở menu ⋯.
+// Dịch trên trình duyệt bằng Google Translate (gtx, CORS *), nhiều tiêu đề / lần nối bằng xuống dòng; nhớ bản dịch ở
+// localStorage. Chỉ đổi CHỮ HIỂN THỊ (dữ liệu, tìm kiếm, sắp xếp vẫn theo tên gốc); rê chuột ⇒ tooltip tên gốc.
+// =====================================================================
+const MTT_SEL = '.mv .mcard .title, .mv .wtop h1, .mv .crumbs b, .mv .rd-title b, .mv .mg-info h1, .cmenu .cm-t, .mthumb + .qtext .qtitle';
+const MTT_VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i; // đã là tiếng Việt ⇒ bỏ qua
+let mTtOn = lsGet('mv-tt') === '1', mTtCache = null, mTtBusy = false, mTtSaveT = 0;
+const mTtWait = new Set(), mTtFail = new Set(); // lỗi / Google trả rỗng ⇒ không thử lại trong phiên (kẻo gọi lặp mãi)
+const mTtStore = () => (mTtCache ??= (() => { try { return JSON.parse(lsGet('mv-tt-cache') || '{}'); } catch (e) { return {}; } })());
+function mTtScan() {
+  if (!mTtOn) return;
+  const c = mTtStore();
+  for (const el of document.querySelectorAll(MTT_SEL)) {
+    if (el.dataset.tto != null || el.children.length) continue;
+    const t = el.textContent.trim();
+    if (!t || MTT_VI.test(t) || !/\p{L}/u.test(t) || mTtFail.has(t)) continue;
+    if (c[t]) { el.dataset.tto = t; el.title = t; el.textContent = c[t]; } else mTtWait.add(t);
+  }
+  mTtPump();
+}
+async function mTtPump() {
+  if (mTtBusy || !mTtWait.size) return;
+  mTtBusy = true;
+  const batch = [];
+  for (const t of mTtWait) { if (batch.length >= 40 || batch.join('\n').length + t.length > 1800) break; batch.push(t); }
+  batch.forEach((t) => mTtWait.delete(t));
+  try {
+    const tr = await mTtGoogle(batch.map((t) => t.replace(/\s*\n\s*/g, ' ')));
+    const c = mTtStore();
+    batch.forEach((t, i) => { if (tr[i]) c[t] = tr[i]; else mTtFail.add(t); });
+    clearTimeout(mTtSaveT);
+    mTtSaveT = setTimeout(() => lsSet('mv-tt-cache', JSON.stringify(c)), 1000);
+  } catch (e) { console.warn('Dịch tiêu đề lỗi:', e); batch.forEach((t) => mTtFail.add(t)); }
+  mTtBusy = false;
+  mTtScan(); // gắn bản dịch vừa có + dịch tiếp phần còn chờ
+}
+// Trả mảng bản dịch cùng thứ tự; số dòng trả về lệch (hiếm) ⇒ dịch lại từng câu
+async function mTtGoogle(lines) {
+  const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=vi&dt=t', {
+    method: 'POST', body: new URLSearchParams({ q: lines.join('\n') }),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const out = ((await r.json())[0] || []).map((s) => s[0]).join('').split('\n').map((s) => s.trim());
+  if (out.length === lines.length) return out;
+  if (lines.length === 1) return [out.join(' ')];
+  const res = [];
+  for (const l of lines) res.push((await mTtGoogle([l]))[0]);
+  return res;
+}
+function mTtPaint() {
+  $('ttBtn').innerHTML = icon('languages') + `<span>${mTtOn ? 'Hiện tiêu đề gốc' : 'Dịch tiêu đề sang tiếng Việt'}</span>`;
+  $('ttBtn').title = mTtOn ? 'Đang dịch tiêu đề Video / Hình ảnh sang tiếng Việt' : 'Dịch tiêu đề Video / Hình ảnh sang tiếng Việt';
+}
+$('ttBtn').onclick = () => {
+  mTtOn = !mTtOn;
+  lsSet('mv-tt', mTtOn ? '1' : '0');
+  mTtPaint();
+  if (mTtOn) mTtScan();
+  else {
+    mTtWait.clear();
+    document.querySelectorAll('[data-tto]').forEach((el) => { el.textContent = el.dataset.tto; el.removeAttribute('title'); delete el.dataset.tto; });
+  }
+};
+mTtPaint();
+// Thẻ / trang vẽ lại ⇒ dịch phần mới hiện (gom theo khung hình)
+{
+  let q = 0;
+  new MutationObserver(() => { if (mTtOn && !q) q = requestAnimationFrame(() => { q = 0; mTtScan(); }); }).observe(document.body, { childList: true, subtree: true });
+}

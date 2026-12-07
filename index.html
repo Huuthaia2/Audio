@@ -17,7 +17,7 @@
 <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="media.css?v=15">
+<link rel="stylesheet" href="media.css?v=18">
 <link rel="stylesheet" href="vplayer.css?v=14">
 <!-- Khoá mật khẩu: chỉ trên máy tính (điện thoại vào thẳng). Mở khoá giữ 4 giờ rồi phải nhập lại. -->
 <style>
@@ -82,6 +82,8 @@ html.locked body > :not(#gate) { display: none !important; }
       <div class="hmenu" id="hMenu" hidden>
         <button class="hm-item sync-off" id="syncBtn" title="Đồng bộ lịch sử"><i data-i="cloud"></i><span>Đồng bộ lịch sử</span></button>
         <button class="hm-item" id="themeToggle" title="Đổi giao diện sáng / tối"></button>
+        <!-- Dịch tiêu đề Video / Hình ảnh sang tiếng Việt (media.js mTt*) — chỉ hiện khi có server trên máy -->
+        <button class="hm-item" id="ttBtn" hidden></button>
       </div>
     </div>
   </div>
@@ -192,7 +194,7 @@ html.locked body > :not(#gate) { display: none !important; }
   </div>
 </div>
 
-<script src="icons.js"></script>
+<script src="icons.js?v=2"></script>
 <script>
 // ---- Dùng chung cho library.js + reader.js ----
 const $ = (id) => document.getElementById(id);
@@ -278,8 +280,8 @@ paintThemeBtn();
 <script src="library.js?v=2"></script>
 <script src="reader.js"></script>
 <script src="vplayer.js?v=14"></script>
-<script src="media.js?v=18"></script>
-<script src="ireader.js?v=14"></script>
+<script src="media.js?v=21"></script>
+<script src="ireader.js?v=17"></script>
 <script src="reels.js?v=14"></script>
 <script>
 // ---- Điều hướng theo #hash ----
