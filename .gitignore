@@ -46,3 +46,8 @@ _Tool/2-Cập nhật web/chapter_cache.json
 
 # Catalog link video / anh (chi o may, KHONG day len GitHub)
 Media/
+
+# Cloudflare Tunnel cho dien thoai: ma khoa + token GitHub (KHONG day len GitHub) + file exe tai ve
+tunnel_secret.json
+cloudflared*.exe
+cloudflared*.exe.part

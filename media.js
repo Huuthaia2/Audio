@@ -7,9 +7,13 @@
 // Lịch sử dùng chung hist (history.js, đồng bộ Gist): khoá "m:<id>" = { pos: giây / số trang, d: tổng, t: lúc lưu },
 // yêu thích "fav:m:<id>".
 // GitHub Pages (https) ⇒ dò server trên CHÍNH máy đang mở (127.0.0.1 — Chrome / Edge / Firefox cho trang https gọi localhost);
-// điện thoại mở link Pages thì không có server ⇒ vẫn ẩn 2 mode
-const MAPI = location.protocol === 'https:' ? 'http://127.0.0.1:9999' : `http://${location.hostname || '127.0.0.1'}:9999`;
-const mP = (src, url) => (url ? `${MAPI}/m?s=${encodeURIComponent(src)}&u=${encodeURIComponent(url)}` : '');
+// điện thoại mở link Pages ⇒ dùng link Cloudflare Tunnel (_Tool/10. Mo Video Anh cho dien thoai.bat ⇒ tunnel.py ghi
+// {url, key} vào Gist đồng bộ lịch sử; history.js đọc ⇒ mServerSet). Qua tunnel mọi lời gọi phải kèm ?k=<mã khoá>.
+const MLOCAL = location.protocol === 'https:' ? 'http://127.0.0.1:9999' : `http://${location.hostname || '127.0.0.1'}:9999`;
+let MAPI = MLOCAL, MKEY = '';
+const mK = (sep) => (MKEY ? `${sep}k=${encodeURIComponent(MKEY)}` : '');
+const mU = (path) => MAPI + path + mK(path.includes('?') ? '&' : '?');
+const mP = (src, url) => (url ? `${MAPI}/m?s=${encodeURIComponent(src)}&u=${encodeURIComponent(url)}${mK('&')}` : '');
 
 const M = {
   ok: false,          // server media trả lời /media/ping
@@ -77,28 +81,49 @@ document.addEventListener('click', (e) => {
 // =====================================================================
 // Dò server + tải danh mục
 // =====================================================================
-async function mPing() {
-  if (!MAPI) return;
+async function mTry(base, key, ms) {
   try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
-    const r = await fetch(MAPI + '/media/ping', { signal: ctl.signal });
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    const r = await fetch(base + '/media/ping' + (key ? '?k=' + encodeURIComponent(key) : ''), { signal: ctl.signal, cache: 'no-store' });
     clearTimeout(t);
-    const j = await r.json();
-    M.ok = !!j.ok;
-    $('vidBtn').hidden = !M.ok;
-    $('audBtn').hidden = !M.ok;
-    $('imgBtn').hidden = !M.ok;
-    $('ttBtn').hidden = !M.ok;
-  } catch (e) { M.ok = false; }
+    return !!(await r.json()).ok;
+  } catch (e) { return false; }
 }
-const M_READY = mPing();
+// Link tunnel đã biết (lưu từ lần đồng bộ Gist trước): {url, key, t}
+const mRemote = () => { try { const j = JSON.parse(lsGet('mServer')); return j && j.url ? j : null; } catch (e) { return null; } };
+// Điện thoại đã có link tunnel ⇒ khỏi dò 127.0.0.1 (Chrome Android mới hỏi quyền "mạng cục bộ", phiền mà vô ích)
+const M_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+async function mPing() {
+  const rem = mRemote();
+  const [loc, ok] = await Promise.all([
+    rem && M_MOBILE ? false : mTry(MLOCAL, '', 2500),
+    rem ? mTry(rem.url, rem.key, 8000) : false,
+  ]);
+  if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare
+  else if (ok) { MAPI = rem.url.replace(/\/+$/, ''); MKEY = rem.key || ''; }
+  M.ok = loc || ok;
+  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'ttBtn']) $(b).hidden = !M.ok;
+  return M.ok;
+}
+let M_READY = mPing();
+// history.js gọi khi đồng bộ Gist thấy file kho-truyen-server.json (link tunnel mới / đã tắt)
+function mServerSet(info) {
+  const old = mRemote();
+  if ((old ? old.url + old.key : '') === (info && info.url ? info.url + info.key : '')) return;
+  lsSet('mServer', JSON.stringify(info && info.url ? info : null));
+  M.loading = {}; M.loadAt = {};
+  M_READY = mPing().then((ok) => {
+    if (ok && /^#\/(video|img)/.test(location.hash)) mRoute();
+    return ok;
+  });
+}
 
 // Danh sách cũ hơn 30s ⇒ hỏi lại server (ETag ⇒ không đổi thì rất nhẹ). App ghim trên điện thoại ít khi tải lại trang,
 // giữ mãi bản đầu thì quét thêm link / sửa catalog không thấy.
 function mLoad(kind) {
   if (M.loading[kind] && Date.now() - (M.loadAt[kind] || 0) < 30e3) return M.loading[kind];
   M.loadAt[kind] = Date.now();
-  return (M.loading[kind] = fetch(`${MAPI}/media/list?kind=${kind}`, { cache: 'no-cache' }).then((r) => {
+  return (M.loading[kind] = fetch(mU(`/media/list?kind=${kind}`), { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }).then((list) => {
@@ -539,7 +564,7 @@ function mRelated(all, v, n) {
 
 // Link mới cho video link hết hạn (server gọi resolve() của nguồn)
 async function mResolve(v) {
-  const r = await fetch(`${MAPI}/media/resolve/${v.id}`);
+  const r = await fetch(mU(`/media/resolve/${v.id}`));
   if (!r.ok) return null;
   const j = await r.json();
   if (!j.media) return null;
@@ -705,7 +730,7 @@ async function mRoute() {
   if (!m) return;
   const [, kind, page, id, qs] = m, params = new URLSearchParams(qs || '');
   if (!(M.ok || (await M_READY, M.ok))) {
-    root.innerHTML = `<div class="empty">${icon('cloud')} Chưa bật server trên máy (cửa sổ "TTS proxy", cổng 9999).<br><small>Chạy _Tool/3. Mở web trên máy.bat rồi tải lại trang.</small></div>`;
+    root.innerHTML = `<div class="empty">${icon('cloud')} Chưa bật server trên máy (cửa sổ "TTS proxy", cổng 9999).<br><small>Trên máy: chạy _Tool/3. Mở web trên máy.bat. Điện thoại: chạy _Tool/10. Mo Video Anh cho dien thoai.bat trên máy + bật Đồng bộ lịch sử.</small></div>`;
     return;
   }
   // Rời trang xem / trình đọc ⇒ dừng video, lưu vị trí

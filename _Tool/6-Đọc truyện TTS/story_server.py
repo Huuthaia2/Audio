@@ -13,6 +13,9 @@ import requests
 import socketserver
 import uuid
 import time
+import hmac
+import secrets
+import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote, quote
 import media_proxy  # mode Video + Hình ảnh (2026-12-07): danh mục link + proxy /m
@@ -392,12 +395,72 @@ class StoryHandler(SimpleHTTPRequestHandler):
         else:
             self.send_json({'error': 'Not found'}, 404)
 
+# --- CỔNG CÔNG KHAI cho Cloudflare Tunnel (2026-12-07) ---
+# Điện thoại mở web GitHub Pages ⇒ gọi server này qua link https://xxx.trycloudflare.com (tunnel.py) ⇒ cổng 9998.
+# Cổng này CHỈ nghe 127.0.0.1 (chỉ cloudflared trên máy vào được), CHỈ cho /media/* + /m, và BẮT BUỘC có ?k=<mã khoá>
+# (tunnel_secret.json, không đẩy lên GitHub) ⇒ người lạ có link cũng không xem được danh mục / dùng ké proxy / đọc file máy.
+PUBLIC_PORT = 9998
+SECRET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tunnel_secret.json')
+
+
+def load_public_key():
+    try:
+        with open(SECRET_FILE, encoding='utf-8') as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        cfg = {}
+    if not cfg.get('key'):
+        cfg['key'] = secrets.token_urlsafe(18)
+        with open(SECRET_FILE, 'w', encoding='utf-8') as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=1)
+    return cfg['key']
+
+
+class PublicHandler(StoryHandler):
+    public = True   # media_proxy: link con trong m3u8 mang theo mã khoá
+    key = ''
+
+    def _allowed(self):
+        p = urlparse(self.path)
+        qs = parse_qs(p.query)
+        if not (p.path == '/m' or p.path.startswith('/media/')):
+            return None
+        if not hmac.compare_digest(qs.get('k', [''])[0].encode(), self.key.encode()):
+            return None
+        return p.path, qs
+
+    def _deny(self):
+        self.send_response(403)
+        self.send_header('Content-Length', '0')
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+
+    def do_GET(self):
+        a = self._allowed()
+        if not a:
+            return self._deny()
+        try:
+            media_proxy.handle(self, *a)
+        except Exception as e:
+            print(f"!!! LỖI SERVER (tunnel): {e}")
+
+    def do_HEAD(self):
+        a = self._allowed()
+        if not a:
+            return self._deny()
+        media_proxy.handle(self, *a)
+
+
 if __name__ == '__main__':
     port = 9999
-    server = ThreadedHTTPServer(('0.0.0.0', port), StoryHandler)
+    server = ThreadedHTTPServer((os.environ.get('KHO_BIND', '0.0.0.0'), port), StoryHandler)  # Android: 127.0.0.1
+    PublicHandler.key = load_public_key()
+    pub = ThreadedHTTPServer(('127.0.0.1', PUBLIC_PORT), PublicHandler)
+    threading.Thread(target=pub.serve_forever, daemon=True).start()
     print("========================================")
     print(f"🌟 TTS PROXY - ĐA LUỒNG SIÊU ỔN ĐỊNH")
     print(f"🌟 Đang chạy tại: http://localhost:{port}")
+    print(f"🌟 Cổng cho tunnel (điện thoại): 127.0.0.1:{PUBLIC_PORT}")
     print("========================================")
     try:
         server.serve_forever()

@@ -189,11 +189,12 @@ def _session():
     return s
 
 
-def proxy_url(src, url, rng=None):
-    return f'/m?s={quote(src)}&u={quote(url, safe="")}' + (f'&r={rng}' if rng else '')
+def proxy_url(src, url, rng=None, key=''):
+    # key: request đến qua tunnel (cổng công khai) ⇒ link con trong m3u8 cũng phải mang mã khoá
+    return f'/m?s={quote(src)}&u={quote(url, safe="")}' + (f'&r={rng}' if rng else '') + (f'&k={quote(key)}' if key else '')
 
 
-def rewrite_m3u8(text, base, src):
+def rewrite_m3u8(text, base, src, key=''):
     """Mọi link trong playlist (segment, playlist con, #EXT-X-KEY / MAP / MEDIA URI=) ⇒ /m?s=..&u=<link tuyệt đối>."""
     # #EXT-X-BYTERANGE (hentaivs: segment .png = 8343 byte ảnh PNG giả + MPEG-TS) ⇒ bỏ dòng BYTERANGE, đưa đoạn byte vào
     # link proxy (&r=đầu-cuối): proxy lấy đúng đoạn đó và trả như 1 file .ts thường. HLS gốc của trình duyệt (Chrome mới, Safari
@@ -207,17 +208,17 @@ def rewrite_m3u8(text, base, src):
             n, _, o = s.split(':', 1)[1].partition('@')
             br = (int(n), int(o) if o else None)
         elif s.startswith('#'):
-            out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{proxy_url(src, urljoin(base, m.group(1)))}"', line))
+            out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{proxy_url(src, urljoin(base, m.group(1)), key=key)}"', line))
         else:
             u = urljoin(base, s)
             if br:
                 n, o = br
                 o = last_end.get(u, 0) if o is None else o
                 last_end[u] = o + n
-                out.append(proxy_url(src, u, f'{o}-{o + n - 1}'))
+                out.append(proxy_url(src, u, f'{o}-{o + n - 1}', key))
                 br = None
             else:
-                out.append(proxy_url(src, u))
+                out.append(proxy_url(src, u, key=key))
     return '\n'.join(out) + '\n'
 
 
@@ -241,7 +242,8 @@ def _json(h, data, status=200):
 def handle(h, path, qs):
     """Trả True nếu là request của mode media (đã trả lời)."""
     if path == '/m':
-        _proxy(h, qs.get('s', [''])[0], qs.get('u', [''])[0], qs.get('r', [''])[0])
+        _proxy(h, qs.get('s', [''])[0], qs.get('u', [''])[0], qs.get('r', [''])[0],
+               qs.get('k', [''])[0] if getattr(h, 'public', False) else '')
         return True
     if not path.startswith('/media/'):
         return False
@@ -304,7 +306,7 @@ def _resolve(h, iid):
     _json(h, {'media': line['media'], 'kind': line['kind']})
 
 
-def _proxy(h, src, url, seg=''):
+def _proxy(h, src, url, seg='', key=''):
     if not url or not _public_host(url):
         _send(h, 400, b'bad url', 'text/plain')
         return
@@ -348,7 +350,7 @@ def _proxy(h, src, url, seg=''):
             if r.status_code >= 400:
                 _send(h, r.status_code, b'', 'text/plain')
                 return
-            body = rewrite_m3u8(text, r.url, src).encode('utf-8')
+            body = rewrite_m3u8(text, r.url, src, key).encode('utf-8')
             _send(h, 200, body, 'application/vnd.apple.mpegurl', {'Cache-Control': 'no-cache'})
             return
         if src == 'pornavhd' and r.status_code == 200:

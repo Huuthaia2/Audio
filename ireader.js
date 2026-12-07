@@ -10,7 +10,7 @@ const irIsVid = (u) => /\.(mp4|m4v|webm|mov)(\?|#|$)/i.test(u) || /video\.twimg\
 const irLs = { get: (k, d) => lsGet(k) ?? d, set: lsSet };
 const irAlbum = new Map(); // id ⇒ Promise {files, chaps}
 function irDetail(id) {
-  if (!irAlbum.has(id)) irAlbum.set(id, fetch(`${MAPI}/media/album/${id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  if (!irAlbum.has(id)) irAlbum.set(id, fetch(mU(`/media/album/${id}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((d) => { if (!d) irAlbum.delete(id); return d; }));
   return irAlbum.get(id);
 }

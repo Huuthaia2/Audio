@@ -144,6 +144,9 @@ async function findOrCreateGist() {
 
 async function pullHist() {
   const g = await gh('/gists/' + sync.id);
+  // Link Cloudflare Tunnel của server trên máy (tunnel.py ghi) ⇒ mode Video / Hình ảnh trên điện thoại
+  const sv = g.files['kho-truyen-server.json'];
+  if (sv && typeof mServerSet === 'function') { try { mServerSet(JSON.parse(sv.content || 'null')); } catch (e) {} }
   const f = g.files[HIST_FILE];
   if (!f) return;
   let txt = f.content;

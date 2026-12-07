@@ -1,0 +1,13 @@
+DIEN THOAI ANDROID LAM SERVER (Video + Hinh anh cho cac may khac xem qua web GitHub Pages)
+
+1. Cai Termux tu F-Droid: https://f-droid.org/packages/com.termux/  (KHONG dung ban tren CH Play - da cu)
+2. Mo Termux, go lan luot (moi dong Enter):
+     termux-setup-storage          -> bam Cho phep
+     bash ~/storage/downloads/KhoServer/setup.sh
+3. Bat server: mo Termux go   kho   roi Enter
+   - Lan dau hoi token GitHub quyen gist: dan token ghp_... (giong token o muc Dong bo lich su tren web)
+   - Doi dong "Da ghi link vao Gist" la xong
+4. Cai dat > Ung dung > Termux > Pin: chon "Khong han che" (khong thi Android tat server khi tat man hinh)
+5. Cac dien thoai khac: mo web, bat Dong bo lich su cung token -> hien nut Video / Hinh anh
+
+Can them: thu muc Media (danh muc link) va _media_link (src_*.py) - chep vao Download/KhoServer roi chay lai buoc 2.
