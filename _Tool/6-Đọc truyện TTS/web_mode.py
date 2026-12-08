@@ -134,12 +134,46 @@ def fetch_html(u):
     return _decode(r), r.url or u
 
 
-_CHAP_RE = re.compile(r'(?:chap(?:ter)?|chương|chuong|episode|ep|tập|tap)[\s._-]*(\d+(?:\.\d+)?)', re.I)
+_CHAP_RE = re.compile(r'(?:chap(?:ter)?|chương|chuong|episode|ep|tập|tap|cap[ií]tulo|chapitre|kapitel|глава|bölüm|ตอนที่|ตอน'
+                      r')[\s._-]*(\d+(?:\.\d+)?)|(?<![^\W\d_])(?:ch|cap)(?:\.\s*|\s+)(\d+(?:\.\d+)?)', re.I)
+# Trang Trung / Nhật / Hàn: "第01话", "第十二話", "3話", "12화" (vd 91jmd.com: link chương là chuỗi ngẫu nhiên, số chỉ nằm trong chữ)
+_CJK_RE = re.compile(r'第\s*(\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千]+)\s*[话話章回集卷]|(\d+(?:\.\d+)?)\s*[话話화]')
+_CN_D = {c: i for i, c in enumerate('零一二三四五六七八九')} | {'〇': 0, '两': 2}
+
+
+def _cn_num(t):
+    if re.fullmatch(r'\d+(?:\.\d+)?', t):
+        return float(t)
+    total, cur = 0, 0
+    for ch in t:
+        if ch in _CN_D:
+            cur = _CN_D[ch]
+        else:
+            total += (cur or 1) * {'十': 10, '百': 100, '千': 1000}[ch]
+            cur = 0
+    return float(total + cur)
 
 
 def chap_num(s):
     m = _CHAP_RE.search(s or '')
-    return float(m.group(1)) if m else None
+    if m:
+        return float(m.group(1) or m.group(2))
+    m = _CJK_RE.search(s or '')
+    return _cn_num(m.group(1) or m.group(2)) if m else None
+
+
+def cur_num(p, real):
+    """Số chương của trang đang mở: trong link; không có ⇒ theo link này trong danh sách chương; link chỉ là số
+    (".../35" mà danh sách là ".../chapter-35", manga18.club) ⇒ số đó nếu khớp đúng 1 chương."""
+    k = url_key(real)
+    n = chap_num(k)
+    if n is None:
+        n = next((x['n'] for x in p['chapters'] if x['u'] == k), None)
+    if n is None:
+        m = re.search(r'/(\d+(?:\.\d+)?)(?:\.html?)?$', k)
+        if m and sum(x['n'] == float(m.group(1)) for x in p['chapters']) == 1:
+            n = float(m.group(1))
+    return n
 
 
 def url_key(u):
@@ -153,6 +187,10 @@ def _strip(s):
 def _origin(u):
     p = urlparse(u)
     return f'{p.scheme}://{p.netloc}'
+
+
+_NEXT_RE = re.compile(r'\bnext\b|chương sau|chap sau|chương tiếp|下一[章话話页頁]|다음\s*화|次の話|siguiente|suivant', re.I)
+_PREV_RE = re.compile(r'\bprev(ious)?\b|chương trước|chap trước|上一[章话話页頁]|이전\s*화|前の話|anterior|précédent', re.I)
 
 
 def parse_static_page(html, base):
@@ -190,25 +228,40 @@ def parse_static_page(html, base):
     pages = best if len(best) >= 3 else []
     # Link chương (cùng trang web, có số chương) + link trang truyện (phần đầu của link chương đang mở)
     origin, here = _origin(base), url_key(base)
-    chapters, seen_n, story = [], set(), None
+    chapters, seen_n, story, nav = [], set(), None, {}
+    links = []  # (thuộc tính, link, chữ): thẻ <a> + mục của ô <select> chọn chương có value là link (như exe Local Cinema)
     for am in re.finditer(r'<a\b([^>]*)>(.*?)</a>', html, re.I | re.S):
         hm = re.search(r'\shref\s*=\s*["\']([^"\']+)', am.group(1), re.I)
-        if not hm or re.match(r'(javascript:|#)', hm.group(1), re.I):
-            continue
-        u = absu(hm.group(1))
+        if hm and not re.match(r'(javascript:|#)', hm.group(1), re.I):
+            links.append((am.group(1), hm.group(1), _strip(am.group(2))))
+    for sm in re.finditer(r'<select\b[^>]*>(.*?)</select>', html, re.I | re.S):
+        for om in re.finditer(r'<option\b([^>]*)>(.*?)</option>', sm.group(1), re.I | re.S):
+            vm = re.search(r'\s(?:value|data-url|data-href)\s*=\s*["\']([^"\']*/[^"\']*)', om.group(1), re.I)
+            if vm:
+                links.append(('', vm.group(1), _strip(om.group(2))))
+    for attrs, href, t in links:
+        u = absu(href)
         if not u or not u.startswith(origin):
             continue
         key = url_key(u)
         if len(key) > len(origin) + 1 and key != here and here.startswith(key) and (not story or len(key) > len(story)):
             story = key
-        t = _strip(am.group(2))
+        # Nút chương trước / sau: rel="next|prev" hoặc chữ trên nút (dự phòng khi không suy được từ số chương)
+        if key != here and attrs:
+            lab = t + ' ' + ' '.join(re.findall(r'\s(?:title|aria-label|class)\s*=\s*["\']([^"\']*)', attrs, re.I))
+            rel = re.search(r'\srel\s*=\s*["\']([^"\']*)', attrs, re.I)
+            rel = rel.group(1).lower().split() if rel else []
+            if 'disabled' not in lab.lower():
+                for d, rx in (('next', _NEXT_RE), ('prev', _PREV_RE)):
+                    if d not in nav and (d in rel or (len(t) <= 40 and rx.search(lab))):
+                        nav[d] = key
         n = chap_num(t + ' ' + key)
         if n is None or len(t) > 80 or n in seen_n:
             continue
         seen_n.add(n)
         chapters.append({'t': t or key.rsplit('/', 1)[-1], 'u': key, 'n': n})
     chapters.sort(key=lambda x: -x['n'])  # chương mới nhất trước (như trang truyện)
-    return {'title': title, 'pages': pages, 'chapters': chapters, 'story': story,
+    return {'title': title, 'pages': pages, 'chapters': chapters, 'story': story, 'nav': nav,
             'cover': cover if cover and re.match(r'https?:', cover) else None}
 
 
@@ -217,7 +270,7 @@ def static_web_fetch(url):
     p, opened = parse_static_page(html, real), None
     # Trang giới thiệu truyện (không có ảnh / link không mang số chương mà có danh sách chương) ⇒ mở chương đọc gần nhất
     # đã lưu, chưa có thì chương nhỏ nhất
-    if (not p['pages'] or chap_num(url_key(real)) is None) and len(p['chapters']) >= 2:
+    if (not p['pages'] or cur_num(p, real) is None) and len(p['chapters']) >= 2:
         in_list = {x['u'] for x in p['chapters']}
         with _lock:
             saved = sorted((c for c in _chapters.values() if url_key(c['url']) in in_list), key=lambda c: -(c.get('at') or 0))
@@ -236,15 +289,22 @@ def static_web_fetch(url):
                 p['chapters'] = s['chapters']
         except Exception:
             pass
-    cur = chap_num(url_key(real))
+    # Bỏ link chương của truyện KHÁC (khung "mới cập nhật" / "có thể bạn thích"): giữ link cùng đường dẫn truyện
+    pre = story_prefix([{'url': real}])
+    mine = [x for x in p['chapters'] if x['u'].startswith(pre)] if pre else []
+    if len(mine) >= 2:
+        p['chapters'] = mine
+    cur = cur_num(p, real)
     asc = sorted(x['n'] for x in p['chapters'])
     by_n = {x['n']: x['u'] for x in p['chapters']}
     i = asc.index(cur) if cur in asc else -1
+    # Trước / sau: theo số chương; không suy được ⇒ nút "chương trước / sau" trên trang
+    prev = by_n[asc[i - 1]] if i > 0 else None if i == 0 else p['nav'].get('prev')
+    nxt = by_n[asc[i + 1]] if 0 <= i < len(asc) - 1 else None if i >= 0 else p['nav'].get('next')
     return {
         'title': p['title'], 'url': real, 'pages': p['pages'], 'opened': opened, 'cover': p['cover'],
         'chapters': [{'t': x['t'], 'u': x['u']} for x in p['chapters']],
-        'prev': by_n[asc[i - 1]] if i > 0 else None,
-        'next': by_n[asc[i + 1]] if 0 <= i < len(asc) - 1 else None,
+        'prev': prev, 'next': nxt,
     }
 
 
@@ -334,7 +394,9 @@ def story_prefix(g):
         k = url_key(u)
         ms = list(_PRE_A.finditer(k)) or list(_PRE_B.finditer(k))
         if not ms:
-            return None
+            # Link chương không mang số (".../manga/51222/VSFWdGFL...") ⇒ thư mục cha, cần ≥ 2 đoạn để không quá chung
+            par = k.rsplit('/', 1)[0]
+            return par + '/' if urlparse(par).path.count('/') >= 2 else None
         m = ms[-1]
         return k[:m.start()] if m.start() > 0 and k[m.start() - 1] == '/' else k[:m.start(1)]
     ps = [p for p in (cut(c['url']) for c in g) if p]
@@ -633,6 +695,14 @@ def _chapter(h, cid):
         have = {url_key(x['u']) for x in best}
         add = [x for x in new_of(g) if url_key(x['u']) not in have]
         out = dict(c, chapters=add + list(best))
+        # Chương lưu lúc chưa nhận ra danh sách (prev / next trống) ⇒ suy từ danh sách (mới nhất trước)
+        if not c.get('prev') and not c.get('next'):
+            keys = [url_key(x['u']) for x in out['chapters']]
+            me = url_key(c['url'])
+            if me in keys:
+                i = keys.index(me)
+                out['next'] = out['chapters'][i - 1]['u'] if i > 0 else None
+                out['prev'] = out['chapters'][i + 1]['u'] if i + 1 < len(keys) else None
     _json(h, out)
 
 
