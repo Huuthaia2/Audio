@@ -38,7 +38,8 @@ jobs:
       - name: Remove non-web folders
         run: rm -rf _Tool scratch
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        # v5 đi cặp với deploy-pages@v5 (upload-artifact v7, Node 24). v3 cũ ⇒ deploy báo "No artifacts named github-pages".
+        uses: actions/upload-pages-artifact@v5
         with:
           path: '.'
       - name: Deploy to GitHub Pages
