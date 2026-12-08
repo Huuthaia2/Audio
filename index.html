@@ -17,7 +17,7 @@
 <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="media.css?v=20">
+<link rel="stylesheet" href="media.css?v=21">
 <link rel="stylesheet" href="vplayer.css?v=14">
 <!-- Khoá mật khẩu: chỉ trên máy tính (điện thoại vào thẳng). Mở khoá giữ 4 giờ rồi phải nhập lại. -->
 <style>
@@ -280,15 +280,15 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.hmore')) $('
 $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.classList.toggle('light') ? 'light' : 'dark'); paintThemeBtn(); };
 paintThemeBtn();
 </script>
-<script src="history.js"></script>
+<script src="history.js?v=2"></script>
 <script src="library.js?v=2"></script>
 <script src="reader.js"></script>
 <script src="vplayer.js?v=14"></script>
-<script src="media.js?v=25"></script>
-<script src="imt.js?v=2"></script>
+<script src="media.js?v=26"></script>
+<script src="imt.js?v=3"></script>
 <script src="ireader.js?v=20"></script>
 <script src="reels.js?v=14"></script>
-<script src="web.js?v=1"></script>
+<script src="web.js?v=2"></script>
 <script>
 // ---- Điều hướng theo #hash ----
 let inApp = 0; // số lần đã chuyển màn trong app ⇒ nút ‹ dùng history.back() cho đúng chỗ cuộn

@@ -643,6 +643,10 @@ def handle(h, path, qs):
     elif path == '/media/web/list':
         with _lock:
             out = sorted(({k: v for k, v in c.items() if k != 'pages'} for c in _chapters.values()), key=lambda c: -(c.get('at') or 0))
+            # Đường dẫn truyện (web.js webSeriesKey: yêu thích theo cả bộ khi link chương không nhận ra được tên truyện)
+            pre = {c['id']: story_prefix(g) for g in story_groups() for c in g}
+            for c in out:
+                c['story'] = pre.get(c['id'])
         _json(h, out)
     elif path == '/media/web/del':
         with _lock:
@@ -694,7 +698,7 @@ def _chapter(h, cid):
                 best = o['chapters']
         have = {url_key(x['u']) for x in best}
         add = [x for x in new_of(g) if url_key(x['u']) not in have]
-        out = dict(c, chapters=add + list(best))
+        out = dict(c, chapters=add + list(best), story=pre)
         # Chương lưu lúc chưa nhận ra danh sách (prev / next trống) ⇒ suy từ danh sách (mới nhất trước)
         if not c.get('prev') and not c.get('next'):
             keys = [url_key(x['u']) for x in out['chapters']]

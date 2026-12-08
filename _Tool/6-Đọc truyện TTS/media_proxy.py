@@ -346,6 +346,10 @@ def _proxy(h, src, url, seg='', key=''):
     if not url or not _public_host(url):
         _send(h, 400, b'bad url', 'text/plain')
         return
+    # Link hết hạn đã được adapter lấy lại / lấy trước (e-hentai) ⇒ dùng luôn link mới, khỏi thử link cũ đã chết
+    ad0 = adapter(src)
+    if ad0 is not None and hasattr(ad0, 'cached_url'):
+        url = ad0.cached_url(url) or url
     hdr = src_headers(src, url)
     rng = h.headers.get('Range')
     if seg:  # đoạn byte của segment BYTERANGE (rewrite_m3u8) ⇒ lấy đúng đoạn đó, trả như 1 file .ts trọn vẹn

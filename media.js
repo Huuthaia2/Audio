@@ -128,25 +128,88 @@ function mLoad(kind) {
     return r.json();
   }).then((list) => {
     for (const v of list) {
-      v.f = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
+      v.f0 = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
       if (v.upd != null) v.upd = mSec(v.upd);
     }
-    const tree = new Map([['', { count: 0, children: new Set(), cover: null }]]);
-    for (const v of list) {
-      let cur = '';
-      tree.get('').count++;
-      for (const seg of v.f.split('/')) {
-        const next = cur ? cur + '/' + seg : seg;
-        if (!tree.has(next)) tree.set(next, { count: 0, children: new Set(), cover: null });
-        tree.get(cur).children.add(next);
-        const n = tree.get(next);
-        n.count++; n.cover ??= v;
-        cur = next;
-      }
-    }
-    M.data[kind] = { all: list, byId: new Map(list.map((v) => [v.id, v])), tree };
-    return M.data[kind];
+    return mFold(kind, list);
   }).catch((e) => { M.loading[kind] = null; if (M.data[kind]) return M.data[kind]; throw e; }));
+}
+
+// Thư mục + cây thư mục. Thư mục tự tạo / bộ đã chuyển (anh Thai 2026-12-08) lưu trong hist ⇒ đồng bộ Gist, tool tải
+// ghi lại jsonl không đè: "mf:<id>" = { f: thư mục mới } (xoá ⇒ về thư mục gốc), "mdir:<kind>:<đường dẫn>" = thư mục tự tạo
+function mFold(kind, list) {
+  for (const v of list) {
+    const o = histGet('mf:' + v.id);
+    v.f = o && o.f && o.f.split('/')[0] === v.f0.split('/')[0] ? o.f : v.f0; // chỉ chuyển trong cùng nguồn
+  }
+  const tree = new Map([['', { count: 0, children: new Set(), cover: null }]]);
+  const add = (f, v) => {
+    let cur = '';
+    if (v) tree.get('').count++;
+    for (const seg of f.split('/')) {
+      const next = cur ? cur + '/' + seg : seg;
+      if (!tree.has(next)) tree.set(next, { count: 0, children: new Set(), cover: null });
+      tree.get(cur).children.add(next);
+      const n = tree.get(next);
+      if (v) { n.count++; n.cover ??= v; }
+      cur = next;
+    }
+  };
+  for (const v of list) add(v.f, v);
+  const pre = 'mdir:' + kind + ':';
+  for (const [k, h] of Object.entries(hist)) if (k.startsWith(pre) && !h.del && tree.has(k.slice(pre.length).split('/')[0])) add(k.slice(pre.length));
+  M.data[kind] = { all: list, byId: new Map(list.map((v) => [v.id, v])), tree };
+  return M.data[kind];
+}
+const mRefold = () => { for (const k of Object.keys(M.data)) if (M.data[k]) mFold(k, M.data[k].all); };
+
+// Hộp "Chuyển vào thư mục": bấm thư mục cùng nguồn ⇒ chuyển; tạo thư mục mới trong thư mục đang mở (cùng nguồn) rồi chuyển
+function mMoveModal(kind, v) {
+  const root = v.f0.split('/')[0], tree = M.data[kind].tree;
+  const cur = new URLSearchParams(location.hash.split('?')[1] || '').get('f') || '';
+  const here = cur === root || cur.startsWith(root + '/') ? cur : root;
+  const dirs = [...tree.keys()].filter((p) => p === root || p.startsWith(root + '/')).sort((a, b) => M_COLL.compare(a, b));
+  const mine = (p) => { const h = histGet('mdir:' + kind + ':' + p); return h && !tree.get(p).count; }; // tự tạo + đang trống ⇒ xoá được
+  let m = $('mMoveModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal'; m.id = 'mMoveModal';
+    document.body.appendChild(m);
+  }
+  const row = (p) => `<div class="mv-dir${p === v.f ? ' on' : ''}" data-p="${esc(p)}" style="padding-left:${10 + (p.split('/').length - 1) * 16}px">
+      ${icon('folder', 'sm')}<span class="dup-t">${esc(p === root ? root + ' (gốc)' : mLast(p))}</span>
+      ${p === v.f ? '<span class="dup-s">đang ở đây</span>' : ''}${mine(p) ? `<button class="ab-btn" data-rmdir="${esc(p)}" title="Xoá thư mục trống">${icon('x', 'sm')}</button>` : ''}</div>`;
+  m.innerHTML = `<div class="modal-box dup-box">
+    <div class="modal-head">${icon('folder')} Chuyển vào thư mục<button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
+    <p class="dup-sub">${esc(v.title)}</p>
+    <div class="dup-list">${dirs.map(row).join('')}</div>
+    <form class="mv-new" id="mMoveNew"><input placeholder="Thư mục mới trong “${esc(mLast(here))}”" maxlength="80"><button class="icon-btn primary" type="submit">Tạo + chuyển</button></form>
+    ${v.f !== v.f0 ? `<div class="modal-foot"><button class="icon-btn" data-reset>Về thư mục ban đầu (${esc(mLast(v.f0))})</button></div>` : ''}
+  </div>`;
+  m.hidden = false;
+  const done = (f) => {
+    if (f === v.f0) histDel(['mf:' + v.id]); else histSet('mf:' + v.id, { f });
+    m.hidden = true;
+    mRefold(); mRoute();
+    showToast('Đã chuyển vào ' + mLast(f), 'success');
+  };
+  m.onclick = (e) => {
+    if (e.target === m || e.target.closest('[data-close]')) { m.hidden = true; return; }
+    const rd = e.target.closest('[data-rmdir]');
+    if (rd) { histDel(['mdir:' + kind + ':' + rd.dataset.rmdir]); mRefold(); mMoveModal(kind, v); mRoute(); return; }
+    if (e.target.closest('[data-reset]')) return done(v.f0);
+    const d = e.target.closest('.mv-dir');
+    if (d && d.dataset.p !== v.f) done(d.dataset.p);
+  };
+  $('mMoveNew').onsubmit = (e) => {
+    e.preventDefault();
+    const name = e.target.querySelector('input').value.replace(/[\/]+/g, ' ').trim();
+    if (!name) return;
+    const f = here + '/' + name;
+    histSet('mdir:' + kind + ':' + f, { on: 1 });
+    done(f);
+  };
+  setTimeout(() => m.querySelector('input').focus(), 50);
 }
 
 // =====================================================================
@@ -328,6 +391,7 @@ function mShowMenu(card, x, y) {
   mMenu.innerHTML = `<div class="cm-t">${esc(v.title)}</div>
     <button data-a="fav">${icon('heart', 'sm')} ${mFavOn(v.id) ? 'Bỏ yêu thích' : 'Yêu thích'}</button>
     ${mH(v.id) ? `<button data-a="rm">${icon('x', 'sm')} Xoá khỏi lịch sử</button>` : ''}
+    <button data-a="mv">${icon('folder', 'sm')} Chuyển vào thư mục…</button>
     ${v.page ? `<button data-a="src">${icon('globe', 'sm')} Mở trang nguồn</button>` : ''}`;
   mMenu.hidden = false;
   mMenu.style.left = Math.max(8, Math.min(x, innerWidth - mMenu.offsetWidth - 8)) + 'px';
@@ -338,6 +402,7 @@ function mShowMenu(card, x, y) {
     if (a === 'fav') mToggle(a, v.id);
     else if (a === 'rm') { histDel(['m:' + v.id]); mRoute(); }
     else if (a === 'src') window.open(v.page, '_blank', 'noopener');
+    else if (a === 'mv') mMoveModal(kind, v);
   }));
 }
 document.addEventListener('contextmenu', (e) => {
@@ -785,7 +850,7 @@ function mLeave() {
 }
 // Lịch sử máy khác vừa đồng bộ về ⇒ vẽ lại danh sách (không vẽ lại trang xem / trình đọc)
 // (khung lướt web / trang chờ mở chương: không vẽ lại — mất trang đang lướt)
-window.addEventListener('histchange', () => { if (!$('mediaView').hidden && !/\/(watch|view|manga|reels|browse|go)[/?]/.test(location.hash)) mRoute(); });
+window.addEventListener('histchange', () => { mRefold(); if (!$('mediaView').hidden && !/\/(watch|view|manga|reels|browse|go)[/?]/.test(location.hash)) mRoute(); });
 
 // =====================================================================
 // Dịch tiêu đề Video / Hình ảnh sang tiếng Việt (anh Thai 2026-12-07) — bật/tắt ở menu ⋯.

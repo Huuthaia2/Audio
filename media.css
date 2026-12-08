@@ -457,3 +457,11 @@ html.wb-on #abar, html.wb-on .fold-btn { display: none !important; }
   .mv .wsub { margin-left: 20px; }
   .mv .wb-bar #wbRead span { display: none; }
 }
+/* Hộp "Chuyển vào thư mục" (media.js mMoveModal) */
+.mv-dir { display: flex; align-items: center; gap: 8px; padding: 9px 10px; background: var(--bg); border: 1px solid var(--bg3); border-radius: 10px; cursor: pointer; }
+.mv-dir:hover { border-color: var(--accent); }
+.mv-dir.on { border-color: var(--accent); cursor: default; }
+.mv-dir .dup-t { flex: 1; min-width: 0; }
+.mv-dir svg { flex: none; color: var(--muted); }
+.mv-new { display: flex; gap: 8px; margin-top: 10px; }
+.mv-new input { flex: 1; font-family: inherit; }

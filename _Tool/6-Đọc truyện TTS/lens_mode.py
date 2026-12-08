@@ -26,7 +26,7 @@ import requests
 LOCAL = 'http://127.0.0.1:9999'   # cổng StoryHandler (không cần mã khoá)
 TARGET = 'vi'
 SEG_RATIO = 2.0                   # ảnh dài (webtoon) ⇒ cắt đoạn cao ≤ 2 × rộng, Lens thu ảnh về ~1600px là mất chữ
-CACHE_MAX = 40                    # giữ 40 ảnh đã dịch trong RAM
+CACHE_MAX = 80                    # giữ 80 ảnh đã dịch trong RAM (trình đọc dịch trước tới 40 trang)
 
 try:
     from chrome_lens_py import LensAPI
@@ -60,7 +60,7 @@ def _start():
         threading.Thread(target=_loop.run_forever, daemon=True).start()
 
         async def mk():
-            return LensAPI(font_path=_font(), max_concurrent=2)
+            return LensAPI(font_path=_font(), max_concurrent=3)  # trình đọc gửi 3 trang song song (imt.js IMT_PAR)
         _api = asyncio.run_coroutine_threadsafe(mk(), _loop).result(30)
 
 
@@ -109,7 +109,7 @@ def _lens(img_bytes):
     if not changed:
         return b''
     buf = io.BytesIO()
-    out.save(buf, 'WEBP', quality=88)
+    out.save(buf, 'WEBP', quality=85, method=0)  # method mặc định (4) nén chậm gấp ~5 (PC 216ms / trang ⇒ điện thoại 1-2s)
     return buf.getvalue()
 
 

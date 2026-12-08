@@ -10,9 +10,12 @@
 const IMT_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const IMT_LANGS = { jpn: 'Nhật', jpn_vert: 'Nhật (chữ dọc)', chi_sim: 'Trung giản thể', chi_tra: 'Trung phồn thể', kor: 'Hàn', eng: 'Anh' };
 const IMT_DEF = { ehentai: 'jpn' };          // ngôn ngữ mặc định theo nguồn (đổi trong menu ⋯, nhớ theo nguồn)
-const IMT_AHEAD = 2, IMT_KEEP = 40;          // dịch trước 2 trang kế; giữ tối đa 40 ảnh đã dịch trong RAM
+// Dịch trước (anh Thai 2026-12-08: không chờ cuộn tới mới dịch): Lens trên server ⇒ 40 trang kế (thường trọn chương),
+// 3 trang song song; Tesseract chạy trên máy đang xem (nặng CPU) ⇒ 4 trang kế, từng trang một.
+// Giữ tối đa 120 ảnh đã dịch; đầy ⇒ bỏ ảnh XA trang đang đọc nhất (không bỏ ảnh vừa dịch trước).
+const IMT_AHEAD = 40, IMT_AHEAD_OCR = 4, IMT_PAR = 3, IMT_KEEP = 120;
 const IMT_MAX_PX = 12e6;                     // ảnh lớn hơn (dải webtoon dài) ⇒ thu nhỏ trước khi đọc chữ / vẽ (giới hạn canvas iPhone)
-const imt = { lib: null, worker: null, wlang: '', wP: null, cache: new Map(), q: [], busy: false, pct: '' };
+const imt = { lib: null, worker: null, wlang: '', wP: null, cache: new Map(), q: [], busy: 0, pct: '' };
 
 const imtLang = (src) => lsGet('imt-lang:' + src) || IMT_DEF[src] || 'jpn';
 const imtKey = (i) => `${ir.lang}|${ir.files[i]}`;
@@ -54,42 +57,64 @@ function imtBind() {
   if (ir.mt) imtWant(ir.cur);
 }
 
-// ---- Hàng đợi: trang đang đọc trước, rồi 2 trang kế; mỗi lúc dịch 1 trang ----
-function imtWant(i) {
+// ---- Hàng đợi: trang đang đọc trước, rồi các trang kế (dịch trước); Lens ⇒ IMT_PAR trang song song ----
+async function imtWant(i) {
   if (!ir || !ir.mt) return;
-  const want = [];
-  for (let k = i; k <= i + IMT_AHEAD && k < ir.files.length; k++) if (!irIsVid(ir.files[k]) && !imt.cache.has(imtKey(k))) want.push(k);
-  imt.q = want.concat(imt.q.filter((k) => !want.includes(k) && Math.abs(k - i) <= IMT_AHEAD + 2));
+  const r0 = ir, lens = await imtLensOk();
+  if (ir !== r0 || !ir.mt) return;
+  const ahead = lens ? IMT_AHEAD : IMT_AHEAD_OCR, want = [];
+  for (let k = i; k <= i + ahead && k < ir.files.length; k++) if (!irIsVid(ir.files[k]) && !imt.cache.has(imtKey(k)) && !imt.run?.has(imtKey(k))) want.push(k);
+  imt.q = want; // trang ngoài tầm (đã cuộn qua / nhảy trang) bỏ khỏi hàng đợi
   imtShow(i);
-  imtPump();
+  for (let n = imt.busy; n < (lens ? IMT_PAR : 1) && imt.q.length; n++) imtPump();
+  imtProgress();
 }
 async function imtPump() {
-  if (imt.busy) return;
-  imt.busy = true;
+  imt.busy++;
+  imt.run ??= new Set();
   try {
     while (ir && ir.mt && imt.q.length) {
       const i = imt.q.shift(), key = imtKey(i), r0 = ir;
-      if (imt.cache.has(key)) { imtShow(i); continue; }
-      imtStatus(`Đang dịch trang ${i + 1}…`);
+      if (imt.cache.has(key) || imt.run.has(key)) { imtShow(i); continue; }
+      imt.run.add(key);
+      imtProgress();
       let res;
       try { res = await imtPage(irSrc(i), ir.lang); } catch (e) { console.warn('[dịch ảnh]', e); res = { err: e.message || String(e) }; }
+      imt.run.delete(key);
+      res.i = i; res.b = r0.b.id;
       imtPut(key, res);
       if (ir !== r0) continue;
-      if (res.err) imtStatus(`Lỗi dịch trang ${i + 1}: ${res.err}`, 4000);
-      else if (!res.url && i === ir.cur) imtStatus(`Trang ${i + 1}: không thấy chữ để dịch`, 2500);
+      if (res.err && i === ir.cur) imtStatus(`Lỗi dịch trang ${i + 1}: ${res.err}`, 4000);
+      else if (!res.err && !res.url && i === ir.cur) imtStatus(`Trang ${i + 1}: không thấy chữ để dịch`, 2500);
       imtShow(i);
+      imtProgress();
     }
   } finally {
-    imt.busy = false;
-    if (ir && !imt.q.length && /^Đang/.test(irQ('rdMtSt')?.textContent || '')) imtStatus('');
+    imt.busy--;
+    if (ir && !imt.busy) imtProgress();
   }
+}
+// Dòng trạng thái: trang đang đọc chưa dịch xong ⇒ "Đang dịch trang X…"; còn lại chỉ báo số trang đang dịch trước
+function imtProgress() {
+  if (!ir || !ir.mt) return;
+  const st = irQ('rdMtSt');
+  if (st && /^Lỗi|không thấy chữ/.test(st.textContent) && !st.hidden) return;
+  const left = imt.q.length + (imt.run?.size || 0);
+  if (imt.run?.has(imtKey(ir.cur)) || imt.q.includes(ir.cur)) imtStatus(`Đang dịch trang ${ir.cur + 1}…`);
+  else imtStatus(left ? `Dịch trước ${left} trang…` : '', 0);
 }
 function imtPut(key, res) {
   imt.cache.set(key, res);
+  // đầy ⇒ bỏ ảnh xa trang đang đọc nhất (bộ khác ⇒ xa nhất)
   while (imt.cache.size > IMT_KEEP) {
-    const [k, v] = imt.cache.entries().next().value;
+    let far = null, d = -1;
+    for (const [k, v] of imt.cache) {
+      const dd = !ir || v.b !== ir.b.id ? 1e9 : Math.abs(v.i - ir.cur);
+      if (dd > d) { d = dd; far = k; }
+    }
+    const v = imt.cache.get(far);
     if (v.url) URL.revokeObjectURL(v.url);
-    imt.cache.delete(k);
+    imt.cache.delete(far);
   }
 }
 function imtStatus(msg, ms = 0) {
@@ -180,7 +205,11 @@ async function imtLens(src) {
   try {
     const r = await fetch(mU('/media/lens?p=' + encodeURIComponent(p)));
     if (r.status === 204) return { url: '' };
-    if (!r.ok) throw new Error((await r.text()).slice(0, 150) || 'HTTP ' + r.status);
+    if (!r.ok) {
+      const msg = (await r.text()).slice(0, 150) || 'HTTP ' + r.status;
+      if (/tải ảnh lỗi/.test(msg)) return { err: msg.replace(/^Lens lỗi: /, '') }; // ảnh hỏng, không phải Lens hỏng ⇒ không tắt Lens
+      throw new Error(msg);
+    }
     imt.lensFail = 0;
     return { url: URL.createObjectURL(await r.blob()) };
   } catch (e) {

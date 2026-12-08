@@ -302,15 +302,17 @@ function webStoryKey(c) {
   } catch (e) { return null; }
 }
 // Khoá YÊU THÍCH: theo BỘ truyện, không theo chương ⇒ "s:" + host/đường dẫn truyện; không nhận ra ⇒ id chương
+// Link chương là chuỗi ngẫu nhiên (91jmd "/manga/51222/VSFWdGFL...") ⇒ đường dẫn truyện server suy từ các chương (c.story)
 function webSeriesKey(c) {
+  const storyKey = () => (c.story ? 's:' + c.story.replace(/^https?:\/\//, '').replace(/[-_/]+$/, '') : c.id);
   try {
     const u = new URL(c.url);
     const segs = u.pathname.split('/').filter(Boolean);
     const last = (segs.pop() || '').replace(/\.html?$/i, '');
     const slug = last.replace(/[-_.]?(chap|chapter|chuong|chương|episode|ep|tap|tập)[-_.]?\d.*$/i, '');
     if (slug !== last && slug.length >= 3 && !/^\d/.test(slug)) segs.push(slug); // "abc-chap-15" ⇒ "abc"
-    else if (slug === last && !/^\d/.test(last)) return c.id; // đoạn cuối không giống chương ⇒ không đoán
-    if (!segs.length || (segs.length === 1 && /^(chapter|chap|chuong|read|doc|truyen|manga|comic|webcomic|episode|doc-truyen|truyen-tranh|read-hentai)$/i.test(segs[0]))) return c.id;
+    else if (slug === last && !/^\d/.test(last)) return storyKey(); // đoạn cuối không giống chương ⇒ không đoán
+    if (!segs.length || (segs.length === 1 && /^(chapter|chap|chuong|read|doc|truyen|manga|comic|webcomic|episode|doc-truyen|truyen-tranh|read-hentai)$/i.test(segs[0]))) return storyKey();
     return 's:' + u.host + '/' + segs.join('/');
   } catch (e) { return c.id; }
 }
