@@ -4,6 +4,8 @@
 // (translate_a, chung mTtGoogle của media.js) ⇒ vẽ lại ảnh: phủ màu nền lên chỗ chữ gốc + viết chữ Việt ⇒ thay ảnh trong
 // trình đọc bằng ảnh đã dịch (blob). Chạm ảnh đã dịch ⇒ xem ảnh gốc ⇄ bản dịch.
 // Kém hơn Google Dịch hình ảnh: OCR hay đọc sai chữ viết tay / chữ dọc trong bong bóng, có trang không nhận ra chữ nào.
+// ⇒ (2026-12-08) Ưu tiên Google Lens trên server (lens_mode.py, /media/lens): tự nhận ngôn ngữ, chất lượng như Google Dịch
+// hình ảnh. Tesseract chỉ còn là đường dự phòng khi server chưa cài chrome-lens-py / Lens lỗi.
 // ireader.js gọi: imtMenuHtml, imtBind, imtWant (đổi trang), imtCached (dựng ảnh), imtTap (chạm ảnh), imtStop (rời trình đọc).
 const IMT_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const IMT_LANGS = { jpn: 'Nhật', jpn_vert: 'Nhật (chữ dọc)', chi_sim: 'Trung giản thể', chi_tra: 'Trung phồn thể', kor: 'Hàn', eng: 'Anh' };
@@ -47,6 +49,8 @@ function imtBind() {
     imtShowAll(false);
     if (ir.mt) imtWant(ir.cur);
   };
+  imt.lensFor = null;              // mở trình đọc ⇒ hỏi lại server có Lens không (ẩn ô chọn ngôn ngữ nếu có)
+  imtLensOk();
   if (ir.mt) imtWant(ir.cur);
 }
 
@@ -152,7 +156,43 @@ async function imtWorker(lang) {
   return imt.wP;
 }
 
+// ---- Google Lens qua server (lens_mode.py, 2026-12-08): tự nhận ngôn ngữ, đọc chữ như Google Dịch hình ảnh, server vẽ
+// sẵn chữ Việt ⇒ trả ảnh đã dịch. Server chưa cài / Lens lỗi liên tiếp ⇒ quay về Tesseract bên dưới.
+function imtLensOk() {
+  if (imt.lensFor !== MAPI) {
+    imt.lensFor = MAPI;
+    imt.lensFail = 0;
+    imt.lens = fetch(mU('/media/lens/ok')).then((r) => r.json()).then((j) => !!j.ok, () => false);
+    imt.lens.then((ok) => { const row = irQ('rdMtLangRow'); if (row) row.hidden = ok; });   // Lens tự nhận ngôn ngữ
+  }
+  return imt.lens;
+}
+// Ảnh nằm trên chính server ⇒ gửi đường dẫn (bỏ mã khoá), server tự tải ảnh — khỏi tải ảnh lên từ máy đang xem
+function imtServerPath(src) {
+  if (!src.startsWith(MAPI + '/')) return '';
+  const u = new URL(src);
+  u.searchParams.delete('k');
+  return u.pathname + u.search;
+}
+async function imtLens(src) {
+  const p = imtServerPath(src);
+  if (!p || !(await imtLensOk())) return null;
+  try {
+    const r = await fetch(mU('/media/lens?p=' + encodeURIComponent(p)));
+    if (r.status === 204) return { url: '' };
+    if (!r.ok) throw new Error((await r.text()).slice(0, 150) || 'HTTP ' + r.status);
+    imt.lensFail = 0;
+    return { url: URL.createObjectURL(await r.blob()) };
+  } catch (e) {
+    console.warn('[dịch ảnh] Lens lỗi ⇒ dùng Tesseract cho trang này:', e);
+    if (++imt.lensFail >= 3) imt.lens = Promise.resolve(false);   // hỏng hẳn (Google đổi API?) ⇒ thôi gọi tới lúc đổi server
+    return null;
+  }
+}
+
 async function imtPage(src, lang) {
+  const viaLens = await imtLens(src);
+  if (viaLens) return viaLens;
   const r = await fetch(src);
   if (!r.ok) throw new Error('tải ảnh HTTP ' + r.status);
   const blob = await r.blob();

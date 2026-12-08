@@ -6,7 +6,7 @@ Dán link chương / trang truyện ⇒ server tải HTML, lấy ảnh truyện 
 ảnh (ireader.js). Lướt web trong app: khung iframe cách ly đi qua /media/px (server tải hộ trang, chèn script giữ link).
 Khác Local Cinema: server chạy trên điện thoại (Termux) / PC bằng Python, KHÔNG có Chromium ẩn ⇒ chỉ đọc được trang có
 sẵn ảnh trong HTML (đa số trang truyện tiếng Việt); trang dựng ảnh bằng JavaScript / bị Cloudflare chặn thì báo lỗi.
-Dịch ảnh: dùng bản dịch trên trình duyệt (imt.js, Tesseract + Google) thay cho Google Dịch hình ảnh của exe.
+Dịch ảnh: Google Lens trên server (lens_mode.py, /media/lens) — server chưa cài / Lens lỗi ⇒ imt.js dùng Tesseract trên trình duyệt.
 
     GET /media/web/open?u=<link>[&refresh=1]   ⇒ mở 1 trang chương (lưu vào danh sách) ⇒ thông tin chương
     GET /media/web/chapter/<id>                ⇒ thông tin chương (danh sách chương dài nhất của cả truyện)

@@ -5,8 +5,10 @@
 set -e
 SRC="$HOME/storage/downloads/KhoServer"
 pkg update -y
-pkg install -y python cloudflared git
+pkg install -y python python-pillow cloudflared git
 pip install requests
+# Dịch ảnh truyện bằng Google Lens (lens_mode.py). Cài lỗi cũng không sao: web tự dùng Tesseract như cũ
+pip install chrome-lens-py || echo "[!] Không cài được chrome-lens-py — dịch ảnh sẽ dùng Tesseract trên trình duyệt."
 mkdir -p ~/kho
 cp -r "$SRC"/. ~/kho/
 chmod +x ~/kho/start.sh

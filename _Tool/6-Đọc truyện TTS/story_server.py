@@ -20,6 +20,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote, quote
 import media_proxy  # mode Video + Hình ảnh (2026-12-07): danh mục link + proxy /m
 import web_mode     # mode Web (2026-12-08): đọc truyện từ link trang web + khung lướt web /media/px
+import lens_mode    # dịch ảnh truyện bằng Google Lens (2026-12-08): /media/lens
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # _Tool/6-Đọc truyện TTS/ -> gốc
 TOMTAT_DIR = os.path.join(BASE_DIR, "Truyện", "3-Tóm tắt", "2-truyencogiaothao")
@@ -214,7 +215,7 @@ class StoryHandler(SimpleHTTPRequestHandler):
 
     def do_HEAD(self):
         parsed = urlparse(self.path)
-        if web_mode.handle(self, parsed.path, parse_qs(parsed.query)) or media_proxy.handle(self, parsed.path, parse_qs(parsed.query)):
+        if lens_mode.handle(self, parsed.path, parse_qs(parsed.query)) or web_mode.handle(self, parsed.path, parse_qs(parsed.query)) or media_proxy.handle(self, parsed.path, parse_qs(parsed.query)):
             return
         return super().do_HEAD()
 
@@ -227,7 +228,7 @@ class StoryHandler(SimpleHTTPRequestHandler):
             if path.startswith('/api/'):
                 print(f"[*] API Request: {path} - Query: {qs}")
 
-            if web_mode.handle(self, path, qs) or media_proxy.handle(self, path, qs):
+            if lens_mode.handle(self, path, qs) or web_mode.handle(self, path, qs) or media_proxy.handle(self, path, qs):
                 return
 
             # Phục vụ file tĩnh mặc định
@@ -445,7 +446,7 @@ class PublicHandler(StoryHandler):
         if not a:
             return self._deny()
         try:
-            web_mode.handle(self, *a) or media_proxy.handle(self, *a)
+            lens_mode.handle(self, *a) or web_mode.handle(self, *a) or media_proxy.handle(self, *a)
         except Exception as e:
             print(f"!!! LỖI SERVER (tunnel): {e}")
 
@@ -453,7 +454,7 @@ class PublicHandler(StoryHandler):
         a = self._allowed()
         if not a:
             return self._deny()
-        web_mode.handle(self, *a) or media_proxy.handle(self, *a)
+        lens_mode.handle(self, *a) or web_mode.handle(self, *a) or media_proxy.handle(self, *a)
 
 
 if __name__ == '__main__':
