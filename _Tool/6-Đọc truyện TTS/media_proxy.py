@@ -272,11 +272,47 @@ def handle(h, path, qs):
             return True
         with open(f, 'rb') as fh:
             _send(h, 200, fh.read(), extra={'Cache-Control': 'no-cache'})
+    elif path == '/media/update':
+        _json(h, update_media())
     elif path.startswith('/media/resolve/'):
         _resolve(h, path.rsplit('/', 1)[-1])
     else:
         _json(h, {'error': 'Not found'}, 404)
     return True
+
+
+# ---------------------------------------------------------------- kéo link mới (nút trên web, 2026-12-08)
+# Giống bước đầu của start.sh (điện thoại): fetch thư mục Media từ GitHub ⇒ danh mục tự đọc lại (refresh so mtime),
+# KHÔNG tắt server, link tunnel giữ nguyên. Chỉ chạy khi Media là bản sparse checkout riêng start.sh tạo — trên PC
+# Media nằm trong repo chính, reset --hard ở đó là xoá mất code đang sửa.
+_upd_lock = threading.Lock()
+
+
+def update_media():
+    import subprocess
+    repo = os.path.dirname(os.path.abspath(MEDIA_DIR))
+    git = lambda *a: subprocess.run(['git', '-C', repo, *a], capture_output=True, text=True, timeout=120)
+    try:
+        if git('config', '--get', 'core.sparseCheckout').stdout.strip() != 'true':
+            return {'ok': False, 'err': 'Server này dùng thư mục Media trên máy (không phải bản kéo từ GitHub) — không cần cập nhật.'}
+        if not _upd_lock.acquire(blocking=False):
+            return {'ok': False, 'err': 'Đang cập nhật, chờ chút.'}
+        try:
+            old = git('rev-parse', 'HEAD').stdout.strip()
+            for args in (('fetch', '-q', '--depth', '1', 'origin', 'main'), ('reset', '-q', '--hard', 'origin/main'), ('clean', '-qfd')):
+                r = git(*args)
+                if r.returncode:
+                    return {'ok': False, 'err': f'git {args[0]} lỗi: ' + (r.stderr or r.stdout).strip()[:300]}
+            new = git('rev-parse', 'HEAD').stdout.strip()
+        finally:
+            _upd_lock.release()
+    except (OSError, subprocess.SubprocessError) as e:
+        return {'ok': False, 'err': f'Không chạy được git: {e}'}
+    for k in KINDS.values():
+        k.refresh()
+    print(f'[media] Kéo link mới: {old[:8]} ⇒ {new[:8]}')
+    return {'ok': True, 'changed': old != new, 'commit': new[:8],
+            'video': len(KINDS['video'].items), 'img': len(KINDS['img'].items)}
 
 
 _cats = {}

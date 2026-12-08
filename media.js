@@ -102,7 +102,7 @@ async function mPing() {
   if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare
   else if (ok) { MAPI = rem.url.replace(/\/+$/, ''); MKEY = rem.key || ''; }
   M.ok = loc || ok;
-  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn']) $(b).hidden = !M.ok;
+  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn']) $(b).hidden = !M.ok;
   return M.ok;
 }
 let M_READY = mPing();
@@ -852,6 +852,26 @@ $('ttBtn').onclick = () => {
   }
 };
 mTtPaint();
+// Nút "Cập nhật link mới cho server": server (điện thoại) git fetch thư mục Media ⇒ tải lại danh sách đang xem.
+// Không tắt server / tunnel nên dùng tiếp ngay.
+$('mUpdBtn').onclick = async () => {
+  const b = $('mUpdBtn');
+  if (b.disabled) return;
+  b.disabled = true;
+  showToast('Server đang kéo link mới từ GitHub...');
+  try {
+    const r = await fetch(mU('/media/update'), { cache: 'no-store' });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.err || 'HTTP ' + r.status);
+    M.loading = {}; M.loadAt = {};
+    if (/^#\/(video|img)/.test(location.hash)) mRoute();
+    showToast(j.changed ? `Đã cập nhật link mới (${j.video} video, ${j.img} bộ ảnh)` : 'Link trên server đã là bản mới nhất', 'success');
+  } catch (e) {
+    showToast('Không cập nhật được: ' + e.message, 'error');
+  } finally {
+    b.disabled = false;
+  }
+};
 // Thẻ / trang vẽ lại ⇒ dịch phần mới hiện (gom theo khung hình)
 {
   let q = 0;
