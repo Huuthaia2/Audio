@@ -492,6 +492,9 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 /* Nhật ký phát (bảng tốc độ ⇒ "Nhật ký phát") */
 .ab-menu button.ab-menu-log { color: var(--accent2); font-weight: 600; margin-bottom: 4px; }
 .log-box { max-width: 720px; }
+.madd-text { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--bg3); border-radius: 8px; padding: 9px 12px; outline: 0; resize: vertical; font: 16px/1.4 ui-monospace, monospace; }
+.madd-text:focus { border-color: var(--accent); }
+.madd-log { height: 32vh; height: 32dvh; margin-top: 8px; }
 .log-text { height: 60vh; height: 60dvh; overflow: auto; background: var(--bg); color: var(--text); border: 1px solid var(--bg3); border-radius: 8px;
   padding: 8px; font: 10.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 

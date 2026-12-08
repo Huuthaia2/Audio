@@ -15,10 +15,9 @@ if [ ! -d "$REPO/.git" ]; then
     || echo "[!] Tải Media từ GitHub lỗi — dùng bản Media chép tay (~/kho/Media)."
 else
   echo "Cập nhật danh mục Media từ GitHub..."
-  # reset --hard: link mới server tự lấy (e-hentai / video hết hạn) bị bản GitHub ghi đè — sống vài giờ, lấy lại được
-  git -C "$REPO" fetch -q --depth 1 origin main \
-    && git -C "$REPO" reset -q --hard origin/main \
-    && git -C "$REPO" clean -qfd \
+  # media_proxy.git_sync: link thêm trên điện thoại (nút "Thêm link") chưa đẩy ⇒ ghép lên bản GitHub rồi đẩy;
+  # không có ⇒ reset --hard như cũ (link e-hentai / video server tự lấy lại bị ghi đè — sống vài giờ, lấy lại được)
+  (cd "$HOME/kho/server" && KHO_MEDIA_DIR="$REPO/Media" python media_proxy.py sync) \
     || echo "[!] Không cập nhật được Media (mất mạng?) — dùng bản đã có."
 fi
 MEDIA="$REPO/Media"

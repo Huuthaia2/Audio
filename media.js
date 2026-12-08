@@ -102,7 +102,7 @@ async function mPing() {
   if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare
   else if (ok) { MAPI = rem.url.replace(/\/+$/, ''); MKEY = rem.key || ''; }
   M.ok = loc || ok;
-  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn']) $(b).hidden = !M.ok;
+  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn', 'mAddBtn']) $(b).hidden = !M.ok;
   return M.ok;
 }
 let M_READY = mPing();
@@ -937,6 +937,64 @@ $('mUpdBtn').onclick = async () => {
     b.disabled = false;
   }
 };
+// Nút "Thêm link vào kho": dán link trang nguồn ⇒ server (điện thoại) nhận nguồn theo tên miền, chạy add_links của
+// src_<nguồn>.py (như ô "Thêm tay" của tool PC) ⇒ ghi Media + commit, đẩy GitHub. Chạy nền trên server: đóng hộp vẫn chạy,
+// mở lại thấy tiếp nhật ký. Xong ⇒ tải lại danh sách đang xem.
+let mAddFrom = 0, mAddTimer = 0;
+function mAddModal() {
+  let m = $('mAddModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal'; m.id = 'mAddModal';
+    m.innerHTML = `<div class="modal-box log-box">
+      <div class="modal-head">${icon('plus')} Thêm link vào kho<button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
+      <p>Dán link video, bộ ảnh hoặc kênh / tag (mỗi dòng 1 link). Server tự nhận nguồn, lấy link vào kho rồi đẩy lên GitHub — PC <code>git pull</code> là có.</p>
+      <textarea id="mAddText" class="madd-text" rows="4" placeholder="https://..." spellcheck="false" autocomplete="off"></textarea>
+      <div class="log-text madd-log" id="mAddLog"></div>
+      <div class="modal-foot"><button class="icon-btn primary" id="mAddGo">${icon('plus', 'sm')} Lấy link</button></div></div>`;
+    document.body.appendChild(m);
+    m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; };
+    $('mAddGo').onclick = async () => {
+      const text = $('mAddText').value.trim();
+      if (!text) return showToast('Chưa dán link', 'error');
+      $('mAddGo').disabled = true;
+      try {
+        const j = await (await fetch(mU('/media/add?u=' + encodeURIComponent(text)), { cache: 'no-store' })).json();
+        if (!j.ok) throw new Error(j.err || 'lỗi');
+        mAddFrom = j.from; $('mAddLog').textContent = ''; $('mAddText').value = '';
+        mAddPoll();
+      } catch (e) {
+        showToast('Không thêm được: ' + e.message, 'error');
+        $('mAddGo').disabled = false;
+      }
+    };
+  }
+  m.hidden = false;
+  mAddPoll();
+  setTimeout(() => $('mAddText').focus(), 50);
+}
+async function mAddPoll() {
+  clearTimeout(mAddTimer);
+  let j;
+  try { j = await (await fetch(mU('/media/add/log?from=' + mAddFrom), { cache: 'no-store' })).json(); } catch (e) { j = null; }
+  const log = $('mAddLog');
+  if (j && log) {
+    if (j.lines.length) {
+      log.textContent += (log.textContent ? '\n' : '') + j.lines.join('\n');
+      log.scrollTop = log.scrollHeight;
+    }
+    const was = $('mAddGo').disabled;
+    mAddFrom = j.next;
+    $('mAddGo').disabled = j.run;
+    if (was && !j.run && j.res) {  // vừa xong ⇒ tải lại danh sách
+      M.loading = {}; M.loadAt = {};
+      if (/^#\/(video|img)/.test(location.hash)) mRoute();
+      showToast(`Xong: +${j.res.added} mục mới` + (j.res.git && !j.res.git.ok ? ' (chưa đẩy được lên GitHub)' : ''), j.res.added ? 'success' : 'info');
+    }
+  }
+  if (j && j.run) mAddTimer = setTimeout(mAddPoll, 1500);
+}
+$('mAddBtn').onclick = mAddModal;
 // Thẻ / trang vẽ lại ⇒ dịch phần mới hiện (gom theo khung hình)
 {
   let q = 0;

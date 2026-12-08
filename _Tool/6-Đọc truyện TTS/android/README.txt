@@ -12,3 +12,8 @@ DIEN THOAI ANDROID LAM SERVER (Video + Hinh anh cho cac may khac xem qua web Git
 
 Danh muc Media: moi lan go  kho  tu tai ban moi nhat tu GitHub (repo Audio) - PC lay link moi xong push git la du.
 Can them: _media_link (src_*.py) + thu muc tool nguon (buondua, e-hentai...) - chep vao Download/KhoServer roi chay lai buoc 2.
+
+Them link tu dien thoai: web -> nut ... -> "Them link vao kho" -> dan link video / bo anh / kenh.
+  Server tu nhan nguon, lay link vao Media, roi commit + day len GitHub (PC chi can git pull).
+  Token trong tunnel_secret.json phai co quyen "repo" (token chi co quyen gist thi chua day duoc - link van giu tren may,
+  lan sau go  kho  hoac bam "Cap nhat link moi cho server" se day tiep).

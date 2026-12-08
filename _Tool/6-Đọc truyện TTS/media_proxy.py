@@ -274,6 +274,11 @@ def handle(h, path, qs):
             _send(h, 200, fh.read(), extra={'Cache-Control': 'no-cache'})
     elif path == '/media/update':
         _json(h, update_media())
+    elif path == '/media/add':
+        _json(h, start_add(qs.get('u', [''])[0]))
+    elif path == '/media/add/log':
+        f = qs.get('from', ['0'])[0]
+        _json(h, add_status(int(f) if f.isdigit() else 0))
     elif path.startswith('/media/resolve/'):
         _resolve(h, path.rsplit('/', 1)[-1])
     else:
@@ -281,38 +286,252 @@ def handle(h, path, qs):
     return True
 
 
-# ---------------------------------------------------------------- kéo link mới (nút trên web, 2026-12-08)
-# Giống bước đầu của start.sh (điện thoại): fetch thư mục Media từ GitHub ⇒ danh mục tự đọc lại (refresh so mtime),
-# KHÔNG tắt server, link tunnel giữ nguyên. Chỉ chạy khi Media là bản sparse checkout riêng start.sh tạo — trên PC
-# Media nằm trong repo chính, reset --hard ở đó là xoá mất code đang sửa.
-_upd_lock = threading.Lock()
+# ---------------------------------------------------------------- đồng bộ Media với GitHub (2026-12-08)
+# Điện thoại: Media là bản sparse checkout riêng start.sh tạo (~/kho/repo). Link thêm trên điện thoại (nút "Thêm link")
+# được commit ⇒ đẩy lên GitHub ⇒ PC git pull là có. git_sync():
+#   - có commit chưa đẩy ⇒ lấy bản mới nhất của GitHub, cherry-pick commit của mình lên trên rồi push (đẩy lỗi ⇒ giữ
+#     commit, lần sau đẩy tiếp — KHÔNG reset --hard xoá mất link chưa đẩy như trước).
+#   - không có ⇒ reset --hard về GitHub như cũ (bỏ link e-hentai / video server tự lấy lại — sống vài giờ, lấy lại được).
+# Trên PC Media nằm trong repo chính ⇒ không đụng (reset --hard ở đó là xoá mất code đang sửa).
+SECRET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tunnel_secret.json')
+_git_lock = threading.Lock()
+
+
+def _repo():
+    return os.path.dirname(os.path.abspath(MEDIA_DIR))
+
+
+def _git(*a, timeout=180):
+    import subprocess
+    return subprocess.run(['git', '-C', _repo(), *a], capture_output=True, text=True, encoding='utf-8',
+                          errors='replace', timeout=timeout)
+
+
+def is_phone_repo():
+    try:
+        return _git('config', '--get', 'core.sparseCheckout').stdout.strip() == 'true'
+    except Exception:
+        return False
+
+
+def _push_auth():
+    """Token GitHub trong tunnel_secret.json (token gh có quyền repo) ⇒ header cho git push; không ghi token vào .git/config."""
+    import base64
+    try:
+        with open(SECRET_FILE, encoding='utf-8') as f:
+            tok = json.load(f).get('token') or ''
+    except (OSError, ValueError):
+        tok = ''
+    tok = os.environ.get('KHO_GH_TOKEN') or tok
+    if not tok:
+        return None
+    b = base64.b64encode(f'x-access-token:{tok}'.encode()).decode()
+    return ['-c', f'http.https://github.com/.extraheader=AUTHORIZATION: basic {b}']
+
+
+def git_commit(paths, msg):
+    """Commit đúng các file / thư mục thêm link vừa ghi (file bộ mới chưa theo dõi + jsonl), không kéo theo file bộ
+    e-hentai server tự làm mới link. Trả True nếu có commit."""
+    rel = [os.path.relpath(p, _repo()).replace(os.sep, '/') for p in paths if os.path.exists(p)]
+    if not rel:
+        return False
+    files = [r for r in rel if not os.path.isdir(os.path.join(_repo(), r))]
+    for d in (r for r in rel if r not in files):  # thư mục bộ ảnh: chỉ file MỚI
+        files += [ln for ln in _git('ls-files', '-o', '--exclude-standard', '--', d).stdout.splitlines() if ln]
+    if not files:
+        return False
+    for i in range(0, len(files), 200):
+        r = _git('add', '--', *files[i:i + 200])
+        if r.returncode:
+            raise RuntimeError('git add lỗi: ' + (r.stderr or r.stdout).strip()[:300])
+    if _git('diff', '--cached', '--quiet').returncode == 0:
+        return False
+    r = _git('-c', 'user.name=Huuthaia2', '-c', 'user.email=Huuthaia2@users.noreply.github.com', 'commit', '-q', '-m', msg)
+    if r.returncode:
+        raise RuntimeError('git commit lỗi: ' + (r.stderr or r.stdout).strip()[:300])
+    return True
+
+
+def git_sync():
+    """Kéo bản Media mới nhất từ GitHub + đẩy commit link thêm trên điện thoại. Trả dict kết quả cho web."""
+    if not is_phone_repo():
+        return {'ok': False, 'pc': True, 'err': 'Server này dùng thư mục Media trên máy (PC) — link lưu thẳng vào Media, tự commit + push git.'}
+    if not _git_lock.acquire(blocking=False):
+        return {'ok': False, 'err': 'Đang đồng bộ git, chờ chút.'}
+    try:
+        old = _git('rev-parse', 'HEAD').stdout.strip()
+        mine = _git('rev-list', '--reverse', 'origin/main..HEAD').stdout.split()  # commit link chưa đẩy
+        r = _git('fetch', '-q', '--depth', '1', 'origin', 'main')
+        if r.returncode:
+            return {'ok': False, 'err': 'git fetch lỗi (mất mạng?): ' + (r.stderr or r.stdout).strip()[:300], 'pending': len(mine)}
+        if mine:
+            _git('branch', '-f', 'kho-local', 'HEAD')  # giữ chỗ để quay lại nếu ghép lỗi
+        _git('reset', '-q', '--hard', 'origin/main')
+        _git('clean', '-qfd')
+        for c in mine:
+            r = _git('-c', 'user.name=Huuthaia2', '-c', 'user.email=Huuthaia2@users.noreply.github.com',
+                     'cherry-pick', '--keep-redundant-commits', c)
+            if r.returncode:
+                _git('cherry-pick', '--abort')
+                _git('reset', '-q', '--hard', 'kho-local')
+                return {'ok': False, 'pending': len(mine),
+                        'err': 'Link thêm trên điện thoại trùng chỗ với bản GitHub, chưa ghép được — vẫn giữ trên máy: '
+                               + (r.stderr or r.stdout).strip()[:200]}
+        pushed = 0
+        if mine:
+            auth = _push_auth()
+            if not auth:
+                return {'ok': False, 'pending': len(mine), 'err': 'tunnel_secret.json chưa có token GitHub ⇒ chưa đẩy được link lên git.'}
+            r = _git(*auth, 'push', '-q', 'origin', 'HEAD:main')
+            if r.returncode:
+                msg = (r.stderr or r.stdout).strip()
+                hint = (' — token trong tunnel_secret.json thiếu quyền "repo" (token chỉ có quyền gist không đẩy được)'
+                        if re.search(r'403|denied|not allowed|Authentication failed', msg, re.I) else '')
+                return {'ok': False, 'pending': len(mine), 'err': f'git push lỗi{hint} — giữ trên máy, lần sau đẩy tiếp: ' + msg[:300]}
+            _git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+            pushed = len(mine)
+        new = _git('rev-parse', 'HEAD').stdout.strip()
+    except Exception as e:
+        return {'ok': False, 'err': f'Không chạy được git: {e}'}
+    finally:
+        _git_lock.release()
+    for k in KINDS.values():
+        k.refresh()
+    print(f'[media] Đồng bộ git: {old[:8]} ⇒ {new[:8]}, đẩy {pushed} commit')
+    return {'ok': True, 'changed': old != new, 'commit': new[:8], 'pushed': pushed,
+            'video': len(KINDS['video'].items), 'img': len(KINDS['img'].items)}
 
 
 def update_media():
-    import subprocess
-    repo = os.path.dirname(os.path.abspath(MEDIA_DIR))
-    git = lambda *a: subprocess.run(['git', '-C', repo, *a], capture_output=True, text=True, timeout=120)
+    """Nút "Cập nhật link mới cho server": không tắt server, link tunnel giữ nguyên."""
+    if _add['run']:
+        return {'ok': False, 'err': 'Đang thêm link, chờ xong rồi cập nhật.'}
+    return git_sync()
+
+
+# ---------------------------------------------------------------- thêm link từ web (nút "Thêm link", 2026-12-08)
+# Dán link trên web ⇒ server (điện thoại) tự nhận nguồn theo tên miền ⇒ add_links() của src_<nguồn>.py y như ô
+# "Thêm tay" của lay_link_gui.py trên PC ⇒ ghi vào Media ⇒ commit + đẩy GitHub. Chạy nền, web hỏi /media/add/log.
+_add = {'run': False, 'log': [], 'base': 0, 'res': None}
+_add_lock = threading.Lock()
+_ADD_MAX_LOG = 400
+
+
+def _add_log(s):
+    print('[thêm link]', s)
+    with _add_lock:
+        _add['log'].append(str(s))
+        cut = len(_add['log']) - _ADD_MAX_LOG
+        if cut > 0:
+            del _add['log'][:cut]
+            _add['base'] += cut
+
+
+def _host(u):
+    h = (urlparse(u).hostname or '').lower()
+    return h[4:] if h.startswith('www.') else h
+
+
+def _sources():
+    """Mọi src_*.py có add_links ⇒ [(tên miền, adapter)]. Nguồn nạp lỗi (thiếu thư viện trên Termux) bị bỏ qua."""
+    out = []
+    for n in sorted(os.listdir(LINK_DIR)) if os.path.isdir(LINK_DIR) else []:
+        if n.startswith('src_') and n.endswith('.py'):
+            ad = adapter(n[4:-3])
+            if ad and hasattr(ad, 'add_links') and getattr(ad, 'HOME', ''):
+                hosts = {_host(ad.HOME)} | {d.lower() for d in getattr(ad, 'DOMAINS', ())}
+                if 'x.com' in hosts:
+                    hosts.add('twitter.com')
+                out += [(h, ad) for h in hosts if h]
+    return out
+
+
+def _pick(link, srcs):
+    h = _host(link)
+    for dom, ad in srcs:
+        if h == dom or h.endswith('.' + dom):
+            return ad
+    return None
+
+
+def start_add(text):
+    os.environ.setdefault('KHO_MEDIA_DIR', MEDIA_DIR)  # media_catalog đọc lúc import ⇒ ghi đúng thư mục server đang đọc
+    if LINK_DIR not in sys.path:
+        sys.path.insert(0, LINK_DIR)
     try:
-        if git('config', '--get', 'core.sparseCheckout').stdout.strip() != 'true':
-            return {'ok': False, 'err': 'Server này dùng thư mục Media trên máy (không phải bản kéo từ GitHub) — không cần cập nhật.'}
-        if not _upd_lock.acquire(blocking=False):
-            return {'ok': False, 'err': 'Đang cập nhật, chờ chút.'}
-        try:
-            old = git('rev-parse', 'HEAD').stdout.strip()
-            for args in (('fetch', '-q', '--depth', '1', 'origin', 'main'), ('reset', '-q', '--hard', 'origin/main'), ('clean', '-qfd')):
-                r = git(*args)
-                if r.returncode:
-                    return {'ok': False, 'err': f'git {args[0]} lỗi: ' + (r.stderr or r.stdout).strip()[:300]}
-            new = git('rev-parse', 'HEAD').stdout.strip()
-        finally:
-            _upd_lock.release()
-    except (OSError, subprocess.SubprocessError) as e:
-        return {'ok': False, 'err': f'Không chạy được git: {e}'}
-    for k in KINDS.values():
-        k.refresh()
-    print(f'[media] Kéo link mới: {old[:8]} ⇒ {new[:8]}')
-    return {'ok': True, 'changed': old != new, 'commit': new[:8],
-            'video': len(KINDS['video'].items), 'img': len(KINDS['img'].items)}
+        import media_catalog as mc
+    except Exception as e:
+        return {'ok': False, 'err': f'Không nạp được media_catalog ở {LINK_DIR}: {e}'}
+    links = mc.split_links(text)
+    if not links:
+        return {'ok': False, 'err': 'Không thấy link nào (link phải bắt đầu bằng http).'}
+    srcs = _sources()
+    groups, bad = {}, []
+    for u in links:
+        ad = _pick(u, srcs)
+        if ad:
+            groups.setdefault(ad.SRC, (ad, []))[1].append(u)
+        else:
+            bad.append(u)
+    if not groups:
+        names = ', '.join(sorted({d for d, _ in srcs})) or '(chưa có nguồn nào nạp được)'
+        return {'ok': False, 'err': f'Không nhận ra nguồn của link. Nguồn hỗ trợ: {names}'}
+    with _add_lock:
+        if _add['run']:
+            return {'ok': False, 'err': 'Đang thêm link khác, chờ xong đã.'}
+        _add.update(run=True, res=None)
+        _add['base'] += len(_add['log'])
+        _add['log'] = []
+        frm = _add['base']
+    threading.Thread(target=_run_add, args=(mc, groups, bad), daemon=True).start()
+    return {'ok': True, 'from': frm}
+
+
+def _run_add(mc, groups, bad):
+    res = {'added': 0}
+    try:
+        for u in bad:
+            _add_log(f'[!] Bỏ qua (không nhận ra nguồn): {u}')
+        paths = []
+        for src, (ad, links) in groups.items():
+            _add_log(f'===== {ad.NAME}: {len(links)} link =====')
+            try:
+                cat = mc.Catalog(ad.KIND, ad.SRC)
+                before = len(cat.items)
+                ad.add_links(cat, '\n'.join(links), _add_log, lambda: False, False)
+                n = len(cat.items) - before
+                res['added'] += n
+                _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {len(cat.items)}) =====')
+            except Exception as e:
+                _add_log(f'[LỖI] {ad.NAME}: {type(e).__name__}: {e}')
+            base = os.path.join(mc.MEDIA_DIR, ad.KIND)
+            paths += [os.path.join(base, ad.SRC + '.jsonl'), os.path.join(base, ad.SRC),
+                      os.path.join(mc.MEDIA_DIR, 'them_tay', ad.SRC + '.txt')]
+        for k in KINDS.values():
+            k.refresh()
+        if is_phone_repo():
+            try:
+                if git_commit(paths, 'Media: thêm link từ điện thoại'):
+                    _add_log('Đẩy link mới lên GitHub...')
+                    g = git_sync()
+                    res['git'] = g
+                    _add_log(f'Đã đẩy lên GitHub ({g.get("commit")}) — PC git pull là có.' if g.get('ok')
+                             else '[!] ' + g.get('err', 'git lỗi'))
+                else:
+                    _add_log('Không có link mới để đẩy lên GitHub.')
+            except Exception as e:
+                _add_log(f'[!] Git: {e}')
+        else:
+            _add_log('Đã lưu vào Media trên máy (PC) — tự commit + push git.')
+    finally:
+        with _add_lock:
+            _add.update(run=False, res=res)
+
+
+def add_status(frm):
+    with _add_lock:
+        i = max(0, frm - _add['base'])
+        return {'run': _add['run'], 'lines': _add['log'][i:], 'next': _add['base'] + len(_add['log']), 'res': _add['res']}
 
 
 _cats = {}
@@ -483,3 +702,10 @@ def _stream(h, r, prefix=b'', whole=False):
                 h.wfile.write(chunk)
     except (ConnectionError, BrokenPipeError, ConnectionResetError, OSError):
         pass  # trình duyệt huỷ (tua / đổi video) — bình thường
+
+
+if __name__ == '__main__':  # start.sh (điện thoại): python media_proxy.py sync — kéo Media mới + đẩy link chưa đẩy
+    if sys.argv[1:] == ['sync']:
+        r = git_sync()
+        print('Media:', 'đã cập nhật' if r.get('ok') else '[!] ' + r.get('err', ''),
+              f"— đẩy {r['pushed']} commit link lên GitHub" if r.get('pushed') else '')
