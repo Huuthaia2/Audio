@@ -420,6 +420,7 @@ _ADD_MAX_LOG = 400
 def _add_log(s):
     print('[thêm link]', s)
     with _add_lock:
+        _add['last'] = time.time()
         _add['log'].append(str(s))
         cut = len(_add['log']) - _ADD_MAX_LOG
         if cut > 0:
@@ -487,8 +488,20 @@ def start_add(text):
     return {'ok': True, 'from': frm}
 
 
+def _heartbeat():
+    """Adapter im lâu (đang lấy link từng ảnh / từng trang) ⇒ cứ 20s báo "vẫn đang chạy" cho web biết chưa treo."""
+    t0 = time.time()
+    while _add['run']:
+        time.sleep(2)
+        if _add['run'] and time.time() - _add.get('last', t0) >= 20:
+            sec = int(time.time() - t0)
+            _add_log(f'   … vẫn đang chạy ({sec // 60} phút {sec % 60}s)' if sec >= 60 else f'   … vẫn đang chạy ({sec}s)')
+
+
 def _run_add(mc, groups, bad):
     res = {'added': 0}
+    _add['last'] = time.time()
+    threading.Thread(target=_heartbeat, daemon=True).start()
     try:
         for u in bad:
             _add_log(f'[!] Bỏ qua (không nhận ra nguồn): {u}')
