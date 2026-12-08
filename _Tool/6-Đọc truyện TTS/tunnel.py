@@ -118,6 +118,15 @@ def publish(cfg, url):
     return False
 
 
+def gist_url(cfg):
+    """Link tunnel đang ghi trong Gist ('' nếu trống, None nếu không đọc được)."""
+    try:
+        f = (gh(cfg['token'], '/gists/' + cfg['gist_id']).get('files') or {}).get(SERVER_FILE)
+        return json.loads(f['content']).get('url') or '' if f else ''
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------- server + cloudflared
 def ping(port, key=''):
     try:
@@ -178,6 +187,7 @@ def run_tunnel(exe, cfg, stop):
         if not m:
             continue
         url = m.group(0)
+        stop['url'] = url
         say(f'\nLink tunnel: {url}')
         threading.Thread(target=announce, args=(cfg, url), daemon=True).start()
     p.wait()
@@ -236,8 +246,14 @@ def main():
         p = stop.get('proc')
         if p and p.poll() is None:
             p.terminate()
-        say('\nĐang tắt — xoá link trong Gist...')
-        publish(cfg, '')
+        # Có thể đang chạy 2 host (PC + điện thoại) chung 1 Gist ⇒ chỉ xoá khi link trong Gist là của máy này,
+        # link của máy kia thì để nguyên (xoá ⇒ web mất nút Video / Hình ảnh dù máy kia vẫn chạy)
+        cur = gist_url(cfg)
+        if cur and cur != stop.get('url'):
+            say('\nĐang tắt — Gist đang giữ link của máy khác, để nguyên.')
+        else:
+            say('\nĐang tắt — xoá link trong Gist...')
+            publish(cfg, '')
     return 0
 
 

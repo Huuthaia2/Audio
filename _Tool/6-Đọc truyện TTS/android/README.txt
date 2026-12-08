@@ -10,4 +10,5 @@ DIEN THOAI ANDROID LAM SERVER (Video + Hinh anh cho cac may khac xem qua web Git
 4. Cai dat > Ung dung > Termux > Pin: chon "Khong han che" (khong thi Android tat server khi tat man hinh)
 5. Cac dien thoai khac: mo web, bat Dong bo lich su cung token -> hien nut Video / Hinh anh
 
-Can them: thu muc Media (danh muc link) va _media_link (src_*.py) - chep vao Download/KhoServer roi chay lai buoc 2.
+Danh muc Media: moi lan go  kho  tu tai ban moi nhat tu GitHub (repo Audio) - PC lay link moi xong push git la du.
+Can them: _media_link (src_*.py) + thu muc tool nguon (buondua, e-hentai...) - chep vao Download/KhoServer roi chay lai buoc 2.

@@ -324,6 +324,29 @@ def _proxy(h, src, url, seg='', key=''):
         r = _session().get(url, headers=hdr, stream=True, timeout=(10, 30), allow_redirects=True)
     except requests.RequestException as e:
         print(f'[media] proxy lỗi {url[:80]}: {e}')
+        r = None
+    # Link ảnh hết hạn (e-hentai: keystamp H@H ⇒ 403; link ảnh gốc /om/ ⇒ 200 nhưng trang HTML "Invalid request")
+    # ⇒ adapter nguồn lấy link mới (refresh_url) rồi thử lại 1 lần
+    ad = adapter(src)
+    can = ad is not None and hasattr(ad, 'refresh_url')
+    if r is None or r.status_code in (403, 404, 410) or \
+            (can and r.status_code == 200 and 'text/html' in r.headers.get('Content-Type', '').lower()):
+        new = None
+        if can:
+            try:
+                new = ad.refresh_url(url, MEDIA_DIR)
+            except Exception as e:
+                print(f'[media] refresh_url({src}) lỗi: {e}')
+        if new and new != url and _public_host(new):
+            if r is not None:
+                r.close()
+            hdr.update(src_headers(src, new))
+            try:
+                r = _session().get(new, headers=hdr, stream=True, timeout=(10, 30), allow_redirects=True)
+            except requests.RequestException as e:
+                print(f'[media] proxy lỗi {new[:80]}: {e}')
+                r = None
+    if r is None:
         _send(h, 502, b'upstream error', 'text/plain')
         return
     try:

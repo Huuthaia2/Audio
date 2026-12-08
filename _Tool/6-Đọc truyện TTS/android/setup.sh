@@ -5,7 +5,7 @@
 set -e
 SRC="$HOME/storage/downloads/KhoServer"
 pkg update -y
-pkg install -y python cloudflared
+pkg install -y python cloudflared git
 pip install requests
 mkdir -p ~/kho
 cp -r "$SRC"/. ~/kho/
