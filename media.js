@@ -102,7 +102,7 @@ async function mPing() {
   if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare
   else if (ok) { MAPI = rem.url.replace(/\/+$/, ''); MKEY = rem.key || ''; }
   M.ok = loc || ok;
-  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'ttBtn']) $(b).hidden = !M.ok;
+  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn']) $(b).hidden = !M.ok;
   return M.ok;
 }
 let M_READY = mPing();
@@ -683,7 +683,7 @@ async function mRenderWatch(id, root) {
 // =====================================================================
 // Điều hướng (index.html route() gọi mRoute khi hash bắt đầu bằng #/video hoặc #/img)
 // =====================================================================
-const mIsRoute = (h) => /^#\/(video|img)(\/|\?|$)/.test(h);
+const mIsRoute = (h) => /^#\/(video|img|web)(\/|\?|$)/.test(h);
 
 // Ô tìm trên header ở mode Video / Hình ảnh (library.js gọi sang): gợi ý trong mode đang xem — đang ở danh sách thư mục
 // nào thì tìm trong thư mục đó (như mode truyện tìm theo bộ lọc đang chọn); Enter / "Xem tất cả" ⇒ danh sách kết quả.
@@ -693,6 +693,7 @@ function mHeadScope() {
   return { kind: m[1], f: M.data[m[1]]?.tree.has(f) ? f : '', params };
 }
 function mHeadSuggest(drop, text) {
+  if (location.hash.startsWith('#/web')) { drop.hidden = true; return; } // mode Web: Enter mới lướt / lọc (web.js)
   const { kind, f } = mHeadScope(), d = M.data[kind];
   const words = mNorm(text).split(/\s+/).filter(Boolean);
   if (!words.length || !d) { drop.hidden = true; return; }
@@ -718,6 +719,7 @@ function mHeadSuggest(drop, text) {
   drop.hidden = false;
 }
 function mHeadCommit(text) {
+  if (location.hash.startsWith('#/web')) return wHeadCommit(text);
   const { kind, params: p } = mHeadScope(); // giữ sort / thư mục / bộ lọc đang chọn, bỏ tag + về trang 1
   p.set('q', text.trim()); p.delete('g'); p.delete('page'); p.delete('seed');
   for (const k of [...p.keys()]) if (!p.get(k)) p.delete(k);
@@ -726,7 +728,8 @@ function mHeadCommit(text) {
 let mLastKey = '';
 async function mRoute() {
   const h = location.hash, root = $('mediaView');
-  const m = /^#\/(video|img)(?:\/(watch|view|manga|reels|history|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h);
+  const m = /^#\/(video|img)(?:\/(watch|view|manga|reels|history|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h)
+    || /^#\/(web)(?:\/(view|go|browse|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h); // mode Web (web.js)
   if (!m) return;
   const [, kind, page, id, qs] = m, params = new URLSearchParams(qs || '');
   if (!(M.ok || (await M_READY, M.ok))) {
@@ -737,7 +740,17 @@ async function mRoute() {
   if (page !== 'watch') mDestroyPlayer();
   if (page !== 'view' && typeof irLeave === 'function') irLeave();
   if (page !== 'reels' && typeof rlLeave === 'function') rlLeave();
-  for (const b of ['vidBtn', 'imgBtn']) $(b).classList.toggle('active', (b === 'vidBtn') === (kind === 'video'));
+  for (const b of ['vidBtn', 'imgBtn', 'webBtn']) $(b).classList.toggle('active', b === { video: 'vidBtn', img: 'imgBtn', web: 'webBtn' }[kind]);
+  if (kind === 'web') {
+    if (page !== 'browse' && typeof webBrowseCleanup === 'function') webBrowseCleanup();
+    $('searchInput').placeholder = 'Dán link trang truyện / tìm truyện đã đọc...';
+    if (page) $('searchInput').value = '';
+    $('favBtn').href = '#/web/fav'; $('histBtn').href = '#/web';
+    document.querySelector('header .logo').href = '#/web';
+    $('favBtn').classList.toggle('active', page === 'fav'); $('histBtn').classList.remove('active');
+    mLastKey = 'web|' + (page || '') + '|' + (id || '');
+    return wRoute(page, id, params, root);
+  }
   $('searchInput').placeholder = kind === 'img' ? 'Tìm bộ ảnh, tag...' : 'Tìm video, tag...';
   if (page) $('searchInput').value = '';
   $('favBtn').href = KINDS[kind].base + '/fav'; $('histBtn').href = KINDS[kind].base + '/history';
@@ -764,13 +777,15 @@ function mLeave() {
   if (typeof irLeave === 'function') irLeave();
   if (typeof rlLeave === 'function') rlLeave();
   mLastKey = '';
-  for (const b of ['vidBtn', 'imgBtn']) $(b).classList.remove('active');
+  if (typeof webBrowseCleanup === 'function') webBrowseCleanup();
+  for (const b of ['vidBtn', 'imgBtn', 'webBtn']) $(b).classList.remove('active');
   $('searchInput').placeholder = 'Tìm kiếm tên truyện, tag...'; $('searchInput').value = lib.q; // trả ô tìm cho mode truyện
   $('favBtn').href = '#/favorites'; $('histBtn').href = '#/history';
   document.querySelector('header .logo').href = '#/';
 }
 // Lịch sử máy khác vừa đồng bộ về ⇒ vẽ lại danh sách (không vẽ lại trang xem / trình đọc)
-window.addEventListener('histchange', () => { if (!$('mediaView').hidden && !/\/(watch|view|manga|reels)\//.test(location.hash)) mRoute(); });
+// (khung lướt web / trang chờ mở chương: không vẽ lại — mất trang đang lướt)
+window.addEventListener('histchange', () => { if (!$('mediaView').hidden && !/\/(watch|view|manga|reels|browse|go)[/?]/.test(location.hash)) mRoute(); });
 
 // =====================================================================
 // Dịch tiêu đề Video / Hình ảnh sang tiếng Việt (anh Thai 2026-12-07) — bật/tắt ở menu ⋯.

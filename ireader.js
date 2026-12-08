@@ -1,5 +1,5 @@
 // Trình đọc ảnh của mode Hình ảnh (Kho Truyện, 2026-12-07) — port từ Local Cinema public/reader.js (renderReader…).
-// Ảnh = link trang nguồn qua proxy /m (media.js mP). Bỏ: dịch ảnh (cần exe), chế độ Web, ảnh nhỏ /pthumb (dải trang dùng ảnh gốc).
+// Ảnh = link trang nguồn qua proxy /m (media.js mP); chương truyện web (web.js) qua /media/web/img. Bỏ: ảnh nhỏ /pthumb (dải trang dùng ảnh gốc).
 // Giữ: cuộn dọc (gắn/gỡ ảnh ±2 màn, ảo hoá > 300 trang), lật trang (chạm nửa trái/phải, vuốt, phím), thanh trên tự ẩn,
 // "n / N" mở dải ảnh trang + ô nhảy trang, chương (vinahentai), tải trước 5 ảnh, thẻ cuối sang bộ / chương kế, nhớ trang.
 // Trang chi tiết truyện chia chương #/img/manga/<id> = renderManga của Local Cinema (public/reader.js).
@@ -16,7 +16,8 @@ function irDetail(id) {
 }
 const irQ = (s) => document.getElementById(s);
 const irFileIdx = (i) => ir.off + i;
-const irSrc = (i) => mP(ir.b.src, ir.files[i]);
+// Chương web (web.js): ảnh qua /media/web/img (server tải hộ kèm Referer); luôn có '?' để onerror nối thêm &r=1
+const irSrc = (i) => (ir.web ? mU(`/media/web/img/${ir.b.id}/${i}?v=1`) : mP(ir.b.src, ir.files[i]));
 
 // =====================================================================
 // Trang chi tiết truyện chia chương: #/img/manga/<id> — bố cục theo trang truyện vinahentai (anh Thai chốt 2026-12-07):
@@ -135,8 +136,9 @@ async function irManga(data, id, root) {
   scrollTo(0, 0);
 }
 
-async function irOpen(data, id, params, root) {
-  const b = data.byId.get(id);
+// web: chương truyện web (web.js webView) = { b, files, prevB, nextB, chapters } — không cần danh mục / album của server media
+async function irOpen(data, id, params, root, web = null) {
+  const b = web ? web.b : data.byId.get(id);
   if (!b) { root.innerHTML = '<div class="empty">Không tìm thấy bộ ảnh.</div>'; return; }
   const want = location.hash;
   // Cùng bộ + cùng chương ⇒ chỉ nhảy trang (đổi ?p) không dựng lại
@@ -149,7 +151,7 @@ async function irOpen(data, id, params, root) {
     visualViewport.addEventListener('resize', () => document.documentElement.classList.toggle('rd-zoom', visualViewport.scale > 1.01));
   }
   root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang mở...</div>';
-  const d = await irDetail(id);
+  const d = web ? { files: web.files } : await irDetail(id);
   if (location.hash !== want) return;
   if (!d || !d.files || !d.files.length) { document.documentElement.classList.remove('reading'); root.innerHTML = '<div class="empty">Không lấy được danh sách ảnh của bộ này.</div>'; return; }
   let files = d.files, off = 0, chapT = '', ci = -1, prevB = null, nextB = null, chapters = [];
@@ -171,26 +173,28 @@ async function irOpen(data, id, params, root) {
     if (cs[ci - 1]) prevB = { href: chHref(ci - 1), title: cs[ci - 1].t };
     if (cs[ci + 1]) nextB = { href: chHref(ci + 1), title: cs[ci + 1].t };
     chapters = cs.map((x, k) => ({ t: x.t, href: chHref(k), cur: k === ci }));
+  } else if (web) {
+    ({ prevB, nextB, chapters } = web);
   } else {
     const sibs = mByName(data.all).filter((x) => x.f === b.f), si = sibs.indexOf(b);
     if (sibs[si - 1]) prevB = { href: '#/img/view/' + sibs[si - 1].id, title: sibs[si - 1].title };
     if (sibs[si + 1]) nextB = { href: '#/img/view/' + sibs[si + 1].id, title: sibs[si + 1].title };
   }
-  const chap = ci >= 0;
+  const chap = ci >= 0 || !!web;
   document.title = b.title + ' – Kho Truyện';
   const hp = histPage - off;
   const start = params.get('p') ? Math.min(files.length - 1, Math.max(0, +params.get('p') - 1)) : hp >= 0 && hp < files.length ? hp : 0;
-  ir = { b, ck, files, off, chap, total: vidN ? files.length : d.files.length, cur: start, mode: irLs.get('mv-rmode', 'scroll'), obs: [], prevB, nextB, saveT: null, hideT: null };
+  ir = { b, ck, web, files, off, chap, total: vidN ? files.length : d.files.length, cur: start, mode: irLs.get('mv-rmode', 'scroll'), obs: [], prevB, nextB, saveT: null, hideT: null };
 
   root.innerHTML = `
     <div class="rd" id="rd">
       <div class="rd-bar" id="rdBar">
         <div class="rd-row">
           <button class="rd-btn" id="rdBack" title="Quay lại">${icon('left')}</button>
-          <div class="rd-title"><b>${esc(b.title)}</b><span class="sub">${chap ? esc(chapT) : esc(mLast(b.f))}</span></div>
+          <div class="rd-title"><b>${esc(b.title)}</b><span class="sub">${web ? esc(b.f) : chap ? esc(chapT) : esc(mLast(b.f))}</span></div>
           <button class="rd-pageno" id="rdPageNo" title="Nhảy tới trang"></button>
           ${vidN ? `<a class="rd-pageno rd-sw" id="rdReels" href="#/img/reels/${id}" title="Lướt video">${icon('film', 'sm')} ${vidN}</a>` : ''}
-          ${mFavBtn(b.id, 'rd-btn')}
+          ${mFavBtn(web ? b.favKey : b.id, 'rd-btn')}
           <button class="rd-btn rd-morebtn" id="rdMoreBtn" title="Thêm" aria-label="Thêm">${icon('moreH')}</button>
           <div class="rd-more" id="rdMore">
             <button class="rd-btn" id="rdMode" title="Đổi kiểu đọc"></button>
@@ -201,7 +205,7 @@ async function irOpen(data, id, params, root) {
         </div>
         ${chap ? `<div class="rd-chap" id="rdChapRow">
           ${prevB ? `<a class="rd-btn" href="${esc(prevB.href)}" title="Chương trước">${icon('left')}</a>` : `<span class="rd-btn off">${icon('left')}</span>`}
-          <select id="rdChap" aria-label="Chọn chương">${chapters.map((c) => `<option value="${esc(c.href)}" ${c.cur ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>
+          ${chapters.length ? `<select id="rdChap" aria-label="Chọn chương">${chapters.map((c) => `<option value="${esc(c.href)}" ${c.cur ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}${chapters.some((c) => c.cur) ? '' : '<option selected disabled>Chương đang đọc</option>'}</select>` : '<span class="rd-chap-sp"></span>'}
           ${nextB ? `<a class="rd-btn" href="${esc(nextB.href)}" title="Chương sau">${icon('right')}</a>` : `<span class="rd-btn off">${icon('right')}</span>`}
         </div>` : ''}
       </div>
@@ -217,7 +221,7 @@ async function irOpen(data, id, params, root) {
       ${start > 0 ? `<div class="rd-toast" id="rdToast">Đọc tiếp từ trang ${start + 1}</div>` : ''}
     </div>`;
   // Đọc theo chương ⇒ Back về trang chi tiết truyện (thay mục lịch sử, Local Cinema rdBack)
-  irQ('rdBack').onclick = () => (chap ? location.replace('#/img/manga/' + id) : inApp > 0 ? history.back() : (location.hash = mFolderLink('img', b.f)));
+  irQ('rdBack').onclick = () => (web ? (inApp > 0 ? history.back() : (location.hash = '#/web')) : chap ? location.replace('#/img/manga/' + id) : inApp > 0 ? history.back() : (location.hash = mFolderLink('img', b.f)));
   irQ('rdReels')?.addEventListener('click', (e) => { e.preventDefault(); location.replace('#/img/reels/' + id); });
   irQ('rdPageNo').onclick = () => (irQ('rdStrip').hidden ? irStripOpen() : irStripClose());
   irQ('rdMode').onclick = () => { ir.mode = ir.mode === 'scroll' ? 'page' : 'scroll'; irLs.set('mv-rmode', ir.mode); irBuild(); };
@@ -234,7 +238,7 @@ async function irOpen(data, id, params, root) {
   };
   // Đổi chương thay mục lịch sử (Back không đi qua từng chương đã đọc)
   if (chap) {
-    irQ('rdChap').onchange = (e) => location.replace(e.target.value);
+    if (irQ('rdChap')) irQ('rdChap').onchange = (e) => location.replace(e.target.value);
     irQ('rdChapRow').querySelectorAll('a.rd-btn').forEach((a) => (a.onclick = (e) => { e.preventDefault(); location.replace(a.getAttribute('href')); }));
   }
 

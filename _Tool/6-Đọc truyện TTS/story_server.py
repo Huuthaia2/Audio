@@ -19,6 +19,7 @@ import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote, quote
 import media_proxy  # mode Video + Hình ảnh (2026-12-07): danh mục link + proxy /m
+import web_mode     # mode Web (2026-12-08): đọc truyện từ link trang web + khung lướt web /media/px
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # _Tool/6-Đọc truyện TTS/ -> gốc
 TOMTAT_DIR = os.path.join(BASE_DIR, "Truyện", "3-Tóm tắt", "2-truyencogiaothao")
@@ -213,7 +214,7 @@ class StoryHandler(SimpleHTTPRequestHandler):
 
     def do_HEAD(self):
         parsed = urlparse(self.path)
-        if media_proxy.handle(self, parsed.path, parse_qs(parsed.query)):
+        if web_mode.handle(self, parsed.path, parse_qs(parsed.query)) or media_proxy.handle(self, parsed.path, parse_qs(parsed.query)):
             return
         return super().do_HEAD()
 
@@ -226,7 +227,7 @@ class StoryHandler(SimpleHTTPRequestHandler):
             if path.startswith('/api/'):
                 print(f"[*] API Request: {path} - Query: {qs}")
 
-            if media_proxy.handle(self, path, qs):
+            if web_mode.handle(self, path, qs) or media_proxy.handle(self, path, qs):
                 return
 
             # Phục vụ file tĩnh mặc định
@@ -425,6 +426,10 @@ class PublicHandler(StoryHandler):
         qs = parse_qs(p.query)
         if not (p.path == '/m' or p.path.startswith('/media/')):
             return None
+        # Khung lướt web (iframe chạy script trang lạ) dùng mã riêng t, không cầm mã khoá chính
+        if p.path in ('/media/px', '/media/pxa'):
+            ok = hmac.compare_digest(qs.get('t', [''])[0].encode(), web_mode.px_token().encode())
+            return (p.path, qs) if ok else None
         if not hmac.compare_digest(qs.get('k', [''])[0].encode(), self.key.encode()):
             return None
         return p.path, qs
@@ -440,7 +445,7 @@ class PublicHandler(StoryHandler):
         if not a:
             return self._deny()
         try:
-            media_proxy.handle(self, *a)
+            web_mode.handle(self, *a) or media_proxy.handle(self, *a)
         except Exception as e:
             print(f"!!! LỖI SERVER (tunnel): {e}")
 
@@ -448,13 +453,15 @@ class PublicHandler(StoryHandler):
         a = self._allowed()
         if not a:
             return self._deny()
-        media_proxy.handle(self, *a)
+        web_mode.handle(self, *a) or media_proxy.handle(self, *a)
 
 
 if __name__ == '__main__':
     port = 9999
     server = ThreadedHTTPServer((os.environ.get('KHO_BIND', '0.0.0.0'), port), StoryHandler)  # Android: 127.0.0.1
     PublicHandler.key = load_public_key()
+    web_mode.PX_KEY = PublicHandler.key
+    web_mode.start()
     pub = ThreadedHTTPServer(('127.0.0.1', PUBLIC_PORT), PublicHandler)
     threading.Thread(target=pub.serve_forever, daemon=True).start()
     print("========================================")

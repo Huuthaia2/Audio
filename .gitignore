@@ -48,3 +48,6 @@ _Tool/2-Cập nhật web/chapter_cache.json
 tunnel_secret.json
 cloudflared*.exe
 cloudflared*.exe.part
+
+# Mode Web: danh sách chương truyện web đã mở (server lưu, mỗi máy chạy server 1 bản)
+_Tool/6-*/web_data/
