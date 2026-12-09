@@ -547,6 +547,112 @@ def add_status(frm):
         return {'run': _add['run'], 'lines': _add['log'][i:], 'next': _add['base'] + len(_add['log']), 'res': _add['res']}
 
 
+# ---------------------------------------------------------------- lịch sử đọc dùng chung (2026-12-09)
+# Web KHÔNG cần token nữa (anh Thai chốt: chỉ 1 người dùng). Bản gốc vẫn ở Gist (web đọc không cần token để biết link
+# server + lấy lịch sử khi server tắt). Ghi thì qua server: POST /media/hist (body = lịch sử của máy đó) ⇒ gộp từng mục
+# (t lớn hơn thắng, mục xoá cũng mang t) ⇒ trả bản gộp; server ghi lên Gist bằng token của nó, gom HIST_PUSH giây / lần.
+HIST_FILE = 'kho-truyen-history.json'
+HIST_PUSH = 20
+_hist = {'data': None, 'pulled': 0.0, 'timer': None}
+_hist_lock = threading.Lock()
+
+
+def _gist_cfg():
+    try:
+        with open(SECRET_FILE, encoding='utf-8') as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return cfg if cfg.get('token') and cfg.get('gist_id') else None
+
+
+def _gist(cfg, method='GET', body=None):
+    r = requests.request(method, 'https://api.github.com/gists/' + cfg['gist_id'], json=body, timeout=20,
+                         headers={'Authorization': 'Bearer ' + cfg['token'], 'Accept': 'application/vnd.github+json',
+                                  'User-Agent': 'kho-truyen'})
+    r.raise_for_status()
+    return r.json()
+
+
+def _hist_merge(dst, src):
+    n = 0
+    for k, v in (src or {}).items():
+        if isinstance(v, dict) and (k not in dst or (v.get('t') or 0) > (dst[k].get('t') or 0)):
+            dst[k] = v
+            n += 1
+    return n
+
+
+def _hist_push():
+    cfg = _gist_cfg()
+    with _hist_lock:
+        _hist['timer'] = None
+        body = json.dumps(_hist['data'], ensure_ascii=False)
+    for _ in range(3):
+        try:
+            _gist(cfg, 'PATCH', {'files': {HIST_FILE: {'content': body}}})
+            return
+        except Exception as e:
+            print(f'[hist] Ghi Gist lỗi: {e}')
+            time.sleep(5)
+    _hist_later(60)   # mạng lỗi ⇒ để sau ghi lại
+
+
+def _hist_later(delay):
+    with _hist_lock:
+        if not _hist['timer']:
+            t = _hist['timer'] = threading.Timer(delay, _hist_push)
+            t.daemon = True
+            t.start()
+
+
+def hist_sync(remote):
+    """Gộp lịch sử máy gửi lên vào bản chung, trả bản chung (bytes JSON). Bản chung đọc lại Gist tối đa 1 lần / phút
+    (có thể có máy chủ khác cùng ghi Gist)."""
+    cfg = _gist_cfg()
+    if not cfg:
+        raise RuntimeError('Server chưa có token / Gist (chạy tunnel.py 1 lần)')
+    with _hist_lock:
+        if _hist['data'] is None or time.time() - _hist['pulled'] > 60:
+            f = (_gist(cfg).get('files') or {}).get(HIST_FILE) or {}
+            txt = f.get('content') or ''
+            if f.get('truncated'):
+                txt = requests.get(f['raw_url'], timeout=20).text
+            g = json.loads(txt or '{}')
+            if _hist['data'] is None:
+                _hist['data'] = g
+            else:
+                _hist_merge(_hist['data'], g)
+            _hist['pulled'] = time.time()
+        changed = _hist_merge(_hist['data'], remote)
+        out = json.dumps(_hist['data'], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    if changed:
+        _hist_later(HIST_PUSH)
+    return out
+
+
+def handle_post(h, path, qs):
+    """POST của mode media. Trả True nếu đã trả lời. Web gửi Content-Type text/plain ⇒ không có preflight CORS."""
+    if path != '/media/hist':
+        return False
+    try:
+        n = int(h.headers.get('Content-Length') or 0)
+        if n > 5_000_000:
+            raise ValueError('quá lớn')
+        remote = json.loads(h.rfile.read(n) or b'{}') if n else {}
+        if not isinstance(remote, dict):
+            raise ValueError('không phải object')
+    except ValueError as e:
+        _json(h, {'error': f'Dữ liệu lịch sử lỗi: {e}'}, 400)
+        return True
+    try:
+        _send(h, 200, hist_sync(remote), extra={'Cache-Control': 'no-store'})
+    except Exception as e:
+        print(f'[hist] lỗi: {e}')
+        _json(h, {'error': str(e)}, 502)
+    return True
+
+
 _cats = {}
 
 

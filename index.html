@@ -97,24 +97,6 @@ html.locked body > :not(#gate) { display: none !important; }
 
 <div id="toastContainer"></div>
 
-<!-- Hộp cài đặt đồng bộ lịch sử qua GitHub Gist (history.js) -->
-<div class="modal" id="syncModal" hidden>
-  <div class="modal-box">
-    <div class="modal-head"><i data-i="cloud"></i> Đồng bộ lịch sử giữa các thiết bị<button class="ab-btn" id="syncClose" title="Đóng"><i data-i="x"></i></button></div>
-    <p>Lịch sử đang đọc / đã đọc được lưu vào 1 Gist <b>bí mật</b> trên tài khoản GitHub của bạn. Mỗi thiết bị dán cùng 1 token là dùng chung lịch sử.</p>
-    <ol>
-      <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Kho%20Truyen%20-%20dong%20bo%20lich%20su" target="_blank" rel="noopener">Bấm vào đây để tạo token</a> (đã chọn sẵn quyền <b>gist</b>) → chọn thời hạn <b>No expiration</b> → <b>Generate token</b>.</li>
-      <li>Chép token (bắt đầu bằng <code>ghp_</code>) dán vào ô dưới → <b>Lưu</b>. Lưu lại token để dán ở thiết bị kia.</li>
-    </ol>
-    <input id="syncToken" type="password" placeholder="ghp_..." autocomplete="off" spellcheck="false">
-    <div class="modal-info" id="syncInfo"></div>
-    <div class="modal-foot">
-      <button class="icon-btn" id="syncOff" hidden>Tắt đồng bộ trên máy này</button>
-      <button class="icon-btn primary" id="syncSave"><i data-i="check"></i> Lưu</button>
-    </div>
-  </div>
-</div>
-
 <main class="page">
   <!-- Màn danh sách -->
   <div id="libView">
@@ -282,7 +264,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.hmore')) $('
 $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.classList.toggle('light') ? 'light' : 'dark'); paintThemeBtn(); };
 paintThemeBtn();
 </script>
-<script src="history.js?v=2"></script>
+<script src="history.js?v=3"></script>
 <script src="library.js?v=2"></script>
 <script src="reader.js"></script>
 <script src="vplayer.js?v=14"></script>

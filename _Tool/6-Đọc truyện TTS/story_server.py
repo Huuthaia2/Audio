@@ -182,7 +182,7 @@ class StoryHandler(SimpleHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Range')
         self.end_headers()
 
@@ -207,7 +207,7 @@ class StoryHandler(SimpleHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Range')
         # Trang GitHub Pages (https, công khai) gọi vào 127.0.0.1 ⇒ Chrome hỏi preflight Private Network Access
         self.send_header('Access-Control-Allow-Private-Network', 'true')
@@ -218,6 +218,16 @@ class StoryHandler(SimpleHTTPRequestHandler):
         if lens_mode.handle(self, parsed.path, parse_qs(parsed.query)) or web_mode.handle(self, parsed.path, parse_qs(parsed.query)) or media_proxy.handle(self, parsed.path, parse_qs(parsed.query)):
             return
         return super().do_HEAD()
+
+    def do_POST(self):
+        # Lịch sử đọc dùng chung (media_proxy.handle_post: POST /media/hist)
+        try:
+            p = urlparse(self.path)
+            if media_proxy.handle_post(self, p.path, parse_qs(p.query)):
+                return
+            self.send_json({'error': 'Not found'}, 404)
+        except Exception as e:
+            print(f"!!! LỖI SERVER (POST): {e}")
 
     def do_GET(self):
         try:
@@ -455,6 +465,16 @@ class PublicHandler(StoryHandler):
         if not a:
             return self._deny()
         lens_mode.handle(self, *a) or web_mode.handle(self, *a) or media_proxy.handle(self, *a)
+
+    def do_POST(self):
+        a = self._allowed()
+        if not a:
+            return self._deny()
+        try:
+            if not media_proxy.handle_post(self, *a):
+                self.send_json({'error': 'Not found'}, 404)
+        except Exception as e:
+            print(f"!!! LỖI SERVER (tunnel POST): {e}")
 
 
 if __name__ == '__main__':

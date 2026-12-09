@@ -1,9 +1,8 @@
-// Lịch sử đọc dùng chung nhiều thiết bị — lưu trên máy (localStorage) + đồng bộ qua 1 GitHub Gist bí mật.
+// Lịch sử đọc dùng chung nhiều thiết bị — lưu trên máy (localStorage) + đồng bộ qua server (bản gốc ở 1 GitHub Gist bí mật).
 // hist = { [uid]: { ch: chương, i: câu, n: số câu của chương, cp: {chương: % đã nghe}, t: thời điểm sửa (ms), done: nghe xong, del: đã xoá } }
 // Yêu thích cũng nằm trong hist (khoá "fav:<uid>" = { on, t }) ⇒ đồng bộ chung, gộp theo t như lịch sử.
 // Xoá = đánh dấu del (không xoá hẳn) ⇒ đồng bộ sang máy kia không bị máy kia đẩy ngược lại.
-// Đồng bộ: tải bản trên Gist ⇒ gộp từng truyện lấy bản mới hơn (t lớn hơn) ⇒ ghi lên ⇒ 2 máy không đè nhau.
-// Token GitHub (chỉ quyền "gist") lưu trên từng thiết bị, KHÔNG nằm trong code / repo.
+// Đồng bộ: gộp từng truyện lấy bản mới hơn (t lớn hơn) ⇒ 2 máy không đè nhau. Không cần token (xem cuối file).
 
 const HIST_FILE = 'kho-truyen-history.json';
 let hist = loadHist();
@@ -113,49 +112,43 @@ function histMerge(remote) {
 }
 
 // =====================================================================
-// Đồng bộ GitHub Gist
+// Đồng bộ (2026-12-09): KHÔNG cần token. Gist chung (mã ghi sẵn — GitHub cho đọc Gist bí mật không cần token) giữ link
+// server (tunnel.py ghi) + bản lịch sử. Ghi lịch sử: gửi cả lịch sử máy này lên server (POST /media/hist) ⇒ server gộp,
+// trả bản chung, tự ghi lên Gist bằng token của nó. Server tắt ⇒ chỉ đọc Gist, thay đổi giữ trên máy, bật lại là đẩy tiếp.
 // =====================================================================
-const sync = { token: lsGet('gistToken') || '', id: lsGet('gistId') || '', state: 'off', dirty: false, busy: null, timer: null };
+const GIST_ID = '6b5a7dab10d46263338dd3c790004f72';
+const sync = { state: 'off', msg: '', dirty: false, busy: null, timer: null, gistAt: 0 };
+try { localStorage.removeItem('gistToken'); localStorage.removeItem('gistId'); } catch (e) {}
 
-async function gh(path, opt = {}) {
-  const res = await fetch('https://api.github.com' + path, {
-    ...opt,
-    cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + sync.token, Accept: 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) },
-  });
-  if (!res.ok) throw new Error(res.status === 401 ? 'Token sai hoặc đã hết hạn' : `GitHub báo lỗi ${res.status}`);
-  return res.json();
-}
-
-// Tìm Gist lịch sử đã có (máy thứ 2 dùng lại đúng Gist của máy 1); chưa có thì tạo Gist bí mật mới
-async function findOrCreateGist() {
-  for (let page = 1; page <= 5; page++) {
-    const list = await gh(`/gists?per_page=100&page=${page}`);
-    const g = list.find((x) => x.files && x.files[HIST_FILE]);
-    if (g) return g.id;
-    if (list.length < 100) break;
-  }
-  const g = await gh('/gists', {
-    method: 'POST',
-    body: JSON.stringify({ description: 'Kho Truyện — lịch sử đọc (tự đồng bộ)', public: false, files: { [HIST_FILE]: { content: JSON.stringify(hist) } } }),
-  });
-  return g.id;
-}
-
-async function pullHist() {
-  const g = await gh('/gists/' + sync.id);
-  // Link Cloudflare Tunnel của server trên máy (tunnel.py ghi) ⇒ mode Video / Hình ảnh trên điện thoại
+// Đọc Gist không token: GitHub cho 60 lần / giờ / IP ⇒ tối đa 1 lần / phút
+async function pullGist() {
+  if (Date.now() - sync.gistAt < 60e3) return false;
+  sync.gistAt = Date.now();
+  const res = await fetch('https://api.github.com/gists/' + GIST_ID, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+  if (!res.ok) throw new Error(`GitHub báo lỗi ${res.status}`);
+  const g = await res.json();
   const sv = g.files['kho-truyen-server.json'];
   if (sv && typeof mServerSet === 'function') { try { mServerSet(JSON.parse(sv.content || 'null')); } catch (e) {} }
   const f = g.files[HIST_FILE];
-  if (!f) return;
-  let txt = f.content;
-  if (f.truncated) txt = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
-  histMerge(JSON.parse(txt || '{}'));
+  if (f) {
+    let txt = f.content;
+    if (f.truncated) txt = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
+    histMerge(JSON.parse(txt || '{}'));
+  }
+  return true;
 }
 
-async function pushHist(keepalive = false) {
-  await gh('/gists/' + sync.id, { method: 'PATCH', keepalive, body: JSON.stringify({ files: { [HIST_FILE]: { content: JSON.stringify(hist) } } }) });
+const histServer = () => (typeof mRemote === 'function' ? mRemote() : null);
+
+async function serverHist(keepalive = false) {
+  const r = histServer();
+  if (!r) throw new Error('Server đang tắt');
+  // text/plain ⇒ request "đơn giản", trình duyệt không hỏi preflight CORS
+  const res = await fetch(r.url.replace(/\/+$/, '') + '/media/hist?k=' + encodeURIComponent(r.key || ''), {
+    method: 'POST', keepalive, cache: 'no-store', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(hist),
+  });
+  if (!res.ok) throw new Error(`Server báo lỗi ${res.status}`);
+  return res.json();
 }
 
 function setSyncState(st, msg = '') {
@@ -165,87 +158,53 @@ function setSyncState(st, msg = '') {
   if (!b) return;
   b.className = 'hm-item sync-' + st;
   $('moreBtn')?.classList.toggle('sync-err', st === 'err'); // lỗi đồng bộ ⇒ nút ⋯ đỏ cho dễ thấy
-  b.title = { off: 'Đồng bộ lịch sử: chưa bật', busy: 'Đang đồng bộ...', ok: 'Đã đồng bộ lịch sử', err: 'Lỗi đồng bộ: ' + msg }[st];
+  b.title = { off: 'Server đang tắt — lịch sử lưu trên máy này', busy: 'Đang đồng bộ...', ok: 'Đã đồng bộ lịch sử', err: 'Lỗi đồng bộ: ' + msg }[st];
 }
 
-// Đồng bộ ngay: tải về + gộp, nếu máy này có thay đổi thì ghi lên
+// Đồng bộ ngay: gửi lên server + gộp bản chung. Lỗi ⇒ đọc Gist (có thể link server vừa đổi) rồi thử lại 1 lần.
 async function syncNow() {
-  if (!sync.token || !sync.id) return;
   if (sync.busy) return sync.busy;
   sync.busy = (async () => {
     setSyncState('busy');
+    const send = async () => { sync.dirty = false; histMerge(await serverHist()); };
     try {
-      await pullHist();
-      if (sync.dirty) { sync.dirty = false; await pushHist(); }
+      if (!histServer()) await pullGist();
+      await send();
       setSyncState('ok');
     } catch (e) {
       sync.dirty = true;
-      setSyncState('err', e.message);
+      try {
+        const before = JSON.stringify(histServer());
+        if (await pullGist() && JSON.stringify(histServer()) !== before) { await send(); setSyncState('ok'); return; }
+        setSyncState(histServer() ? 'err' : 'off', e.message);
+      } catch (e2) { setSyncState('err', e2.message); }
     } finally { sync.busy = null; }
   })();
   return sync.busy;
 }
 // Hẹn đồng bộ. KHÔNG huỷ hẹn cũ khi có thay đổi mới (trước đây mỗi câu đọc xong lại huỷ ⇒ nghe liên tục thì không bao giờ
-// đẩy lên). Đang nghe ⇒ 60s / lần (mỗi lần ghi Gist = 1 phiên bản lưu trên GitHub, 8s / lần ⇒ 450 phiên bản / giờ);
-// không nghe ⇒ 8s. soon = true (vd vừa bấm dừng) ⇒ đẩy sau 3s.
+// đẩy lên). Đang nghe ⇒ 60s / lần, không nghe ⇒ 8s. soon = true (vd vừa bấm dừng) ⇒ đẩy sau 3s.
 function syncSoon(soon = false) {
   sync.dirty = true;
-  if (!sync.token) return;
   const delay = soon ? 3000 : (typeof playing !== 'undefined' && playing ? 60000 : 8000);
   if (sync.timer && !soon) return;
   clearTimeout(sync.timer);
   sync.timer = setTimeout(() => { sync.timer = null; syncNow(); }, delay);
 }
 
-// Rời tab / tắt màn hình ⇒ ghi lên ngay (keepalive: trình duyệt vẫn gửi nốt dù trang bị đóng băng)
+// Rời tab / tắt màn hình ⇒ gửi ngay (keepalive: trình duyệt vẫn gửi nốt dù trang bị đóng băng; giới hạn 64 KB)
 document.addEventListener('visibilitychange', () => {
-  if (!sync.token || !sync.id) return;
   if (document.visibilityState === 'hidden') {
-    if (sync.dirty) { sync.dirty = false; clearTimeout(sync.timer); sync.timer = null; pushHist(true).catch(() => { sync.dirty = true; }); }
+    if (sync.dirty && histServer()) { sync.dirty = false; clearTimeout(sync.timer); sync.timer = null; serverHist(true).catch(() => { sync.dirty = true; }); }
   } else syncNow();
 });
 
-// ---- Hộp cài đặt đồng bộ ----
-function openSyncModal() {
-  $('syncToken').value = sync.token;
-  $('syncInfo').textContent = sync.id
-    ? (sync.state === 'err' ? 'Lỗi: ' + sync.msg : 'Đang đồng bộ với Gist ' + sync.id.slice(0, 8) + '…')
-    : 'Chưa bật đồng bộ — lịch sử chỉ lưu trên máy này.';
-  $('syncOff').hidden = !sync.token;
-  $('syncModal').hidden = false;
-}
-$('syncBtn').onclick = openSyncModal;
-$('syncClose').onclick = () => { $('syncModal').hidden = true; };
-$('syncModal').onclick = (e) => { if (e.target.id === 'syncModal') $('syncModal').hidden = true; };
-$('syncSave').onclick = async () => {
-  const tok = $('syncToken').value.trim();
-  if (!tok) return;
-  sync.token = tok;
-  $('syncInfo').textContent = 'Đang kết nối...';
-  try {
-    sync.id = await findOrCreateGist();
-    lsSet('gistToken', tok);
-    lsSet('gistId', sync.id);
-    sync.dirty = true;
-    await syncNow();
-    if (sync.state === 'err') throw new Error(sync.msg);
-    $('syncModal').hidden = true;
-    showToast('Đã bật đồng bộ lịch sử', 'success');
-  } catch (e) {
-    $('syncInfo').textContent = 'Lỗi: ' + e.message;
-    // Dán nhầm token ⇒ giữ lại kết nối cũ (nếu có), không để máy mất đồng bộ
-    sync.token = lsGet('gistToken') || '';
-    sync.id = lsGet('gistId') || '';
-    setSyncState(sync.id ? 'ok' : 'off');
-  }
-};
-$('syncOff').onclick = () => {
-  sync.token = sync.id = '';
-  try { localStorage.removeItem('gistToken'); localStorage.removeItem('gistId'); } catch (e) {}
-  setSyncState('off');
-  $('syncModal').hidden = true;
-  showToast('Đã tắt đồng bộ trên máy này');
+// Nút "Đồng bộ lịch sử": bấm là đồng bộ ngay + báo kết quả
+$('syncBtn').onclick = async () => {
+  sync.gistAt = 0;   // bấm tay ⇒ đọc lại Gist luôn (lấy link server mới nhất)
+  await syncNow();
+  showToast(sync.state === 'ok' ? 'Đã đồng bộ lịch sử' : sync.state === 'off' ? 'Server đang tắt — lịch sử lưu trên máy này, bật server sẽ tự đồng bộ' : 'Lỗi đồng bộ: ' + sync.msg, sync.state === 'ok' ? 'success' : undefined);
 };
 
-setSyncState(sync.token && sync.id ? 'ok' : 'off');
+setSyncState('off');
 syncNow();

@@ -7,10 +7,10 @@ Mở mode Video + Hình ảnh cho ĐIỆN THOẠI (web GitHub Pages) qua Cloudfl
 1. Bật story_server.py (cửa sổ "TTS proxy") nếu chưa chạy.
 2. Tải cloudflared.exe về cạnh file này nếu máy chưa có (1 lần, ~60 MB, chính chủ Cloudflare trên GitHub).
 3. Chạy tunnel nhanh (miễn phí, không cần tài khoản) ⇒ được link https://xxx.trycloudflare.com (mỗi lần chạy 1 link mới).
-4. Ghi {link, mã khoá} vào file kho-truyen-server.json trong CHÍNH Gist đồng bộ lịch sử của web ⇒ điện thoại đồng bộ
-   lịch sử là tự biết link mới, không phải gõ gì. Tắt tunnel (Ctrl+C) ⇒ xoá link trong Gist.
+4. Ghi {link, mã khoá} vào file kho-truyen-server.json trong CHÍNH Gist lịch sử của web ⇒ web (mã Gist ghi sẵn trong
+   history.js, đọc không cần token — 2026-12-09) tự biết link mới, không phải gõ gì. Tắt tunnel (Ctrl+C) ⇒ xoá link trong Gist.
 
-Cần: web trên điện thoại đã bật "Đồng bộ lịch sử" (token GitHub quyền gist). Máy này dùng token GitHub quyền gist:
+Máy này dùng token GitHub quyền gist (server còn dùng token này để ghi lịch sử đọc lên Gist):
 lấy từ `gh auth token` (GitHub CLI đã đăng nhập) hoặc hỏi 1 lần rồi lưu vào tunnel_secret.json (KHÔNG đẩy lên GitHub).
 """
 import json
@@ -83,7 +83,7 @@ def get_token(cfg):
             return t
     except Exception:
         pass
-    say('\nCần token GitHub có quyền "gist" (giống token đã dán vào web ở mục Đồng bộ lịch sử).')
+    say('\nCần token GitHub có quyền "gist" (cùng tài khoản đang giữ Gist lịch sử).')
     say('Tạo tại: https://github.com/settings/tokens/new?scopes=gist&description=Kho+Truyen+tunnel')
     while True:
         t = input('Dán token rồi Enter: ').strip()
@@ -211,7 +211,7 @@ def announce(cfg, url):
     else:
         say('  [!] Chưa vào được link sau ~4 phút — vẫn ghi vào Gist, điện thoại thử lại sau.')
     if publish(cfg, url):
-        say('Đã ghi link vào Gist. Trên điện thoại: mở web Kho Truyện (đã bật Đồng bộ lịch sử) — nút Video / Hình ảnh sẽ hiện.')
+        say('Đã ghi link vào Gist. Mở web Kho Truyện trên máy bất kỳ — nút Video / Hình ảnh + lịch sử chung tự có.')
         say('Muốn tắt: bấm Ctrl+C trong cửa sổ này (đóng thẳng cửa sổ thì điện thoại vẫn giữ link cũ, chỉ là không vào được).')
 
 
@@ -227,7 +227,7 @@ def main():
     if not cfg.get('gist_id'):
         cfg['gist_id'] = find_gist(cfg['token'])
         if not cfg['gist_id']:
-            say('\n[!] Chưa có Gist lịch sử. Mở web, bấm ⋯ > Đồng bộ lịch sử, dán token rồi chạy lại file này.')
+            say('\n[!] Token này không thấy Gist lịch sử (kho-truyen-history.json, mã ghi trong history.js) — dùng token của tài khoản giữ Gist.')
             return 1
         save_cfg(cfg)
     if not ensure_server(cfg['key']):
