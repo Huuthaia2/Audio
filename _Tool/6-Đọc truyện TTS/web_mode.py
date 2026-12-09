@@ -253,7 +253,9 @@ def parse_static_page(html, base):
         cm = re.search(r'\scontent\s*=\s*["\']([^"\']+)', og.group(0), re.I)
         cover = absu(cm.group(1)) if cm else None
     # Ảnh: link thật của ảnh lazy-load ⇒ gom theo thư mục, nhóm đông nhất (≥ 3) = ảnh trang truyện (bỏ logo / quảng cáo)
-    imgs = []
+    # Thẻ đánh dấu là trang truyện (data-page, id="page_3", class comic_img...) được ưu tiên: chương ngắn (niacg 6 ảnh)
+    # thì thư mục icon danh mục (8 ảnh) đông hơn ⇒ chọn nhầm icon
+    imgs, marked = [], []
     for tag in re.findall(r'<img\b[^>]*>', html, re.I):
         def at(n):
             mm = re.search(r'\s' + n + r'\s*=\s*["\']([^"\']+)', tag, re.I)
@@ -262,11 +264,19 @@ def parse_static_page(html, base):
         u = absu(raw.strip()) if raw else None
         if u and re.match(r'https?:', u) and u not in imgs:
             imgs.append(u)
-    groups = {}
-    for u in imgs:
-        groups.setdefault(re.sub(r'/[^/]*$', '', re.sub(r'[?#].*$', '', u)), []).append(u)
-    best = max(groups.values(), key=len) if groups else []
-    pages = best if len(best) >= 3 else []
+            if re.search(r'\sdata-page\s*=|\sid\s*=\s*["\']page[_-]?\d|\sclass\s*=\s*["\'][^"\']*(comic|chapter|reader|manga)', tag, re.I):
+                marked.append(u)
+
+    def biggest(lst):
+        groups = {}
+        for u in lst:
+            groups.setdefault(re.sub(r'/[^/]*$', '', re.sub(r'[?#].*$', '', u)), []).append(u)
+        return max(groups.values(), key=len) if groups else []
+    best = biggest(marked)  # thẻ đã đánh dấu: 2 ảnh là đủ; không đánh dấu thì nhóm ≥ 3 (bỏ logo / quảng cáo)
+    if len(best) < 2:
+        best = biggest(imgs)
+        best = best if len(best) >= 3 else []
+    pages = best
     # Link chương (cùng trang web, có số chương) + link trang truyện (phần đầu của link chương đang mở)
     origin, here = _origin(base), url_key(base)
     chapters, seen_n, story, nav = [], set(), None, {}
