@@ -578,10 +578,17 @@ def _proxy(h, src, url, seg='', key=''):
     if not url or not _public_host(url):
         _send(h, 400, b'bad url', 'text/plain')
         return
-    # Link hết hạn đã được adapter lấy lại / lấy trước (e-hentai) ⇒ dùng luôn link mới, khỏi thử link cũ đã chết
+    # e-hentai: file bộ lưu link TRANG ảnh (không hết hạn) ⇒ adapter mở trang lấy link ảnh thật (nhớ RAM + lấy trước trang kế)
+    orig = url
     ad0 = adapter(src)
-    if ad0 is not None and hasattr(ad0, 'cached_url'):
-        url = ad0.cached_url(url) or url
+    if ad0 is not None and hasattr(ad0, 'media_url'):
+        try:
+            url = ad0.media_url(url, MEDIA_DIR) or url
+        except Exception as e:
+            print(f'[media] media_url({src}) lỗi: {e}')
+        if url != orig and not _public_host(url):
+            _send(h, 400, b'bad url', 'text/plain')
+            return
     hdr = src_headers(src, url)
     rng = h.headers.get('Range')
     if seg:  # đoạn byte của segment BYTERANGE (rewrite_m3u8) ⇒ lấy đúng đoạn đó, trả như 1 file .ts trọn vẹn
@@ -598,7 +605,7 @@ def _proxy(h, src, url, seg='', key=''):
         print(f'[media] proxy lỗi {url[:80]}: {e}')
         r = None
     # Link ảnh hết hạn (e-hentai: keystamp H@H ⇒ 403; link ảnh gốc /om/ ⇒ 200 nhưng trang HTML "Invalid request")
-    # ⇒ adapter nguồn lấy link mới (refresh_url) rồi thử lại 1 lần
+    # ⇒ adapter nguồn lấy link mới từ link gốc (refresh_url) rồi thử lại 1 lần
     ad = adapter(src)
     can = ad is not None and hasattr(ad, 'refresh_url')
     if r is None or r.status_code in (403, 404, 410) or \
@@ -606,7 +613,7 @@ def _proxy(h, src, url, seg='', key=''):
         new = None
         if can:
             try:
-                new = ad.refresh_url(url, MEDIA_DIR)
+                new = ad.refresh_url(orig, MEDIA_DIR)
             except Exception as e:
                 print(f'[media] refresh_url({src}) lỗi: {e}')
         if new and new != url and _public_host(new):
