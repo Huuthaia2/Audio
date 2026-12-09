@@ -109,6 +109,48 @@ def _sess():
     return s
 
 
+class _CurlResp:
+    def __init__(self, content, status, headers, url):
+        self.content, self.status_code, self.headers, self.url = content, status, headers, url
+        self.ok = 200 <= status < 400
+
+
+def _get_html(u, headers, timeout):
+    """requests bị Cloudflare nhận vân tay TLS ("Just a moment", vd niacg.com) dù trình duyệt / curl vào được ⇒ thử lại
+    bằng curl_cffi (giả TLS Chrome); không có (Termux) ⇒ gọi lệnh curl. curl Termux (OpenSSL) mặc định TLS 1.3 vẫn bị 403,
+    thêm --tls-max 1.2 thì qua (requests ép TLS 1.2 vẫn bị chặn)."""
+    r = _sess().get(u, headers=headers, timeout=timeout, allow_redirects=True)
+    if r.headers.get('cf-mitigated') != 'challenge':
+        return r
+    try:
+        from curl_cffi import requests as creq
+        r2 = creq.get(u, headers=headers, timeout=timeout[1], allow_redirects=True, impersonate='chrome')
+        if r2.headers.get('cf-mitigated') != 'challenge':
+            return r2
+    except Exception:
+        pass
+    import subprocess, tempfile
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            hf = os.path.join(td, 'h')
+            args = ['curl', '-sL', '--compressed', '--tls-max', '1.2', '-m', str(timeout[1]), '-D', hf, '-w', '\n%{url_effective}']
+            for k, v in headers.items():
+                args += ['-H', f'{k}: {v}']
+            out = subprocess.run(args + [u], capture_output=True, timeout=timeout[1] + 5,
+                                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).stdout
+            raw = open(hf, 'rb').read().decode('latin-1')
+        body, _, real = out.rpartition(b'\n')
+        last = re.split(r'\r?\n\r?\n(?=HTTP/)', raw.strip())[-1].splitlines()
+        hdr = requests.structures.CaseInsensitiveDict(
+            (k.strip(), v.strip()) for k, _, v in (ln.partition(':') for ln in last[1:]) if v)
+        r3 = _CurlResp(body, int(last[0].split()[1]), hdr, real.decode() or u)
+        if r3.headers.get('cf-mitigated') != 'challenge':
+            return r3
+    except Exception:
+        pass
+    return r
+
+
 def _decode(r):
     buf = r.content
     ct = r.headers.get('Content-Type') or ''
@@ -125,8 +167,7 @@ def _decode(r):
 def fetch_html(u):
     if not media_proxy._public_host(u):
         raise ValueError('Link không hợp lệ')
-    r = _sess().get(u, headers={'User-Agent': UA, 'Accept': 'text/html,*/*;q=0.8', 'Accept-Language': 'vi,en;q=0.8'},
-                    timeout=(10, 25), allow_redirects=True)
+    r = _get_html(u, {'User-Agent': UA, 'Accept': 'text/html,*/*;q=0.8', 'Accept-Language': 'vi,en;q=0.8'}, (10, 25))
     if r.headers.get('cf-mitigated') == 'challenge':
         raise ValueError('Trang bắt kiểm tra Cloudflare (cần trình duyệt thật)')
     if not r.ok:
@@ -535,8 +576,7 @@ def _px(h, qs):
         if not media_proxy._public_host(u):
             return _page(h, 400, 'Link không hợp lệ')
         try:
-            r = _sess().get(u, headers={'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8', 'Accept-Language': 'vi,en;q=0.8'},
-                            timeout=(10, 30), allow_redirects=True)
+            r = _get_html(u, {'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8', 'Accept-Language': 'vi,en;q=0.8'}, (10, 30))
         except requests.RequestException as e:
             return _page(h, 502, 'Không tải được trang: ' + htmlmod.escape(str(e)) + '<br><br>Trang có thể bị nhà mạng chặn — thử bấm “Mở trang gốc”.')
         real = r.url or u
