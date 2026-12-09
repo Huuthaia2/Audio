@@ -15,6 +15,7 @@ import gzip
 import hashlib
 import importlib.util
 import inspect
+import io
 import ipaddress
 import re
 import json
@@ -264,6 +265,8 @@ def handle(h, path, qs):
             _send(h, 200, k.body, extra={'Content-Encoding': 'gzip', 'ETag': k.etag, 'Cache-Control': 'no-cache'})
         else:
             _send(h, 200, gzip.decompress(k.body), extra={'ETag': k.etag, 'Cache-Control': 'no-cache'})
+    elif path == '/media/thumb':
+        _thumb(h, qs.get('s', [''])[0], qs.get('u', [''])[0])
     elif path.startswith('/media/album/'):
         iid = path.rsplit('/', 1)[-1]
         kind, it = find_item(iid)
@@ -778,6 +781,113 @@ def _proxy(h, src, url, seg='', key=''):
         _stream(h, r, whole=bool(seg))
     finally:
         r.close()
+
+
+# ---------------------------------------------------------------- ảnh bìa thu nhỏ (anh Thai 2026-12-09: ảnh bìa tải chậm)
+# Ảnh bìa gốc 50–300KB (buondua lấy nguyên ảnh đầu bộ) mà thẻ chỉ rộng ~180px; qua tunnel điện thoại thì mỗi byte đi
+# nguồn ⇒ điện thoại ⇒ Cloudflare ⇒ trình duyệt. ⇒ thu về WebP rộng THUMB_W (~10–25KB) + lưu đĩa NGOÀI repo (xem lại tức thì,
+# đổi link tunnel vẫn còn). Không có Pillow / không đọc được ảnh ⇒ chuyển nguyên ảnh gốc (không lưu). Video (cover twitter
+# trỏ mp4) ⇒ 404 ngay, không kéo cả file video về.
+THUMB_DIR = os.environ.get('KHO_THUMB_DIR') or os.path.join(os.path.expanduser('~'), '.kho_thumbs')
+THUMB_W = 360
+THUMB_MAX = 400 * 1024 * 1024   # quá ⇒ xoá ảnh lâu không dùng nhất tới còn 80%
+THUMB_SRC_MAX = 15 * 1024 * 1024
+_th_gate = threading.Semaphore(3)   # Pillow ăn CPU điện thoại
+_th_locks, _th_lk = {}, threading.Lock()
+_th_writes = 0
+
+
+def _thumb(h, src, url):
+    if not url or not _public_host(url):
+        _send(h, 400, b'bad url', 'text/plain')
+        return
+    k = hashlib.sha1(f'{src}|{url}'.encode('utf-8')).hexdigest()
+    p = os.path.join(THUMB_DIR, k[:2], k + '.webp')
+    cache = {'Cache-Control': 'public, max-age=2592000, immutable'}
+    with _th_lk:
+        lk = _th_locks.setdefault(k, threading.Lock())
+    with lk:  # 2 thẻ cùng ảnh bìa ⇒ tải 1 lần
+        try:
+            if not os.path.exists(p):
+                body, ctype = _thumb_make(src, url, p)
+                if body is None:
+                    _send(h, 404, b'no image', 'text/plain')
+                    return
+                if ctype:  # không thu nhỏ được ⇒ trả ảnh gốc, không lưu
+                    _send(h, 200, body, ctype, {'Cache-Control': 'public, max-age=86400'})
+                    return
+        finally:
+            with _th_lk:
+                _th_locks.pop(k, None)
+    try:
+        os.utime(p)  # đánh dấu vừa dùng (dọn theo mtime)
+        with open(p, 'rb') as fh:
+            _send(h, 200, fh.read(), 'image/webp', cache)
+    except OSError:
+        _send(h, 404, b'no image', 'text/plain')
+
+
+def _thumb_make(src, url, p):
+    """Tải + thu nhỏ ⇒ ghi p. Trả (None, None) = không có ảnh; (bytes, ctype) = ảnh gốc không thu nhỏ được; (b'', '') = đã ghi p."""
+    global _th_writes
+    try:
+        r = _session().get(url, headers=src_headers(src, url), stream=True, timeout=(10, 20), allow_redirects=True)
+    except requests.RequestException as e:
+        print(f'[media] ảnh bìa lỗi {url[:80]}: {e}')
+        return None, None
+    try:
+        ctype = r.headers.get('Content-Type', '').lower()
+        if r.status_code != 200 or ctype.startswith(('video/', 'text/', 'application/vnd.apple')) \
+                or int(r.headers.get('Content-Length') or 0) > THUMB_SRC_MAX:
+            return None, None
+        data = b''
+        for chunk in r.iter_content(CHUNK):
+            data += chunk
+            if len(data) > THUMB_SRC_MAX:
+                return None, None
+    finally:
+        r.close()
+    try:
+        from PIL import Image
+        with _th_gate:
+            im = Image.open(io.BytesIO(data))
+            im.draft('RGB', (THUMB_W * 2, THUMB_W * 6))  # JPEG: giải mã sẵn ở cỡ nhỏ ⇒ nhanh hơn nhiều
+            im = im.convert('RGB')                       # GIF động ⇒ khung đầu
+            im.thumbnail((THUMB_W, THUMB_W * 3))
+            out = io.BytesIO()
+            im.save(out, 'WEBP', quality=72, method=0)  # method mặc định 4 chậm ~5× (playbook)
+    except Exception as e:
+        print(f'[media] không thu nhỏ được ảnh bìa {url[:80]}: {e}')
+        return data, ctype or 'application/octet-stream'
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + '.tmp'
+    with open(tmp, 'wb') as fh:
+        fh.write(out.getvalue())
+    os.replace(tmp, p)
+    _th_writes += 1
+    if _th_writes % 200 == 0:
+        threading.Thread(target=_thumb_prune, daemon=True).start()
+    return b'', ''
+
+
+def _thumb_prune():
+    try:
+        fs = []
+        for d, _, ns in os.walk(THUMB_DIR):
+            for n in ns:
+                f = os.path.join(d, n)
+                st = os.stat(f)
+                fs.append((st.st_mtime, st.st_size, f))
+        total = sum(s for _, s, _ in fs)
+        if total <= THUMB_MAX:
+            return
+        for _, s, f in sorted(fs):
+            os.remove(f)
+            total -= s
+            if total <= THUMB_MAX * 0.8:
+                break
+    except OSError as e:
+        print(f'[media] dọn ảnh bìa lỗi: {e}')
 
 
 def _stream_png_ts(h, r, head=b''):

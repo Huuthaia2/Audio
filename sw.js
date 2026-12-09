@@ -16,7 +16,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(Promise.all([
     self.clients.claim(),
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== SHELL && k !== STORY).map((k) => caches.delete(k)))),
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== SHELL && k !== STORY && k !== THUMB).map((k) => caches.delete(k)))),
   ]));
 });
 
@@ -29,8 +29,31 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(staleWhileRevalidate(e, req, isStory ? STORY : SHELL, isStory));
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(cacheFirst(req, SHELL));
+  } else if (url.pathname === '/media/thumb' && req.mode === 'cors') {
+    e.respondWith(thumbCache(e, req, url));
   }
 });
+
+// Ảnh bìa thu nhỏ (media.js mPT): khoá theo nguồn + link ảnh gốc, BỎ host tunnel + mã khoá ⇒ link tunnel đổi (mỗi lần bật lại
+// server điện thoại) vẫn dùng lại được; giữ tối đa THUMB_MAX ảnh. Chỉ lưu response CORS (ảnh opaque Chrome tính ~7MB/ảnh vào hạn mức).
+const THUMB = 'kho-thumb-v1';
+const THUMB_MAX = 4000;
+let thumbPuts = 0;
+async function thumbCache(e, req, url) {
+  const cache = await caches.open(THUMB);
+  const key = new Request(self.location.origin + '/__thumb?' + new URLSearchParams({ s: url.searchParams.get('s') || '', u: url.searchParams.get('u') || '' }));
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && res.type === 'cors' && (res.headers.get('content-type') || '').startsWith('image/')) {
+    e.waitUntil(cache.put(key, res.clone()).then(() => { if (++thumbPuts % 200 === 0) return trimTo(cache, THUMB_MAX); }));
+  }
+  return res;
+}
+async function trimTo(cache, max) {
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+}
 
 // Trả bản đã lưu ngay (nếu có), đồng thời tải bản mới ⇒ lưu lại; chưa lưu ⇒ chờ mạng
 async function staleWhileRevalidate(e, req, cacheName, isStory) {

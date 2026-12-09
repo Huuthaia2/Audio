@@ -14,6 +14,8 @@ let MAPI = MLOCAL, MKEY = '';
 const mK = (sep) => (MKEY ? `${sep}k=${encodeURIComponent(MKEY)}` : '');
 const mU = (path) => MAPI + path + mK(path.includes('?') ? '&' : '?');
 const mP = (src, url) => (url ? `${MAPI}/m?s=${encodeURIComponent(src)}&u=${encodeURIComponent(url)}${mK('&')}` : '');
+// Ảnh bìa trên thẻ: server thu nhỏ WebP ~360px + lưu đĩa (media_proxy _thumb) ⇒ nhẹ hơn 5–10× so với ảnh gốc qua tunnel
+const mPT = (src, url) => (url ? `${MAPI}/media/thumb?s=${encodeURIComponent(src)}&u=${encodeURIComponent(url)}${mK('&')}` : '');
 
 const M = {
   ok: false,          // server media trả lời /media/ping
@@ -54,7 +56,7 @@ const mNewSeed = () => Math.floor(Math.random() * 2147483645) + 1;
 const mLast = (f) => f.split('/').pop();
 const mIn = (v, f) => !f || v.f === f || v.f.startsWith(f + '/');
 const mFolderLink = (kind, f) => KINDS[kind].base + '?' + new URLSearchParams(f ? { f } : {});
-const mThumb = (v) => mP(v.src, v.thumb || v.cover);
+const mThumb = (v) => mPT(v.src, v.thumb || v.cover);
 
 // ---- Lịch sử / yêu thích / xem sau (trong hist của history.js) ----
 const mH = (id) => histGet('m:' + id);
@@ -220,7 +222,7 @@ function mMoveModal(kind, v) {
 }
 
 // =====================================================================
-// Ảnh bìa: hàng đợi ưu tiên ảnh đang hiện (6 ảnh / lần — proxy lấy từ trang nguồn)
+// Ảnh bìa: hàng đợi ưu tiên ảnh đang hiện (8 ảnh / lần — server thu nhỏ + lưu đĩa, sw.js lưu tiếp trên máy)
 // =====================================================================
 const mThumbWait = new Set(), mThumbActive = new Set();
 const mThumbObs = new IntersectionObserver((es) => { for (const e of es) e.target._near = e.isIntersecting; mPump(); }, { rootMargin: '400px 0px' });
@@ -231,13 +233,13 @@ function mWatchThumbs(root) {
     const u = img.dataset.thumb;
     if (!u) return;
     // ảnh đã tải được ⇒ gán thẳng (trình duyệt còn giữ trong bộ nhớ) — vẽ lại danh sách không còn nháy trắng rồi hiện lại
-    if (mThumbOk.has(u)) { img.onload = () => mPortrait(img); img.src = u; return; }
+    if (mThumbOk.has(u)) { img.onload = () => mPortrait(img); img.crossOrigin = 'anonymous'; img.src = u; return; }
     mThumbWait.add(img); mThumbObs.observe(img);
   });
 }
 const mThumbOk = new Set();
 function mPump() {
-  while (mThumbActive.size < 6) {
+  while (mThumbActive.size < 8) {
     let best = null, bestScore = Infinity;
     for (const img of mThumbWait) {
       if (!img._near) continue;
@@ -250,12 +252,16 @@ function mPump() {
     const img = best;
     const done = (ok) => {
       mThumbActive.delete(img);
-      if (ok) { mPortrait(img); mThumbOk.add(img.dataset.thumb); if (mThumbOk.size > 1500) mThumbOk.delete(mThumbOk.values().next().value); }
-      else img.style.opacity = 0;
+      if (ok) { mPortrait(img); if (!img._fb) mThumbOk.add(img.dataset.thumb); if (mThumbOk.size > 1500) mThumbOk.delete(mThumbOk.values().next().value); }
+      else if (!img._fb && img.src.includes('/media/thumb?') && !/\.(mp4|webm|m3u8)|video\.twimg/i.test(decodeURIComponent(img.src))) {
+        // server cũ (chưa có ảnh thu nhỏ) / không thu nhỏ được ⇒ thử ảnh gốc qua /m như trước, 1 lần
+        img._fb = true; mThumbActive.add(img); img.src = img.src.replace('/media/thumb?', '/m?'); return;
+      } else img.style.opacity = 0;
       mPump();
     };
     img.onload = () => done(true);
     img.onerror = () => done(false);
+    img.crossOrigin = 'anonymous'; // request CORS ⇒ sw.js lưu được ảnh bìa (ảnh opaque không lưu)
     img.src = img.dataset.thumb;
   }
 }
@@ -296,7 +302,7 @@ function mAlbumCardHtml(b, showFolder, extraSub = '') {
   // Bộ có video (twitter) ⇒ mở thẳng màn lướt video kiểu TikTok (reels.js); nút ảnh trên thanh sang xem ảnh
   return `<a class="mcard" data-album="1" href="${mAlbumHref(b)}" data-id="${b.id}">
     <div class="thumb">
-      <img data-thumb="${esc(mP(b.src, b.cover))}" alt="">
+      <img data-thumb="${esc(mPT(b.src, b.cover))}" alt="">
       ${mFavBtn(b.id)}
       ${b.at && Date.now() / 1000 - b.at < 7 * 86400 ? `<span class="badge left${b.lastChap ? ' top' : ''}">MỚI</span>` : ''}
       ${b.lastChap ? `<span class="badge chap" data-chap="#/img/view/${b.id}?c=${b.chapN}">${esc(b.lastChap)}</span>` : ''}
@@ -319,7 +325,7 @@ document.addEventListener('click', (e) => {
 const mItem = (kind, v, showFolder, sub) => (kind === 'img' ? mAlbumCardHtml(v, showFolder, sub) : mCardHtml(v, showFolder, sub));
 function mFolderCardHtml(kind, p) {
   const n = M.data[kind].tree.get(p), cov = n.cover;
-  const url = cov ? (kind === 'img' ? mP(cov.src, cov.cover) : mThumb(cov)) : '';
+  const url = cov ? (kind === 'img' ? mPT(cov.src, cov.cover) : mThumb(cov)) : '';
   return `<a class="fcard" href="${esc(mFolderLink(kind, p))}">
     <div class="fimg">${icon('folder')}${url ? `<img data-thumb="${esc(url)}" alt="">` : ''}</div>
     <div style="min-width:0;flex:1"><div class="fname" title="${esc(mLast(p))}">${esc(mLast(p))}</div>
@@ -734,7 +740,7 @@ async function mRenderWatch(id, root) {
   if (v.kind === 'hls') await mNeedHls();
   if (!$('mPlayerBox')) return; // đã rời trang trong lúc chờ
   M.hp = LCPlayer.mount($('mPlayerBox'), {
-    src: mP(v.src, v.media), kind: v.kind, id: v.id, title: v.title, poster: v.thumb ? mThumb(v) : '', duration: v.dur,
+    src: mP(v.src, v.media), kind: v.kind, id: v.id, title: v.title, poster: v.thumb ? mP(v.src, v.thumb) : '', duration: v.dur,
     onPrev: prev ? () => { location.hash = '#/video/watch/' + prev.id; } : null,
     onNext: next ? () => { location.hash = '#/video/watch/' + next.id; } : null,
     next: next ? { titleHtml: esc(next.title), thumb: mThumb(next) } : null,
