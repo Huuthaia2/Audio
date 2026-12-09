@@ -22,7 +22,8 @@ import media_proxy  # mode Video + Hình ảnh (2026-12-07): danh mục link + p
 import web_mode     # mode Web (2026-12-08): đọc truyện từ link trang web + khung lướt web /media/px
 import lens_mode    # dịch ảnh truyện bằng Google Lens (2026-12-08): /media/lens
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # _Tool/6-Đọc truyện TTS/ -> gốc
+# Điện thoại (android/start.sh): KHO_WEB_DIR = bản repo sparse (web + Truyện + Media) ⇒ cổng 9999 phục vụ luôn web (WebHandler)
+BASE_DIR = os.environ.get('KHO_WEB_DIR') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # _Tool/6-Đọc truyện TTS/ -> gốc
 TOMTAT_DIR = os.path.join(BASE_DIR, "Truyện", "3-Tóm tắt", "2-truyencogiaothao")
 RAW_DIR = os.path.join(BASE_DIR, "Truyện", "2-truyencogiaothao")
 
@@ -477,18 +478,48 @@ class PublicHandler(StoryHandler):
             print(f"!!! LỖI SERVER (tunnel POST): {e}")
 
 
+# --- WEB TRÊN ĐIỆN THOẠI QUA TAILSCALE (2026-12-09) ---
+# Máy khác (iPhone / PC cùng tài khoản Tailscale) mở thẳng http://<IP Tailscale điện thoại>:9999 ⇒ web + Video/Ảnh + lịch sử
+# cùng 1 server, không cần GitHub Pages / Cloudflare Tunnel. Không mã khoá: chỉ nghe IP Tailscale (+ 127.0.0.1) ⇒ chỉ máy
+# trong tailnet vào được, máy lạ cùng wifi thì không. http (không phải https) ⇒ không có service worker ⇒ file web gửi
+# `no-cache` (đổi code là thấy ngay, không đổi ⇒ 304) — giống web_server.py của bat 3.
+class WebHandler(StoryHandler):
+    # Python đoán kiểu file theo máy (Windows: registry ⇒ .js thành text/plain) ⇒ ghi cứng
+    extensions_map = {**StoryHandler.extensions_map, '.js': 'text/javascript', '.css': 'text/css',
+                      '.json': 'application/json', '.html': 'text/html', '.svg': 'image/svg+xml', '.gz': 'application/gzip'}
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=BASE_DIR, **kw)
+
+    def end_headers(self):
+        p = urlparse(self.path).path
+        if not (p == '/m' or p.startswith(('/media/', '/api/', '/tts', '/trung'))):  # API tự đặt Cache-Control riêng
+            self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
+
 if __name__ == '__main__':
     port = 9999
-    server = ThreadedHTTPServer((os.environ.get('KHO_BIND', '0.0.0.0'), port), StoryHandler)  # Android: 127.0.0.1
+    handler = WebHandler if os.environ.get('KHO_WEB_DIR') else StoryHandler
+    server = ThreadedHTTPServer((os.environ.get('KHO_BIND', '0.0.0.0'), port), handler)  # Android: 127.0.0.1
     PublicHandler.key = load_public_key()
     web_mode.PX_KEY = PublicHandler.key
     web_mode.start()
     pub = ThreadedHTTPServer(('127.0.0.1', PUBLIC_PORT), PublicHandler)
     threading.Thread(target=pub.serve_forever, daemon=True).start()
+    ts = ''
+    if os.environ.get('KHO_TAILSCALE'):
+        from tunnel import tailscale_ip
+        ts = tailscale_ip()
+        if ts:
+            tsv = ThreadedHTTPServer((ts, port), handler)
+            threading.Thread(target=tsv.serve_forever, daemon=True).start()
     print("========================================")
     print(f"🌟 TTS PROXY - ĐA LUỒNG SIÊU ỔN ĐỊNH")
     print(f"🌟 Đang chạy tại: http://localhost:{port}")
     print(f"🌟 Cổng cho tunnel (điện thoại): 127.0.0.1:{PUBLIC_PORT}")
+    if os.environ.get('KHO_TAILSCALE'):
+        print(f"🌟 Tailscale: http://{ts}:{port}" if ts else "[!] Chưa thấy Tailscale (app Tailscale chưa bật?) ⇒ chưa mở web cho máy khác")
     print("========================================")
     try:
         server.serve_forever()

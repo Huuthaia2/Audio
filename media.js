@@ -10,6 +10,9 @@
 // điện thoại mở link Pages ⇒ dùng link Cloudflare Tunnel (_Tool/10. Mo Video Anh cho dien thoai.bat ⇒ tunnel.py ghi
 // {url, key} vào Gist đồng bộ lịch sử; history.js đọc ⇒ mServerSet). Qua tunnel mọi lời gọi phải kèm ?k=<mã khoá>.
 const MLOCAL = location.protocol === 'https:' ? 'http://127.0.0.1:9999' : `http://${location.hostname || '127.0.0.1'}:9999`;
+// Web mở thẳng từ server (điện thoại qua Tailscale: http://100.x:9999, story_server WebHandler) ⇒ API cùng gốc, không mã khoá,
+// không cần link tunnel trong Gist (2026-12-09)
+const M_SELF = MLOCAL === location.origin;
 let MAPI = MLOCAL, MKEY = '';
 const mK = (sep) => (MKEY ? `${sep}k=${encodeURIComponent(MKEY)}` : '');
 const mU = (path) => MAPI + path + mK(path.includes('?') ? '&' : '?');
@@ -95,12 +98,14 @@ async function mTry(base, key, ms) {
 }
 // Link tunnel đã biết (lưu từ lần đồng bộ Gist trước): {url, key, t}
 const mRemote = () => { try { const j = JSON.parse(lsGet('mServer')); return j && j.url ? j : null; } catch (e) { return null; } };
+// Server nhận lịch sử (history.js): web mở từ chính server ⇒ server đó; còn lại ⇒ link tunnel
+const mHistServer = () => (M_SELF ? { url: MLOCAL, key: '' } : mRemote());
 // Điện thoại đã có link tunnel ⇒ khỏi dò 127.0.0.1 (Chrome Android mới hỏi quyền "mạng cục bộ", phiền mà vô ích)
 const M_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 async function mPing() {
   const rem = mRemote();
   const [loc, ok] = await Promise.all([
-    rem && M_MOBILE ? false : mTry(MLOCAL, '', 2500),
+    rem && M_MOBILE && !M_SELF ? false : mTry(MLOCAL, '', 2500),
     rem ? mTry(rem.url, rem.key, 8000) : false,
   ]);
   if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare

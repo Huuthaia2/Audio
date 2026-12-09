@@ -143,7 +143,7 @@ async function pullGist() {
   return true;
 }
 
-const histServer = () => (typeof mRemote === 'function' ? mRemote() : null);
+const histServer = () => (typeof mHistServer === 'function' ? mHistServer() : null);
 
 async function serverHist(keepalive = false) {
   const r = histServer();

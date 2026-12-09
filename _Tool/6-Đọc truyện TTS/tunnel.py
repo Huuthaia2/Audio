@@ -18,6 +18,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -128,6 +129,20 @@ def gist_url(cfg):
 
 
 # ---------------------------------------------------------------- server + cloudflared
+def tailscale_ip():
+    """IP Tailscale (100.x) của máy này, '' nếu Tailscale chưa bật. Không gửi gói nào: chỉ hỏi máy sẽ đi đường nào tới
+    100.100.100.100 (DNS của Tailscale) ⇒ không cần quyền đọc card mạng (Termux)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(('100.100.100.100', 53))
+        ip = s.getsockname()[0]
+        return ip if ip.startswith('100.') else ''
+    except OSError:
+        return ''
+    finally:
+        s.close()
+
+
 def ping(port, key=''):
     try:
         with urllib.request.urlopen(f'http://127.0.0.1:{port}/media/ping' + (f'?k={key}' if key else ''), timeout=3) as r:
@@ -232,6 +247,19 @@ def main():
         save_cfg(cfg)
     if not ensure_server(cfg['key']):
         return 1
+    ts = tailscale_ip() if os.environ.get('KHO_TAILSCALE') else ''
+    if ts:
+        say(f'\nWeb qua Tailscale: http://{ts}:{LOCAL_PORT}   (máy khác cùng tài khoản Tailscale mở link này)')
+    if '--no-tunnel' in sys.argv:  # chỉ Tailscale (android/start.sh: kho ts) ⇒ không cloudflared, không ghi Gist
+        if not ts:
+            say('[!] Chưa thấy Tailscale — bật app Tailscale rồi gõ lại lệnh.')
+            return 1
+        say('Muốn tắt: Ctrl+C.')
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            return 0
     exe = cloudflared_path()
     stop = {}
     try:

@@ -10,6 +10,14 @@ DIEN THOAI ANDROID LAM SERVER (Video + Hinh anh cho cac may khac xem qua web Git
 4. Cai dat > Ung dung > Termux > Pin: chon "Khong han che" (khong thi Android tat server khi tat man hinh)
 5. Cac dien thoai khac: mo web, bat Dong bo lich su cung token -> hien nut Video / Hinh anh
 
+WEB QUA TAILSCALE (khong can GitHub Pages / Cloudflare Tunnel):
+  - Cai app Tailscale (CH Play) tren dien thoai nay + iPhone / PC, dang nhap CUNG 1 tai khoan, bat len.
+  - Cai dat > Ung dung > Tailscale > Pin: "Khong han che" (giong Termux).
+  - Go  kho     -> chay ca tunnel (web GitHub Pages) va Tailscale
+    Go  kho ts  -> CHI Tailscale. Termux in dong "Web qua Tailscale: http://100.x.x.x:9999"
+  - May khac mo dung link do. Lan dau go kho se tai them web + Truyen tu GitHub (~2,3 GB, lau).
+  - Link http (khong https) => khong co che do offline cua app ghim; moi lan mo deu lay ban moi tu dien thoai.
+
 Danh muc Media: moi lan go  kho  tu tai ban moi nhat tu GitHub (repo Audio) - PC lay link moi xong push git la du.
 Can them: _media_link (src_*.py) + thu muc tool nguon (buondua, e-hentai...) - chep vao Download/KhoServer roi chay lai buoc 2.
 
