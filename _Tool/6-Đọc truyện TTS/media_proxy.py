@@ -14,6 +14,7 @@ Trang nguồn chặn hot-link (Referer, Origin, cookie) ⇒ web không lấy th�
 import gzip
 import hashlib
 import importlib.util
+import inspect
 import ipaddress
 import re
 import json
@@ -275,7 +276,7 @@ def handle(h, path, qs):
     elif path == '/media/update':
         _json(h, update_media())
     elif path == '/media/add':
-        _json(h, start_add(qs.get('u', [''])[0]))
+        _json(h, start_add(qs.get('u', [''])[0], qs.get('f', [''])[0]))
     elif path == '/media/add/log':
         f = qs.get('from', ['0'])[0]
         _json(h, add_status(int(f) if f.isdigit() else 0))
@@ -455,7 +456,7 @@ def _pick(link, srcs):
     return None
 
 
-def start_add(text):
+def start_add(text, folder=''):
     os.environ.setdefault('KHO_MEDIA_DIR', MEDIA_DIR)  # media_catalog đọc lúc import ⇒ ghi đúng thư mục server đang đọc
     if LINK_DIR not in sys.path:
         sys.path.insert(0, LINK_DIR)
@@ -484,7 +485,7 @@ def start_add(text):
         _add['base'] += len(_add['log'])
         _add['log'] = []
         frm = _add['base']
-    threading.Thread(target=_run_add, args=(mc, groups, bad), daemon=True).start()
+    threading.Thread(target=_run_add, args=(mc, groups, bad, folder.strip().strip('/')), daemon=True).start()
     return {'ok': True, 'from': frm}
 
 
@@ -498,7 +499,7 @@ def _heartbeat():
             _add_log(f'   … vẫn đang chạy ({sec // 60} phút {sec % 60}s)' if sec >= 60 else f'   … vẫn đang chạy ({sec}s)')
 
 
-def _run_add(mc, groups, bad):
+def _run_add(mc, groups, bad, folder=''):
     res = {'added': 0}
     _add['last'] = time.time()
     threading.Thread(target=_heartbeat, daemon=True).start()
@@ -511,7 +512,13 @@ def _run_add(mc, groups, bad):
             try:
                 cat = mc.Catalog(ad.KIND, ad.SRC)
                 before = len(cat.items)
-                ad.add_links(cat, '\n'.join(links), _add_log, lambda: False, False)
+                kw = {}
+                if folder:  # ô "Thư mục" trên web ⇒ chỉ nguồn có tham số folder (e-hentai) mới hiểu
+                    if 'folder' in inspect.signature(ad.add_links).parameters:
+                        kw['folder'] = folder
+                    else:
+                        _add_log(f'[!] {ad.NAME} chưa hỗ trợ chọn thư mục — lưu như cũ')
+                ad.add_links(cat, '\n'.join(links), _add_log, lambda: False, False, **kw)
                 n = len(cat.items) - before
                 res['added'] += n
                 _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {len(cat.items)}) =====')

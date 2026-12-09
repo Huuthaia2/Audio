@@ -798,7 +798,7 @@ async function mRoute() {
   if (!m) return;
   const [, kind, page, id, qs] = m, params = new URLSearchParams(qs || '');
   if (!(M.ok || (await M_READY, M.ok))) {
-    root.innerHTML = `<div class="empty">${icon('cloud')} Chưa bật server trên máy (cửa sổ "TTS proxy", cổng 9999).<br><small>Trên máy: chạy _Tool/3. Mở web trên máy.bat. Điện thoại: chạy _Tool/10. Mo Video Anh cho dien thoai.bat trên máy + bật Đồng bộ lịch sử.</small></div>`;
+    root.innerHTML = `<div class="empty">${icon('cloud')} Chưa bật server trên máy (cửa sổ "TTS proxy", cổng 9999).<br><small>Trên máy: chạy _Tool/3. Mở web trên máy.bat. Điện thoại: chạy _Tool/10. Mo Video Anh cho dien thoai.bat trên máy (web tự nhận link server).</small></div>`;
     return;
   }
   // Rời trang xem / trình đọc ⇒ dừng video, lưu vị trí
@@ -950,6 +950,8 @@ function mAddModal() {
       <div class="modal-head">${icon('plus')} Thêm link vào kho<button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
       <p>Dán link video, bộ ảnh hoặc kênh / tag (mỗi dòng 1 link). Server tự nhận nguồn, lấy link vào kho rồi đẩy lên GitHub — PC <code>git pull</code> là có.</p>
       <textarea id="mAddText" class="madd-text" rows="4" placeholder="https://..." spellcheck="false" autocomplete="off"></textarea>
+      <input id="mAddFolder" class="madd-text madd-folder" list="mAddFolders" placeholder="Thư mục lưu (để trống = như cũ; hiện chỉ e-hentai)" spellcheck="false" autocomplete="off">
+      <datalist id="mAddFolders"></datalist>
       <div class="log-text madd-log" id="mAddLog"></div>
       <div class="modal-foot"><button class="icon-btn primary" id="mAddGo">${icon('plus', 'sm')} Lấy link</button></div></div>`;
     document.body.appendChild(m);
@@ -959,7 +961,8 @@ function mAddModal() {
       if (!text) return showToast('Chưa dán link', 'error');
       $('mAddGo').disabled = true;
       try {
-        const j = await (await fetch(mU('/media/add?u=' + encodeURIComponent(text)), { cache: 'no-store' })).json();
+        const f = $('mAddFolder').value.trim();
+        const j = await (await fetch(mU('/media/add?u=' + encodeURIComponent(text) + (f ? '&f=' + encodeURIComponent(f) : '')), { cache: 'no-store' })).json();
         if (!j.ok) throw new Error(j.err || 'lỗi');
         mAddFrom = j.from; $('mAddLog').textContent = ''; $('mAddText').value = '';
         mAddPoll();
@@ -969,6 +972,10 @@ function mAddModal() {
       }
     };
   }
+  // gợi ý thư mục: các thư mục catalog đang có (danh sách đã tải)
+  const fs = new Set();
+  for (const k in M.data) for (const v of M.data[k]?.all || []) if (v.folder) fs.add(v.folder);
+  $('mAddFolders').innerHTML = [...fs].sort().map((f) => `<option value="${esc(f)}">`).join('');
   m.hidden = false;
   mAddPoll();
   setTimeout(() => $('mAddText').focus(), 50);

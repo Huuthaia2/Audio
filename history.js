@@ -154,11 +154,6 @@ async function serverHist(keepalive = false) {
 function setSyncState(st, msg = '') {
   sync.state = st;
   sync.msg = msg;
-  const b = $('syncBtn');
-  if (!b) return;
-  b.className = 'hm-item sync-' + st;
-  $('moreBtn')?.classList.toggle('sync-err', st === 'err'); // lỗi đồng bộ ⇒ nút ⋯ đỏ cho dễ thấy
-  b.title = { off: 'Server đang tắt — lịch sử lưu trên máy này', busy: 'Đang đồng bộ...', ok: 'Đã đồng bộ lịch sử', err: 'Lỗi đồng bộ: ' + msg }[st];
 }
 
 // Đồng bộ ngay: gửi lên server + gộp bản chung. Lỗi ⇒ đọc Gist (có thể link server vừa đổi) rồi thử lại 1 lần.
@@ -198,13 +193,6 @@ document.addEventListener('visibilitychange', () => {
     if (sync.dirty && histServer()) { sync.dirty = false; clearTimeout(sync.timer); sync.timer = null; serverHist(true).catch(() => { sync.dirty = true; }); }
   } else syncNow();
 });
-
-// Nút "Đồng bộ lịch sử": bấm là đồng bộ ngay + báo kết quả
-$('syncBtn').onclick = async () => {
-  sync.gistAt = 0;   // bấm tay ⇒ đọc lại Gist luôn (lấy link server mới nhất)
-  await syncNow();
-  showToast(sync.state === 'ok' ? 'Đã đồng bộ lịch sử' : sync.state === 'off' ? 'Server đang tắt — lịch sử lưu trên máy này, bật server sẽ tự đồng bộ' : 'Lỗi đồng bộ: ' + sync.msg, sync.state === 'ok' ? 'success' : undefined);
-};
 
 setSyncState('off');
 syncNow();
