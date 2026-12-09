@@ -20,9 +20,11 @@ const M = {
   data: {},           // kind ⇒ { all, byId, tree }
   loading: {},        // kind ⇒ Promise
   loadAt: {},         // kind ⇒ lúc hỏi danh sách gần nhất
+  sig: {},            // kind ⇒ dấu nội dung danh sách lần tải trước (không đổi ⇒ khỏi vẽ lại)
   hp: null,           // LCPlayer đang mở
   vid: null,          // <video> đang mở
 };
+const mHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h >>> 0; };
 const KINDS = {
   video: { base: '#/video', label: 'Video', unit: 'video', home: 'Video', allLabel: 'Tất cả video', resume: 'Lịch sử xem', empty: 'Chưa có video nào.' },
   img: { base: '#/img', label: 'Hình ảnh', unit: 'bộ', home: 'Hình ảnh', allLabel: 'Tất cả bộ ảnh', resume: 'Lịch sử đọc', empty: 'Chưa có bộ ảnh nào.' },
@@ -125,8 +127,13 @@ function mLoad(kind) {
   M.loadAt[kind] = Date.now();
   return (M.loading[kind] = fetch(mU(`/media/list?kind=${kind}`), { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
-  }).then((list) => {
+    return r.text();
+  }).then((txt) => {
+    // danh sách y hệt lần trước ⇒ giữ nguyên dữ liệu cũ (mRoute so .all để biết có cần vẽ lại không)
+    const sig = txt.length + ':' + mHash(txt);
+    if (M.data[kind] && M.sig[kind] === sig) return M.data[kind];
+    M.sig[kind] = sig;
+    const list = JSON.parse(txt);
     for (const v of list) {
       v.f0 = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
       if (v.upd != null) v.upd = mSec(v.upd);
@@ -220,8 +227,15 @@ const mThumbObs = new IntersectionObserver((es) => { for (const e of es) e.targe
 function mWatchThumbs(root) {
   for (const img of mThumbActive) if (!img.isConnected) { img.removeAttribute('src'); mThumbActive.delete(img); }
   for (const img of mThumbWait) if (!img.isConnected) { mThumbObs.unobserve(img); mThumbWait.delete(img); }
-  root.querySelectorAll('img[data-thumb]').forEach((img) => { if (!img.dataset.thumb) return; mThumbWait.add(img); mThumbObs.observe(img); });
+  root.querySelectorAll('img[data-thumb]').forEach((img) => {
+    const u = img.dataset.thumb;
+    if (!u) return;
+    // ảnh đã tải được ⇒ gán thẳng (trình duyệt còn giữ trong bộ nhớ) — vẽ lại danh sách không còn nháy trắng rồi hiện lại
+    if (mThumbOk.has(u)) { img.onload = () => mPortrait(img); img.src = u; return; }
+    mThumbWait.add(img); mThumbObs.observe(img);
+  });
 }
+const mThumbOk = new Set();
 function mPump() {
   while (mThumbActive.size < 6) {
     let best = null, bestScore = Infinity;
@@ -234,7 +248,12 @@ function mPump() {
     if (!best) return;
     mThumbWait.delete(best); mThumbObs.unobserve(best); mThumbActive.add(best);
     const img = best;
-    const done = (ok) => { mThumbActive.delete(img); if (ok) mPortrait(img); else img.style.opacity = 0; mPump(); };
+    const done = (ok) => {
+      mThumbActive.delete(img);
+      if (ok) { mPortrait(img); mThumbOk.add(img.dataset.thumb); if (mThumbOk.size > 1500) mThumbOk.delete(mThumbOk.values().next().value); }
+      else img.style.opacity = 0;
+      mPump();
+    };
     img.onload = () => done(true);
     img.onerror = () => done(false);
     img.src = img.dataset.thumb;
@@ -350,11 +369,18 @@ function mFitPer(kind, root) {
   return Math.max(n, Math.round(M_PER[kind] / n) * n);
 }
 
-// Chạm để dừng trang đang trôi (điện thoại) KHÔNG tính là bấm mở thẻ (Local Cinema SCROLL_GUARD)
-let mLastScroll = 0;
+// Chạm để dừng trang đang trôi (điện thoại) KHÔNG tính là bấm mở thẻ (Local Cinema SCROLL_GUARD).
+// Trước chỉ chặn click trong 350ms sau lần cuộn cuối ⇒ chạm GIỮ để dừng rồi mới thả (> 350ms) vẫn mở nhầm (anh Thai
+// 2026-12-09). Giờ: chạm xuống lúc trang còn đang trôi (cuộn < 120ms trước) ⇒ cả cú chạm đó chỉ để dừng, giữ bao lâu cũng
+// không mở, không bật menu giữ thẻ. Áp cho mọi danh sách: Video / Hình ảnh / Web (#mediaView), Thư viện, Lịch sử truyện.
+let mLastScroll = 0, mStopTap = false;
+const M_TAP_LISTS = '#mediaView, #libView, #histView';
 addEventListener('scroll', () => { mLastScroll = Date.now(); }, { passive: true, capture: true });
+document.addEventListener('touchstart', () => { mStopTap = Date.now() - mLastScroll < 120; }, { passive: true, capture: true });
 document.addEventListener('click', (e) => {
-  if (Date.now() - mLastScroll < 350 && e.target.closest('.mv a.mcard, .mv a.fcard')) { e.preventDefault(); e.stopPropagation(); }
+  const stop = mStopTap || Date.now() - mLastScroll < 350;
+  mStopTap = false;
+  if (stop && e.target.closest(M_TAP_LISTS) && e.target.closest('a, button, [data-uid], .mcard, .fcard')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
 // Rê chuột 500ms trên thẻ video mp4 ⇒ xem trước tắt tiếng từ ~30% (HLS bỏ qua: phải nạp hls.js cho từng thẻ)
@@ -415,7 +441,7 @@ document.addEventListener('contextmenu', (e) => {
   let t = null, sx = 0, sy = 0, fired = false;
   document.addEventListener('touchstart', (e) => {
     const card = e.target.closest('.mv .mcard');
-    if (!card || e.touches.length > 1) return;
+    if (!card || e.touches.length > 1 || mStopTap) return; // chạm để dừng trang đang trôi ⇒ không bật menu
     fired = false; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
     t = setTimeout(() => { fired = true; mShowMenu(card, sx, sy); }, 550);
   }, { passive: true });
@@ -821,9 +847,19 @@ async function mRoute() {
   $('favBtn').href = KINDS[kind].base + '/fav'; $('histBtn').href = KINDS[kind].base + '/history';
   document.querySelector('header .logo').href = KINDS[kind].base; // logo ⇒ trang chủ của mode đang xem
   $('favBtn').classList.toggle('active', page === 'fav'); $('histBtn').classList.toggle('active', page === 'history');
-  if (!M.data[kind]) root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang tải danh sách...</div>';
-  try { await mLoad(kind); } catch (e) { root.innerHTML = `<div class="empty">Không tải được danh sách: ${esc(e.message)}</div>`; return; }
-  if (location.hash !== h) return; // đã chuyển trang trong lúc tải
+  // Đã có danh sách ⇒ vẽ NGAY bằng bản đang có, hỏi lại server chạy ngầm (qua tunnel điện thoại mất vài giây ⇒ trước đây
+  // bấm sang trang thì trang cũ đứng nguyên rồi mới nháy sang, anh Thai 2026-12-09); bản mới khác thật ⇒ vẽ lại trang này.
+  const old = M.data[kind], load = mLoad(kind);
+  if (old) load.then((d) => {
+    // chỉ vẽ lại trang danh sách (trang xem / trình đọc đang mở thì để yên, lần mở sau tự dùng bản mới)
+    if (d.all !== M.data[kind]?.all || d.all === old.all || location.hash !== h || (page && page !== 'history' && page !== 'fav')) return;
+    mRoute();
+  }, () => {});
+  else {
+    root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang tải danh sách...</div>';
+    try { await load; } catch (e) { root.innerHTML = `<div class="empty">Không tải được danh sách: ${esc(e.message)}</div>`; return; }
+    if (location.hash !== h) return; // đã chuyển trang trong lúc tải
+  }
   const key = kind + '|' + (page || '') + '|' + (id || '');
   if (page === 'watch') { if (key !== mLastKey || !M.hp) { mDestroyPlayer(); await mRenderWatch(id, root); } }
   else if (page === 'view') irOpen(M.data.img, id, params, root);
