@@ -15,7 +15,10 @@ WEB QUA TAILSCALE (khong can GitHub Pages / Cloudflare Tunnel):
   - Cai dat > Ung dung > Tailscale > Pin: "Khong han che" (giong Termux).
   - Go  kho     -> chay ca tunnel (web GitHub Pages) va Tailscale
     Go  kho ts  -> CHI Tailscale. Termux in dong "Web qua Tailscale: http://100.x.x.x:9999"
-  - May khac mo dung link do. Lan dau go kho se tai them web + Truyen tu GitHub (~2,3 GB, lau).
+  - May khac mo dung link do.
+  - Web + Truyen + code server KHONG qua git: tren PC chay "_Tool/11. Day web sang dien thoai.bat"
+    (dien thoai cam cap / adb) => chi gui file moi / da doi vao ~/kho/web, ~/kho/server. Web doi thay ngay;
+    code server doi thi go lai kho. Media van dong bo qua git (o xa van co link moi).
   - Link http (khong https) => khong co che do offline cua app ghim; moi lan mo deu lay ban moi tu dien thoai.
 
 Danh muc Media: moi lan go  kho  tu tai ban moi nhat tu GitHub (repo Audio) - PC lay link moi xong push git la du.

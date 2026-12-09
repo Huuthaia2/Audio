@@ -370,9 +370,7 @@ def git_sync():
             return {'ok': False, 'err': 'git fetch lỗi (mất mạng?): ' + (r.stderr or r.stdout).strip()[:300], 'pending': len(mine)}
         if mine:
             _git('branch', '-f', 'kho-local', 'HEAD')  # giữ chỗ để quay lại nếu ghép lỗi
-        # Điện thoại có cả web + Truyện (blob:none) ⇒ reset tải file truyện mới, có thể > 3 phút; git bị giết giữa chừng
-        # để lại index.lock ⇒ mọi lệnh git sau lỗi
-        _git('reset', '-q', '--hard', 'origin/main', timeout=1800)
+        _git('reset', '-q', '--hard', 'origin/main')
         _git('clean', '-qfd')
         for c in mine:
             r = _git('-c', 'user.name=Huuthaia2', '-c', 'user.email=Huuthaia2@users.noreply.github.com',
