@@ -997,7 +997,7 @@ function mAddModal() {
       <div class="modal-head">${icon('plus')} Thêm link vào kho<button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
       <p>Dán link video, bộ ảnh hoặc kênh / tag (mỗi dòng 1 link). Server tự nhận nguồn, lấy link vào kho rồi đẩy lên GitHub — PC <code>git pull</code> là có.</p>
       <textarea id="mAddText" class="madd-text" rows="4" placeholder="https://..." spellcheck="false" autocomplete="off"></textarea>
-      <input id="mAddFolder" class="madd-text madd-folder" list="mAddFolders" placeholder="Thư mục lưu (để trống = như cũ; hiện chỉ e-hentai)" spellcheck="false" autocomplete="off">
+      <input id="mAddFolder" class="madd-text madd-folder" list="mAddFolders" placeholder="Thư mục lưu (để trống = như cũ; e-hentai, buondua)" spellcheck="false" autocomplete="off">
       <datalist id="mAddFolders"></datalist>
       <div class="log-text madd-log" id="mAddLog"></div>
       <div class="modal-foot"><button class="icon-btn primary" id="mAddGo">${icon('plus', 'sm')} Lấy link</button></div></div>`;

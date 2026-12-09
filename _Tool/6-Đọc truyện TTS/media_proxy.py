@@ -516,7 +516,7 @@ def _run_add(mc, groups, bad, folder=''):
                 cat = mc.Catalog(ad.KIND, ad.SRC)
                 before = len(cat.items)
                 kw = {}
-                if folder:  # ô "Thư mục" trên web ⇒ chỉ nguồn có tham số folder (e-hentai) mới hiểu
+                if folder:  # ô "Thư mục" trên web ⇒ chỉ nguồn có tham số folder (e-hentai, buondua) mới hiểu
                     if 'folder' in inspect.signature(ad.add_links).parameters:
                         kw['folder'] = folder
                     else:

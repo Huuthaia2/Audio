@@ -884,8 +884,12 @@ const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 // v > 0 = lần tải lại thứ v của câu ⇒ thêm &r=v cho địa chỉ khác đi (Google vẫn trả đúng câu đó). Nhật ký iPhone 2026-11-26:
 // câu kẹt ở 0s (Google gửi file không báo độ dài, iPhone thỉnh thoảng không chịu) mà tải lại ĐÚNG địa chỉ cũ thì kẹt y như cũ
 // cả 3 lần ⇒ đổi địa chỉ để iPhone coi là yêu cầu mới.
-const ttsUrl = (t, v = 0) => (isLocal
-  ? `http://127.0.0.1:9999/tts?q=${encodeURIComponent(t)}`
+// Web mở thẳng từ server (điện thoại host qua Tailscale: http://100.x:9999) ⇒ dùng trạm /tts của CHÍNH server đó (2026-12-09).
+// Trước dùng trạm Cloudflare ⇒ trạm chỉ nhận GitHub Pages / localhost ⇒ 403 ⇒ quay về gọi thẳng Google ⇒ khựng giữa các câu.
+const TTS_SELF = isLocal ? 'http://127.0.0.1:9999/tts?q='
+  : (location.protocol === 'http:' && location.port === '9999' ? location.origin + '/tts?q=' : '');
+const ttsUrl = (t, v = 0) => (TTS_SELF
+  ? `${TTS_SELF}${encodeURIComponent(t)}`
   : `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=vi&q=${encodeURIComponent(t)}`) + (v ? `&r=${v}` : '');
 let segVariant = 0, segVariantKey = null; // số lần đã tải lại câu đang đọc (đổi câu ⇒ về 0)
 
@@ -895,7 +899,7 @@ let segVariant = 0, segVariantKey = null; // số lần đã tải lại câu đ
 // ⇒ tải sẵn MEM_AHEAD câu kế kể cả lúc tắt màn hình; dò đúng chỗ BẮT ĐẦU / HẾT TIẾNG của từng file (giải mã âm thanh) để
 // nối câu sát nhau; phát từ blob (biết độ dài ⇒ iPhone không kẹt 0s). Trạm lỗi ⇒ tự quay về gọi thẳng Google như cũ.
 // =====================================================================
-const TTS_FETCH = isLocal ? 'http://127.0.0.1:9999/tts?q=' : 'https://khotruyen-tts.7--loudflare.workers.dev/tts?q=';
+const TTS_FETCH = TTS_SELF || 'https://khotruyen-tts.7--loudflare.workers.dev/tts?q=';
 const MEM_AHEAD = 6, MEM_MAX = 30, MEM_PAR = 3;
 const MEM = new Map();          // câu ⇒ { st: 'loading' | 'ok' | 'err', url (blob), lead, end, dur }
 let memBusy = 0, memFails = 0;  // memFails: trạm lỗi liên tiếp ≥ 5 ⇒ thôi dùng trạm (quay về Google trực tiếp)
