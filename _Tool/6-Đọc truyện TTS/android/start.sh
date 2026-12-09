@@ -3,6 +3,8 @@
 #   kho      server + Cloudflare Tunnel (web GitHub Pages) + web qua Tailscale nếu app Tailscale đang bật
 #   kho ts   CHỈ Tailscale: máy khác mở http://<IP Tailscale điện thoại>:9999 — không cần GitHub Pages / tunnel
 termux-wake-lock 2>/dev/null   # giữ chạy khi tắt màn hình (thông báo Termux hiện "wake lock held")
+# Server lần trước còn sống (script bị ngắt trước dòng pkill cuối file) ⇒ tunnel.py dùng lại bản CŨ ⇒ tắt trước
+pkill -f story_server.py 2>/dev/null && sleep 1
 
 # Web + truyện + danh mục Media lấy thẳng từ GitHub (repo Audio công khai): PC push git ⇒ bật lại kho là có.
 # Sparse (không tải _Tool, scratch, zzz...), depth 1. Mất mạng ⇒ dùng bản đã có.
