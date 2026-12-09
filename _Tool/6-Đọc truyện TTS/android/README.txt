@@ -1,4 +1,4 @@
-DIEN THOAI ANDROID LAM SERVER (Video + Hinh anh cho cac may khac xem qua web GitHub Pages)
+DIEN THOAI ANDROID LAM SERVER (web Kho Truyen + Video + Hinh anh cho cac may khac, qua Tailscale)
 
 1. Cai Termux tu F-Droid: https://f-droid.org/packages/com.termux/  (KHONG dung ban tren CH Play - da cu)
 2. Mo Termux, go lan luot (moi dong Enter):
@@ -8,13 +8,12 @@ DIEN THOAI ANDROID LAM SERVER (Video + Hinh anh cho cac may khac xem qua web Git
    - Lan dau hoi token GitHub quyen gist: dan token ghp_... (giong token o muc Dong bo lich su tren web)
    - Doi dong "Da ghi link vao Gist" la xong
 4. Cai dat > Ung dung > Termux > Pin: chon "Khong han che" (khong thi Android tat server khi tat man hinh)
-5. Cac dien thoai khac: mo web, bat Dong bo lich su cung token -> hien nut Video / Hinh anh
+5. Cac may khac: bat Tailscale, mo http://<IP Tailscale dien thoai>:9999 (xem muc duoi)
 
 WEB QUA TAILSCALE (khong can GitHub Pages / Cloudflare Tunnel):
   - Cai app Tailscale (CH Play) tren dien thoai nay + iPhone / PC, dang nhap CUNG 1 tai khoan, bat len.
   - Cai dat > Ung dung > Tailscale > Pin: "Khong han che" (giong Termux).
-  - Go  kho     -> chay ca tunnel (web GitHub Pages) va Tailscale
-    Go  kho ts  -> CHI Tailscale. Termux in dong "Web qua Tailscale: http://100.x.x.x:9999"
+  - Go  kho  -> Termux in dong "Web qua Tailscale: http://100.x.x.x:9999" (da bo GitHub Pages + Cloudflare Tunnel)
   - May khac mo dung link do.
   - Web + Truyen + code server KHONG qua git: tren PC chay "_Tool/11. Day web sang dien thoai.bat"
     (dien thoai cam cap / adb) => chi gui file moi / da doi vao ~/kho/web, ~/kho/server. Web doi thay ngay;

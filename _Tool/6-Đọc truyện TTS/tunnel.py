@@ -232,7 +232,7 @@ def announce(cfg, url):
 
 def main():
     say('=' * 60)
-    say('  MỞ VIDEO / HÌNH ẢNH CHO ĐIỆN THOẠI (Cloudflare Tunnel)')
+    say('  KHO TRUYỆN — SERVER QUA TAILSCALE' if '--no-tunnel' in sys.argv else '  MỞ VIDEO / HÌNH ẢNH CHO ĐIỆN THOẠI (Cloudflare Tunnel)')
     say('=' * 60)
     cfg = load_cfg()
     if not cfg.get('key'):

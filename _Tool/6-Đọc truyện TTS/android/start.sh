@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Bật server trên điện thoại. Tắt: Ctrl+C (bàn phím Termux: CTRL rồi c).
-#   kho      server + Cloudflare Tunnel (web GitHub Pages) + web qua Tailscale nếu app Tailscale đang bật
-#   kho ts   CHỈ Tailscale: máy khác mở http://<IP Tailscale điện thoại>:9999 — không cần GitHub Pages / tunnel
+#   kho   server + web qua Tailscale: máy khác (cùng tài khoản Tailscale) mở http://<IP Tailscale điện thoại>:9999
+#   (2026-12-09 bỏ GitHub Pages + Cloudflare Tunnel — app Tailscale trên điện thoại phải đang bật)
 # Web + truyện + code server: PC đẩy thẳng sang ~/kho/web, ~/kho/server bằng adb (android/day_len_dien_thoai.py), KHÔNG qua git.
 # Media: vẫn đồng bộ git (ở xa PC vẫn kéo được link mới + đẩy link thêm trên điện thoại).
 termux-wake-lock 2>/dev/null   # giữ chạy khi tắt màn hình (thông báo Termux hiện "wake lock held")
@@ -34,6 +34,6 @@ if [ -f "$HOME/kho/web/index.html" ]; then WEB=(KHO_WEB_DIR="$HOME/kho/web")
 else echo "[!] Chưa có web (~/kho/web) — trên PC chạy android/day_len_dien_thoai.py để đẩy sang."; fi
 
 export KHO_MEDIA_DIR="$MEDIA" KHO_LINK_DIR="$HOME/kho/_media_link" KHO_BIND=127.0.0.1 KHO_TAILSCALE=1 PYTHONIOENCODING=utf-8 "${WEB[@]}"
-cd "$HOME/kho/server" && if [ "$1" = ts ]; then python tunnel.py --no-tunnel; else python tunnel.py; fi
+cd "$HOME/kho/server" && python tunnel.py --no-tunnel
 pkill -f story_server.py 2>/dev/null
 termux-wake-unlock 2>/dev/null
