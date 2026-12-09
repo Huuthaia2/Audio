@@ -586,6 +586,10 @@ def _proxy(h, src, url, seg='', key=''):
             url = ad0.media_url(url, MEDIA_DIR) or url
         except Exception as e:
             print(f'[media] media_url({src}) lỗi: {e}')
+        if url == orig and hasattr(ad0, 'is_page') and ad0.is_page(orig):
+            # không lấy được link ảnh (bị chặn IP / mạng) ⇒ báo lỗi luôn, đừng tải trang HTML rồi thử lại (thêm request khi đang bị chặn)
+            _send(h, 502, b'resolve failed', 'text/plain')
+            return
         if url != orig and not _public_host(url):
             _send(h, 400, b'bad url', 'text/plain')
             return
