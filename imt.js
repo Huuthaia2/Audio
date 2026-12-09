@@ -41,7 +41,7 @@ function imtBind() {
     lsSet('imt-on', ir.mt ? '1' : '0');
     imtPaint();
     if (ir.mt) imtWant(ir.cur);
-    else { imt.q = []; imtStatus(''); imtShowAll(false); }
+    else { imtStop(); imtStatus(''); imtShowAll(false); }
   };
   const sel = irQ('rdMtLang');
   for (const ev of ['click', 'pointerdown']) sel.parentElement.addEventListener(ev, (e) => e.stopPropagation()); // không đóng menu
@@ -58,11 +58,20 @@ function imtBind() {
 }
 
 // ---- Hàng đợi: trang đang đọc trước, rồi các trang kế (dịch trước); Lens ⇒ IMT_PAR trang song song ----
-async function imtWant(i) {
+// Dịch TỪ VỊ TRÍ ĐANG ĐỌC trở về sau (2026-12-09): cuộn nhanh qua nhiều trang ⇒ chờ dừng cuộn 350ms mới xếp hàng
+// (không thì trang lướt qua cũng bị dịch); trang đang dịch dở mà đã ở phía trên (đã cuộn qua) / quá xa ⇒ huỷ, nhường chỗ.
+function imtWant(i) {
   if (!ir || !ir.mt) return;
+  imtShow(i);
+  clearTimeout(imt.wantT);
+  imt.wantT = setTimeout(() => imtWantNow(i), imt.busy ? 350 : 0);
+}
+async function imtWantNow(i) {
+  if (!ir || !ir.mt || i !== ir.cur) return;
   const r0 = ir, lens = await imtLensOk();
   if (ir !== r0 || !ir.mt) return;
   const ahead = lens ? IMT_AHEAD : IMT_AHEAD_OCR, want = [];
+  for (const [k, v] of imt.run || []) if (v.i < i || v.i > i + ahead || v.b !== ir.b.id) { v.ac.abort(); imt.run.delete(k); }
   for (let k = i; k <= i + ahead && k < ir.files.length; k++) if (!irIsVid(ir.files[k]) && !imt.cache.has(imtKey(k)) && !imt.run?.has(imtKey(k))) want.push(k);
   imt.q = want; // trang ngoài tầm (đã cuộn qua / nhảy trang) bỏ khỏi hàng đợi
   imtShow(i);
@@ -71,16 +80,17 @@ async function imtWant(i) {
 }
 async function imtPump() {
   imt.busy++;
-  imt.run ??= new Set();
+  imt.run ??= new Map();       // key ⇒ { i, b, ac } (ac: huỷ khi trang đã bị cuộn qua)
   try {
     while (ir && ir.mt && imt.q.length) {
-      const i = imt.q.shift(), key = imtKey(i), r0 = ir;
+      const i = imt.q.shift(), key = imtKey(i), r0 = ir, ac = new AbortController();
       if (imt.cache.has(key) || imt.run.has(key)) { imtShow(i); continue; }
-      imt.run.add(key);
+      imt.run.set(key, { i, b: r0.b.id, ac });
       imtProgress();
       let res;
-      try { res = await imtPage(irSrc(i), ir.lang); } catch (e) { console.warn('[dịch ảnh]', e); res = { err: e.message || String(e) }; }
-      imt.run.delete(key);
+      try { res = await imtPage(irSrc(i), ir.lang, ac.signal); } catch (e) { if (!ac.signal.aborted) console.warn('[dịch ảnh]', e); res = { err: e.message || String(e) }; }
+      if (imt.run.get(key)?.ac === ac) imt.run.delete(key);
+      if (ac.signal.aborted) continue;     // đã huỷ ⇒ không lưu lỗi, cuộn lại tới trang này sẽ dịch lại
       res.i = i; res.b = r0.b.id;
       imtPut(key, res);
       if (ir !== r0) continue;
@@ -150,7 +160,12 @@ function imtTap(t) {
   imtStatus(t.dataset.tr ? 'Ảnh gốc — chạm lại để xem bản dịch' : 'Bản dịch', 1500);
   return true;
 }
-function imtStop() { imt.q = []; }
+function imtStop() {
+  imt.q = [];
+  clearTimeout(imt.wantT);
+  for (const v of imt.run?.values() || []) v.ac.abort();
+  imt.run?.clear();
+}
 
 // =====================================================================
 // Dịch 1 ảnh: tải ⇒ đọc chữ ⇒ dịch ⇒ vẽ. Trả { url: blob ảnh đã dịch } | { url: '' } (không có chữ) | lỗi ném ra
@@ -199,11 +214,11 @@ function imtServerPath(src) {
   u.searchParams.delete('k');
   return u.pathname + u.search;
 }
-async function imtLens(src) {
+async function imtLens(src, signal) {
   const p = imtServerPath(src);
   if (!p || !(await imtLensOk())) return null;
   try {
-    const r = await fetch(mU('/media/lens?p=' + encodeURIComponent(p)));
+    const r = await fetch(mU('/media/lens?p=' + encodeURIComponent(p)), { signal });
     if (r.status === 204) return { url: '' };
     if (!r.ok) {
       const msg = (await r.text()).slice(0, 150) || 'HTTP ' + r.status;
@@ -213,16 +228,17 @@ async function imtLens(src) {
     imt.lensFail = 0;
     return { url: URL.createObjectURL(await r.blob()) };
   } catch (e) {
+    if (signal?.aborted) throw e;   // huỷ vì đã cuộn qua ⇒ không tính là Lens hỏng
     console.warn('[dịch ảnh] Lens lỗi ⇒ dùng Tesseract cho trang này:', e);
     if (++imt.lensFail >= 3) imt.lens = Promise.resolve(false);   // hỏng hẳn (Google đổi API?) ⇒ thôi gọi tới lúc đổi server
     return null;
   }
 }
 
-async function imtPage(src, lang) {
-  const viaLens = await imtLens(src);
+async function imtPage(src, lang, signal) {
+  const viaLens = await imtLens(src, signal);
   if (viaLens) return viaLens;
-  const r = await fetch(src);
+  const r = await fetch(src, { signal });
   if (!r.ok) throw new Error('tải ảnh HTTP ' + r.status);
   const blob = await r.blob();
   if (/gif/i.test(blob.type)) return { url: '' };
@@ -236,6 +252,7 @@ async function imtPage(src, lang) {
   bmp.close?.();
 
   const w = await imtWorker(lang);
+  signal?.throwIfAborted();
   const { data } = await w.recognize(c);
   const paras = imtGroups(data.lines || []);
   if (!paras.length) return { url: '' };
