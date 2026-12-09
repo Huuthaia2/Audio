@@ -116,7 +116,7 @@ function histMerge(remote) {
 // server (tunnel.py ghi) + bản lịch sử. Ghi lịch sử: gửi cả lịch sử máy này lên server (POST /media/hist) ⇒ server gộp,
 // trả bản chung, tự ghi lên Gist bằng token của nó. Server tắt ⇒ chỉ đọc Gist, thay đổi giữ trên máy, bật lại là đẩy tiếp.
 // =====================================================================
-const GIST_ID = '6b5a7dab10d46263338dd3c790004f72';
+const GIST_ID = '6b5a7dab10d46263338dd3c790004f72', GIST_OWNER = 'huuthaia2';
 const sync = { state: 'off', msg: '', dirty: false, busy: null, timer: null, gistAt: 0 };
 try { localStorage.removeItem('gistToken'); localStorage.removeItem('gistId'); } catch (e) {}
 
@@ -124,17 +124,22 @@ try { localStorage.removeItem('gistToken'); localStorage.removeItem('gistId'); }
 async function pullGist() {
   if (Date.now() - sync.gistAt < 60e3) return false;
   sync.gistAt = Date.now();
-  const res = await fetch('https://api.github.com/gists/' + GIST_ID, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
-  if (!res.ok) throw new Error(`GitHub báo lỗi ${res.status}`);
-  const g = await res.json();
-  const sv = g.files['kho-truyen-server.json'];
-  if (sv && typeof mServerSet === 'function') { try { mServerSet(JSON.parse(sv.content || 'null')); } catch (e) {} }
-  const f = g.files[HIST_FILE];
-  if (f) {
-    let txt = f.content;
-    if (f.truncated) txt = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
-    histMerge(JSON.parse(txt || '{}'));
+  let sv, hv;
+  try {
+    // Đọc qua gist.githubusercontent.com (CDN, KHÔNG tính hạn mức API 60 lần/giờ/IP — PC hết lượt ⇒ web mất link server ⇒
+    // không Media, không lịch sử chung, anh Thai 2026-12-09). ?t= ⇒ bỏ qua cache 5 phút của CDN, lấy bản mới nhất.
+    const raw = (name) => fetch(`https://gist.githubusercontent.com/${GIST_OWNER}/${GIST_ID}/raw/${name}?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.text() : r.status === 404 ? '' : Promise.reject(new Error(`GitHub báo lỗi ${r.status}`))));
+    [sv, hv] = await Promise.all([raw('kho-truyen-server.json'), raw(HIST_FILE)]);
+  } catch (e) { // dự phòng: API (có hạn mức)
+    const res = await fetch('https://api.github.com/gists/' + GIST_ID, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error(`GitHub báo lỗi ${res.status}`);
+    const g = await res.json(), f = g.files[HIST_FILE];
+    sv = g.files['kho-truyen-server.json']?.content || '';
+    hv = f ? (f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content) : '';
   }
+  if (sv && typeof mServerSet === 'function') { try { mServerSet(JSON.parse(sv)); } catch (e) {} }
+  if (hv) histMerge(JSON.parse(hv || '{}'));
   return true;
 }
 
