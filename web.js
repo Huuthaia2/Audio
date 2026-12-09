@@ -48,6 +48,7 @@ async function renderWebHome(params, root, fav = false) {
       <form class="web-url" id="webForm">
         ${icon('globe')}
         <input id="webUrl" type="text" inputmode="url" autocomplete="off" placeholder="Nhập địa chỉ trang truyện hoặc từ khoá tìm kiếm">
+        <button class="icon-btn" type="button" id="webPaste" title="Dán link vừa chép">${icon('clipboardPaste')} Dán</button>
         <button class="icon-btn" type="submit" value="browse">Lướt</button>
         <button class="icon-btn primary" type="submit" value="read" title="Lưu truyện vào danh sách rồi mở trình đọc">${icon('bookOpen')} Đọc</button>
       </form>
@@ -89,6 +90,17 @@ async function renderWebHome(params, root, fav = false) {
     if (go === 'read' && !webIsSearch(u)) location.hash = webGoHref(u);
     else if (go === 'proxy') location.hash = webBrowseHref(u);
     else window.open(u, '_blank', 'noopener');
+  };
+  // Nút "Dán": web mở qua http (Tailscale) thì trình duyệt không cho đọc clipboard ⇒ xoá ô + focus, chạm ô 1 lần ra "Dán"
+  $('webPaste').onclick = async () => {
+    const inp = $('webUrl');
+    try {
+      const t = (await navigator.clipboard.readText()).trim();
+      if (t) { inp.value = t; inp.focus(); return; }
+    } catch (e) {}
+    inp.value = '';
+    inp.placeholder = matchMedia('(pointer: coarse)').matches ? 'Chạm vào ô này → chọn “Dán”' : 'Nhấn Ctrl+V để dán';
+    inp.focus();
   };
   // Nút "Chép": http ⇒ iPhone không cho navigator.clipboard ⇒ chọn chữ + execCommand('copy')
   root.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => {
@@ -251,7 +263,9 @@ function webGroupStories(list) {
   const claim = (key, id) => { if (owner.has(key)) join(id, owner.get(key)); else owner.set(key, id); };
   for (const c of list) {
     for (const u of [c.url, ...(c.chapters || []).map((x) => x.u)]) claim('u:' + nrm(u), c.id);
-    const k = webStoryKey(c);
+    // Đường dẫn truyện server suy từ link chương (c.story) đáng tin hơn: "/read-hentai/<truyện>-chapter-N" mà bỏ đoạn cuối
+    // thì mọi truyện cùng ra "read-hentai" ⇒ bị gộp (hentai18.net)
+    const k = c.story ? c.story.replace(/^https?:\/\//, '').replace(/[-_/]+$/, '') : webStoryKey(c);
     if (k) claim('k:' + k, c.id);
   }
   const map = new Map();
@@ -297,7 +311,7 @@ function webStoryKey(c) {
     const segs = u.pathname.split('/').filter(Boolean);
     if (segs.length < 2 || !/chap|chuong|chương|chapter|episode|ep\d|ep[-_.]|tap|tập|\d/i.test(segs[segs.length - 1])) return null;
     segs.pop();
-    if (segs.length === 1 && /^(chapter|chap|chuong|read|doc|truyen|manga|comic|webcomic|episode)$/i.test(segs[0])) return null;
+    if (segs.length === 1 && /^(chapter|chap|chuong|read|doc|truyen|manga|comic|webcomic|episode|doc-truyen|truyen-tranh|read-hentai)$/i.test(segs[0])) return null;
     return u.host + '/' + segs.join('/');
   } catch (e) { return null; }
 }
