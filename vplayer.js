@@ -198,8 +198,11 @@
       if (idleT) cancel(idleT);
       idleT = later(() => { if (!video.paused && !dragging && !menuOpen) root.classList.add('lcp-idle'); }, 4000);
     }
-    root.addEventListener('mousemove', wake);
-    root.addEventListener('mouseleave', () => { if (!video.paused && !menuOpen) root.classList.add('lcp-idle'); });
+    // Chỉ chuột thật: chạm trên điện thoại cũng bắn mousemove giả ⇒ wake() rồi lượt chạm 300ms sau thấy "đang hiện" ⇒ ẩn ngay
+    root.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') wake(); });
+    root.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !video.paused && !menuOpen) root.classList.add('lcp-idle'); });
+    // Cảm ứng bấm nút trên thanh điều khiển ⇒ giữ thanh hiện thêm 4s
+    root.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !el.surface.contains(e.target)) wake(); });
 
     // ---- Phát / dừng ----
     function togglePlay() {

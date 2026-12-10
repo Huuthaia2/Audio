@@ -196,8 +196,10 @@ def proxy_url(src, url, rng=None, key=''):
     return f'/m?s={quote(src)}&u={quote(url, safe="")}' + (f'&r={rng}' if rng else '') + (f'&k={quote(key)}' if key else '')
 
 
-def rewrite_m3u8(text, base, src, key=''):
-    """Mọi link trong playlist (segment, playlist con, #EXT-X-KEY / MAP / MEDIA URI=) ⇒ /m?s=..&u=<link tuyệt đối>."""
+def rewrite_m3u8(text, base, src, key='', direct=False):
+    """Mọi link trong playlist (segment, playlist con, #EXT-X-KEY / MAP / MEDIA URI=) ⇒ /m?s=..&u=<link tuyệt đối>.
+    direct (adapter có DIRECT_HLS = True): CDN không cần header + mở CORS ⇒ để link tuyệt đối, máy xem tải thẳng
+    segment / key từ CDN, không đi vòng qua server điện thoại (A10 + Tailscale là nút thắt — huangguoai 1080p ~3 Mbps)."""
     # #EXT-X-BYTERANGE (hentaivs: segment .png = 8343 byte ảnh PNG giả + MPEG-TS) ⇒ bỏ dòng BYTERANGE, đưa đoạn byte vào
     # link proxy (&r=đầu-cuối): proxy lấy đúng đoạn đó và trả như 1 file .ts thường. HLS gốc của trình duyệt (Chrome mới, Safari
     # iPhone) không phát được kiểu ảnh giả + BYTERANGE (đo 2026-12-07: lỗi MEDIA_ERR 4); hls.js thì được.
@@ -209,6 +211,9 @@ def rewrite_m3u8(text, base, src, key=''):
         elif s.startswith('#EXT-X-BYTERANGE:'):
             n, _, o = s.split(':', 1)[1].partition('@')
             br = (int(n), int(o) if o else None)
+        elif direct and not br:
+            out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{urljoin(base, m.group(1))}"', line) if s.startswith('#')
+                       else urljoin(base, s))
         elif s.startswith('#'):
             out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{proxy_url(src, urljoin(base, m.group(1)), key=key)}"', line))
         else:
@@ -772,7 +777,7 @@ def _proxy(h, src, url, seg='', key=''):
             if r.status_code >= 400:
                 _send(h, r.status_code, b'', 'text/plain')
                 return
-            body = rewrite_m3u8(text, r.url, src, key).encode('utf-8')
+            body = rewrite_m3u8(text, r.url, src, key, getattr(ad0, 'DIRECT_HLS', False)).encode('utf-8')
             _send(h, 200, body, 'application/vnd.apple.mpegurl', {'Cache-Control': 'no-cache'})
             return
         if src == 'pornavhd' and r.status_code == 200:

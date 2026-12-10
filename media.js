@@ -459,6 +459,10 @@ document.addEventListener('contextmenu', (e) => {
   document.addEventListener('touchmove', (e) => { if (t && Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) { clearTimeout(t); t = null; } }, { passive: true });
   document.addEventListener('touchend', () => { clearTimeout(t); t = null; }, { passive: true });
   document.addEventListener('click', (e) => { if (fired && e.target.closest('.mv .mcard')) { fired = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  // iPhone: giữ thẻ ⇒ iOS nhấc ảnh / link lên để kéo-thả (ảnh phóng to bay theo ngón tay) ⇒ chặn
+  document.addEventListener('dragstart', (e) => {
+    if (matchMedia('(hover: none)').matches && e.target.closest && e.target.closest('.mv .mcard')) e.preventDefault();
+  });
 }
 
 // =====================================================================
