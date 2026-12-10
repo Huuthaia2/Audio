@@ -108,7 +108,7 @@
 
 /* Toàn màn hình (áp cho cả trang → chuyển video vẫn giữ fullscreen) */
 body.lcp-fs { overflow: hidden; }
-body.lcp-fs .player { position: fixed !important; inset: 0; z-index: 1000; width: 100vw !important; height: 100vh !important; max-height: none !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+body.lcp-fs .player { position: fixed !important; inset: 0; z-index: 1000; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-height: none !important; aspect-ratio: auto !important; border-radius: 0 !important; }
 
 /* Chế độ rạp: player chiếm hết bề ngang, danh sách liên quan xuống dưới */
 body.theater .watch { grid-template-columns: 1fr; }

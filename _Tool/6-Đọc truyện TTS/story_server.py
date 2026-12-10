@@ -296,6 +296,10 @@ class StoryHandler(SimpleHTTPRequestHandler):
                     self.send_json([]); return
                 try:
                     self.send_json(trung_for_uid(uid))
+                except (ImportError, OSError):
+                    # Máy không có bộ check trùng (điện thoại: không có _Tool/2-Cập nhật web/build_trung.py + chỉ mục) ⇒
+                    # null = "không tính được" ⇒ web dùng trung.json tính sẵn (trước đây trả 500, 2026-12-10)
+                    self.send_json(None)
                 except Exception as e:
                     print(f"    -> Lỗi check trùng: {e}")
                     self.send_json([], 500)

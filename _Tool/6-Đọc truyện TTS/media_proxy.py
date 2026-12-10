@@ -753,6 +753,16 @@ def _proxy(h, src, url, seg='', key=''):
     if r is None:
         _send(h, 502, b'upstream error', 'text/plain')
         return
+    # Ảnh mã hoá (huangguoai: pic.jshdwz.cn AES) ⇒ đọc trọn, giải mã rồi mới gửi (poster trang xem đi qua /m)
+    img_host = getattr(ad0, 'IMG_HOST', '') if ad0 is not None and hasattr(ad0, 'decode_image') else ''
+    if img_host and r.status_code == 200 and not seg and r.url.startswith(img_host):
+        try:
+            data = _decode_image(src, r.url, r.content)
+        finally:
+            r.close()
+        _send(h, 200, data, 'image/jpeg' if data[:3] == b'\xff\xd8\xff' else 'application/octet-stream',
+              {'Cache-Control': 'public, max-age=86400'})
+        return
     try:
         ctype = r.headers.get('Content-Type', 'application/octet-stream')
         low = urlparse(r.url).path.lower()
@@ -832,9 +842,27 @@ def _thumb(h, src, url):
         _send(h, 404, b'no image', 'text/plain')
 
 
+def _decode_image(src, url, data):
+    """Nguồn có ảnh mã hoá (adapter.decode_image) ⇒ ảnh thật; không phải / lỗi ⇒ giữ nguyên data."""
+    ad = adapter(src)
+    if ad is None or not hasattr(ad, 'decode_image'):
+        return data
+    try:
+        return ad.decode_image(url, data) or data
+    except Exception as e:
+        print(f'[media] decode_image({src}) lỗi: {e}')
+        return data
+
+
 def _thumb_make(src, url, p):
     """Tải + thu nhỏ ⇒ ghi p. Trả (None, None) = không có ảnh; (bytes, ctype) = ảnh gốc không thu nhỏ được; (b'', '') = đã ghi p."""
     global _th_writes
+    ad = adapter(src)  # link ảnh cần đổi lúc tải (huangguoai: ảnh bìa /xiao/ ⇒ og:image mới của trang phim)
+    if ad is not None and hasattr(ad, 'media_url'):
+        try:
+            url = ad.media_url(url, MEDIA_DIR) or url
+        except Exception as e:
+            print(f'[media] media_url({src}) lỗi: {e}')
     try:
         r = _session().get(url, headers=src_headers(src, url), stream=True, timeout=(10, 20), allow_redirects=True)
     except requests.RequestException as e:
@@ -852,6 +880,7 @@ def _thumb_make(src, url, p):
                 return None, None
     finally:
         r.close()
+    data = _decode_image(src, url, data)
     try:
         from PIL import Image
         with _th_gate:

@@ -195,6 +195,7 @@ async function irOpen(data, id, params, root, web = null) {
           <button class="rd-pageno" id="rdPageNo" title="Nhảy tới trang"></button>
           ${vidN ? `<a class="rd-pageno rd-sw" id="rdReels" href="#/img/reels/${id}" title="Lướt video">${icon('film', 'sm')} ${vidN}</a>` : ''}
           ${mFavBtn(web ? b.favKey : b.id, 'rd-btn')}
+          <button class="rd-btn fs-rot" id="rdRot" title="Xoay màn hình">${icon('rotateCw')}</button>
           <button class="rd-btn rd-morebtn" id="rdMoreBtn" title="Thêm" aria-label="Thêm">${icon('moreH')}</button>
           <div class="rd-more" id="rdMore">
             <button class="rd-btn" id="rdMode" title="Đổi kiểu đọc"></button>
@@ -226,6 +227,8 @@ async function irOpen(data, id, params, root, web = null) {
   irQ('rdPageNo').onclick = () => (irQ('rdStrip').hidden ? irStripOpen() : irStripClose());
   irQ('rdMode').onclick = () => { ir.mode = ir.mode === 'scroll' ? 'page' : 'scroll'; irLs.set('mv-rmode', ir.mode); irBuild(); };
   irQ('rdFs').onclick = () => { const de = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (de.requestFullscreen || de.webkitRequestFullscreen)?.call(de); };
+  // Xoay màn hình khi toàn màn hình: đang dọc ⇒ khoá ngang, đang ngang ⇒ khoá dọc
+  irQ('rdRot').onclick = () => { const o = screen.orientation; if (o?.lock) o.lock(o.type.startsWith('landscape') ? 'portrait' : 'landscape').catch(() => { }); };
   irQ('rdMoreBtn').onclick = (e) => { e.stopPropagation(); irQ('rdMore').classList.toggle('open'); };
   irQ('rdMore').addEventListener('click', () => irQ('rdMore').classList.remove('open'));
   irQ('rd').addEventListener('click', (e) => { if (!e.target.closest('#rdMore, #rdMoreBtn')) irQ('rdMore').classList.remove('open'); });

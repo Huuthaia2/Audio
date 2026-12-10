@@ -42,6 +42,9 @@
 .mv .mfav .heart { display: inline-flex; }
 .mv .mfav.on .heart .i { fill: var(--accent); stroke: var(--accent); }
 .mv .mfav.on.icon-btn { border-color: var(--accent); color: var(--accent); }
+.mv .tab.mfav { display: inline-flex; align-items: center; gap: 4px; } /* ♡ Yêu thích người mẫu (hàng sắp xếp) */
+.mv .tab.mfav .i { width: 14px; height: 14px; }
+.mv .tab.mfav.on { border-color: var(--accent); color: var(--text); }
 .mv .mfav.card-fav { position: absolute; top: 6px; right: 6px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; padding: 0; opacity: 0; transition: opacity .2s, transform .15s; }
 .mv .mfav.card-fav .i { width: 16px; height: 16px; }
 .mv .mfav.card-fav.on { opacity: 1; } @media (hover: hover) { .mv .mcard:hover .mfav.card-fav { opacity: 1; } }
@@ -56,6 +59,13 @@
 .mv .fcard .fimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mv .fcard .fname { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; line-height: 1.35; }
 .mv .fcard .fcount { color: var(--muted); font-size: 12px; }
+@media (max-width: 700px) {
+  .mv .folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mv .fcard { gap: 8px; padding: 6px; }
+  .mv .fcard .fimg { width: 46px; aspect-ratio: 1; font-size: 18px; }
+  .mv .fcard .fname { font-size: 13px; line-height: 1.3; }
+  .mv .fcard .fcount { font-size: 11px; }
+}
 
 /* Hàng tag (thể loại) */
 .mv .gbox { margin: -4px 0 14px; }

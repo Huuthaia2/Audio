@@ -29,8 +29,8 @@ function loadHist() {
 
 const histGet = (uid) => (hist[uid] && !hist[uid].del ? hist[uid] : null);
 // Các mục còn hiệu lực: [[uid, h], ...] mới nhất trước
-// (khoá "m:<id>" = video / bộ ảnh của mode Video + Hình ảnh, "later:" = Xem sau — media.js tự đọc, không lẫn vào lịch sử truyện)
-const histList = () => Object.entries(hist).filter(([k, h]) => !h.del && !k.startsWith('fav:') && !k.startsWith('m:') && !k.startsWith('later:') && !k.startsWith('mf:') && !k.startsWith('mdir:')).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+// (khoá "say:" = Đổi từ khi đọc của reader.js; "m:<id>" = video / bộ ảnh của mode Video + Hình ảnh, "later:" = Xem sau — media.js tự đọc, không lẫn vào lịch sử truyện)
+const histList = () => Object.entries(hist).filter(([k, h]) => !h.del && !k.startsWith('fav:') && !k.startsWith('m:') && !k.startsWith('later:') && !k.startsWith('mf:') && !k.startsWith('mdir:') && !k.startsWith('say:')).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
 
 // ---- Yêu thích ----
 const favOn = (uid) => !!(hist['fav:' + uid] && hist['fav:' + uid].on);

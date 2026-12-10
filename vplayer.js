@@ -17,6 +17,8 @@
     volLow: '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/>',
     mute: '<path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/>',
     fs: '<path d="M5 5h5v2H7v3H5zm9 0h5v5h-2V7h-3zM5 14h2v3h3v2H5zm12 0h2v5h-5v-2h3z"/>',
+    // Xoay màn hình (Material screen_rotation)
+    rot: '<path d="M16.48 2.52c3.27 1.55 5.61 4.72 5.97 8.48h1.5C23.44 4.84 18.29 0 12 0l-.66.03 3.81 3.81 1.33-1.32zm-6.25-.77c-.59-.59-1.54-.59-2.12 0L1.75 8.11c-.59.59-.59 1.54 0 2.12l12.02 12.02c.59.59 1.54.59 2.12 0l6.36-6.36c.59-.59.59-1.54 0-2.12L10.23 1.75zm4.6 19.44L2.81 9.17l6.36-6.36 12.02 12.02-6.36 6.36zm-7.31.29C4.25 19.94 1.91 16.76 1.55 13H.05C.56 19.16 5.71 24 12 24l.66-.03-3.81-3.81-1.33 1.32z"/>',
     fsExit: '<path d="M8 5h2v5H5V8h3zm6 0h2v3h3v2h-5zM5 14h5v5H8v-3H5zm9 0h5v2h-3v3h-2z"/>',
     pip: '<path d="M19 11h-8v6h8zm4 8V5a2 2 0 0 0-2-2H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2zm-2 0H3V5h18z"/>',
     theater: '<path d="M19 6H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 10H5V8h14z"/>',
@@ -46,6 +48,8 @@
   const syncBodyFs = () => document.body.classList.toggle('lcp-fs', isFs());
   document.addEventListener('fullscreenchange', syncBodyFs);
   document.addEventListener('webkitfullscreenchange', syncBodyFs);
+  // Nút xoay (chỉ hiện khi toàn màn hình, xem .fs-rot trong ui.css): đang dọc ⇒ khoá ngang, đang ngang ⇒ khoá dọc
+  const rotateScreen = () => { const o = screen.orientation; if (o?.lock) o.lock(o.type.startsWith('landscape') ? 'portrait' : 'landscape').catch(() => { }); };
   const exitFs = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); };
 
   function mount(box, o) {
@@ -117,6 +121,7 @@
             </div>
             <button class="lcp-btn lcp-pip" title="${tx('Cửa sổ nổi')} (I)">${svg('pip')}</button>
             <button class="lcp-btn lcp-theater" title="${tx('Chế độ rạp')} (T)">${svg('theater')}</button>
+            <button class="lcp-btn lcp-rot fs-rot" title="${tx('Xoay màn hình')}">${svg('rot')}</button>
             <button class="lcp-btn lcp-fs" title="${tx('Toàn màn hình')} (F)">${svg('fs')}</button>
           </div>
         </div>
@@ -399,6 +404,7 @@
       } else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iOS Safari
     }
     el.fs.onclick = toggleFs;
+    $('.lcp-rot').onclick = rotateScreen;
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('webkitfullscreenchange', syncFs);
     syncFs();

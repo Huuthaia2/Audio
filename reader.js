@@ -166,7 +166,7 @@ function capSeg(t, out) {
 const SEG_MIN = 40;
 // Chương k của phiên ⇒ { queue, html } (lưu lại: khung đọc liền mạch dựng nhiều chương, không phải tách câu lại mỗi lần)
 function chapterData(s, k) {
-  if (!s._cd || s._cdFor !== s.chapters) { s._cd = new Map(); s._cdFor = s.chapters; } // đổi cách chia chương ⇒ bỏ hết
+  if (!s._cd || s._cdFor !== s.chapters || s._cdSay !== sayKey) { s._cd = new Map(); s._cdFor = s.chapters; s._cdSay = sayKey; } // đổi cách chia chương / danh sách Đổi từ ⇒ bỏ hết
   if (!s._cd.has(k)) s._cd.set(k, renderChapterData(s.chapters[k].content));
   return s._cd.get(k);
 }
@@ -185,7 +185,7 @@ function renderChapterData(content) {
     if (/^={5,}/.test(t)) { paras.push('<hr>'); continue; }
     if (/^TITLE:/i.test(t)) continue; // dòng "TITLE: tên truyện" đầu file Text Mp3 (2678 truyện) ⇒ không đọc to, không hiện
     const segs = splitSegs(t);
-    if (!segs.length) { paras.push(`<p>${esc(t)}</p>`); continue; }
+    if (!segs.length) { paras.push(`<p>${esc(sayShow(t))}</p>`); continue; }
     const items = segs.map((x) => ({ t: x, g: 0 }));
     all.push(...items); paras.push(items);
   }
@@ -206,7 +206,7 @@ function renderChapterData(content) {
     g.items.forEach((it) => { it.g = i; });
     return g.items.map((it, k) => (k < g.items.length - 1 && !/[.!?…:;,”"]$/.test(it.t) ? it.t + '.' : it.t)).join(' ');
   });
-  const html = paras.map((p) => (typeof p === 'string' ? p : '<p>' + p.map((it) => `<span class="seg" data-i="${it.g}">${esc(it.t)}</span>`).join(' ') + '</p>')).join('');
+  const html = paras.map((p) => (typeof p === 'string' ? p : '<p>' + p.map((it) => `<span class="seg" data-i="${it.g}">${esc(sayShow(it.t))}</span>`).join(' ') + '</p>')).join('');
   return { queue, html: html || '<div class="empty">Chương trống</div>' };
 }
 
@@ -555,7 +555,11 @@ async function checkDup(story) {
   if (!btn) return;
   const data = await loadTrung();
   let list = data[story.uid];
-  if ((!list || !list.length) && isLocal) list = await liveTrung(story.uid);
+  if ((!list || !list.length) && isLocal) {
+    list = await liveTrung(story.uid);
+    // server không tính được (null: điện thoại không có bộ check trùng) ⇒ dùng trung.json tính sẵn như bản host
+    if (list === null) list = (await (TRUNG || (TRUNG = fetch('trung.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))))[story.uid];
+  }
   if (!list || !list.length || $('dupBtn') !== btn) return;   // không trùng, hoặc đã sang truyện khác ⇒ để nút ẩn
   btn.hidden = false;
   btn.querySelector('.dup-n')?.remove();
@@ -888,9 +892,46 @@ const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 // Trước dùng trạm Cloudflare ⇒ trạm chỉ nhận GitHub Pages / localhost ⇒ 403 ⇒ quay về gọi thẳng Google ⇒ khựng giữa các câu.
 const TTS_SELF = isLocal ? 'http://127.0.0.1:9999/tts?q='
   : (location.protocol === 'http:' && location.port === '9999' ? location.origin + '/tts?q=' : '');
+// ---- Đổi từ khi đọc (anh Thai, 2026-12-10): vd "thoải mái" ⇒ đọc "sướng" VÀ chữ truyện trên màn hình cũng hiện "sướng"
+// (anh Thai chọn áp cả chữ hiển thị). Hàng đợi đọc giữ câu GỐC (khoá bộ nhớ / vị trí đọc không đổi), đổi lúc gửi đi đọc
+// (ttsSay) và lúc dựng HTML (sayShow). ----
+// Lưu trong hist "say:<từ gốc viết thường>" = { to } ⇒ đồng bộ Gist / server như lịch sử, máy nào cũng chung một danh sách.
+// Khớp NGUYÊN TỪ, không phân biệt hoa thường ("mái" không ăn vào "máitóc"). Câu đổi xong > 200 ký tự (Google từ chối) ⇒ đọc câu gốc.
+var sayRe = null, sayMap = null, sayKey = null; // var: chapterData đọc sayKey, có thể chạy trước dòng này
+// sayAll: mọi từ trong danh sách [từ, đọc thành, đang tắt]; sayRules: chỉ từ đang BẬT (nút gạt từng dòng, h.off)
+const sayAll = () => Object.entries(hist).filter(([k, h]) => k.length > 4 && k.startsWith('say:') && !h.del && typeof h.to === 'string')
+  .map(([k, h]) => [k.slice(4), h.to, !!h.off]);
+const sayRules = () => sayAll().filter((r) => !r[2]).map(([w, to]) => [w, to])
+  .sort((a, b) => b[0].length - a[0].length || a[0].localeCompare(b[0]));
+// Nút gạt bật/tắt cả chức năng (anh Thai 2026-12-10): hist "say:" (từ rỗng) = { off } ⇒ đồng bộ như danh sách; tắt thì
+// chữ + giọng đọc về nguyên gốc, danh sách giữ nguyên. sayRules bỏ qua khoá này (không có "to").
+const sayOn = () => !(hist['say:'] && !hist['say:'].del && hist['say:'].off);
+function sayBuild() {
+  const rules = sayOn() ? sayRules() : [], key = JSON.stringify(rules);
+  if (key === sayKey) return false;
+  sayKey = key;
+  sayMap = new Map(rules);
+  sayRe = rules.length ? new RegExp(`(^|[^\\p{L}\\p{N}])(${rules.map(([w]) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=$|[^\\p{L}\\p{N}])`, 'giu') : null;
+  // Câu đã tải sẵn mà nay đọc khác ⇒ bỏ khỏi bộ nhớ để tải lại (blob đang gắn ở loa vẫn để nguyên)
+  for (const [t, m] of MEM) if (m.say !== undefined && m.say !== ttsSay(t)) MEM.delete(t);
+  return true;
+}
+// Chữ hiển thị: đổi như giọng đọc (không giới hạn 200 ký tự)
+const sayShow = (t) => (sayRe ? (sayRe.lastIndex = 0, t.normalize('NFC').replace(sayRe, (m, pre, w) => pre + sayMap.get(w.toLowerCase())).replace(/ {2,}/g, ' ')) : t);
+// Danh sách đổi ⇒ dựng lại chữ chương đang nghe / đang xem (hàng đợi đọc không đổi nên vị trí nghe giữ nguyên)
+function sayRefresh() {
+  for (const s of new Set([player, view])) if (s && s.chapters && s.chapters.length) buildChapter(s);
+  if (view && !$('readView').hidden) renderContent();
+}
+function ttsSay(t) {
+  if (!sayRe) return t;
+  sayRe.lastIndex = 0;
+  const out = t.normalize('NFC').replace(sayRe, (m, pre, w) => pre + sayMap.get(w.toLowerCase())).replace(/ {2,}/g, ' ').trim();
+  return out.length > 200 || !/[\p{L}\p{N}]/u.test(out) ? t : out;
+}
 const ttsUrl = (t, v = 0) => (TTS_SELF
-  ? `${TTS_SELF}${encodeURIComponent(t)}`
-  : `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=vi&q=${encodeURIComponent(t)}`) + (v ? `&r=${v}` : '');
+  ? `${TTS_SELF}${encodeURIComponent(ttsSay(t))}`
+  : `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=vi&q=${encodeURIComponent(ttsSay(t))}`) + (v ? `&r=${v}` : '');
 let segVariant = 0, segVariantKey = null; // số lần đã tải lại câu đang đọc (đổi câu ⇒ về 0)
 
 // =====================================================================
@@ -938,7 +979,8 @@ function memPump() {
     const m = MEM.get(t);
     if (!m || m.st !== 'loading' || m.started) continue;
     m.started = true; memBusy++;
-    fetch(TTS_FETCH + encodeURIComponent(t))
+    m.say = ttsSay(t);
+    fetch(TTS_FETCH + encodeURIComponent(m.say))
       .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(async (buf) => {
         const info = await ttsAnalyze(buf.slice(0));
@@ -1480,6 +1522,7 @@ function renderChapMenu() {
 function renderRateMenu() {
   // "Nhật ký phát" ở ĐẦU bảng (để cuối thì trên điện thoại bị khuất, phải cuộn mới thấy)
   $('rateMenu').innerHTML = `<button class="ab-menu-log" data-log>${icon('list', 'sm')}<span>Nhật ký phát</span><em>${tlogBuf.length}</em></button>`
+    + `<button class="ab-menu-log" data-say>${icon('languages', 'sm')}<span>Đổi từ khi đọc</span><em>${sayOn() ? sayRules().length || '' : 'tắt'}</em></button>`
     + '<div class="ab-menu-h">Tốc độ đọc</div>'
     + RATES.map((r) => `<button class="${r === rate ? 'on' : ''}" data-rate="${r}"><span>${r}x${r === 1 ? ' (thường)' : ''}</span><em>${r === rate ? icon('check', 'sm') : ''}</em></button>`).join('');
 }
@@ -1518,6 +1561,78 @@ function openTtsLog() {
   m.hidden = false;
   $('ttsLogText').scrollTop = $('ttsLogText').scrollHeight;
 }
+
+// Hộp "Đổi từ khi đọc": danh sách từ gốc ⇒ đọc thành; thêm / sửa (gõ lại từ gốc) / xoá. Đổi xong câu kế tiếp đọc theo luôn.
+function openSayModal() {
+  let m = $('sayModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal'; m.id = 'sayModal';
+    m.innerHTML = `<div class="modal-box">
+      <div class="modal-head">${icon('languages')} Đổi từ khi đọc
+        <label class="say-sw" title="Bật / tắt đổi từ"><input type="checkbox" id="sayOn"><span></span></label>
+        <button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
+      <p>Gặp từ bên trái ⇒ giọng đọc và chữ truyện trên màn hình đều đổi thành từ bên phải. Khớp nguyên từ, không phân biệt hoa thường. Để trống ô phải = bỏ hẳn từ đó.</p>
+      <div class="say-add">
+        <input id="sayFrom" placeholder="Từ trong truyện (vd: thoải mái)" autocomplete="off">
+        <input id="sayTo" placeholder="Đọc thành (vd: sướng)" autocomplete="off">
+        <button class="icon-btn primary" data-add>${icon('plus', 'sm')} Thêm</button>
+      </div>
+      <div class="say-list" id="sayList"></div></div>`;
+    document.body.appendChild(m);
+    const add = () => {
+      const from = $('sayFrom').value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+      const to = $('sayTo').value.normalize('NFC').trim().replace(/\s+/g, ' ');
+      if (!from) { $('sayFrom').focus(); return; }
+      histSet('say:' + from, { to, off: false }); // thêm / sửa ⇒ bật luôn dòng đó
+      $('sayFrom').value = $('sayTo').value = '';
+      if (sayBuild()) sayRefresh();
+      paintSayList(); $('sayFrom').focus();
+      showToast(`Đã lưu: "${from}" ⇒ ${to ? `"${to}"` : 'bỏ qua'}`, 'success');
+    };
+    m.onclick = (e) => {
+      if (e.target === m || e.target.closest('[data-close]')) m.hidden = true;
+      else if (e.target.closest('[data-add]')) add();
+      else if (e.target.closest('[data-del]')) { histDel(['say:' + e.target.closest('[data-del]').dataset.del]); if (sayBuild()) sayRefresh(); paintSayList(); }
+      else if (e.target.closest('[data-edit]')) {
+        const w = e.target.closest('[data-edit]').dataset.edit;
+        $('sayFrom').value = w; $('sayTo').value = sayMap?.get(w) ?? ''; $('sayTo').focus();
+      }
+    };
+    $('sayOn').onchange = (e) => {
+      hist['say:'] = { off: !e.target.checked, t: Date.now() };
+      lsSet('hist', JSON.stringify(hist)); syncSoon();
+      if (sayBuild()) sayRefresh();
+      paintSayList();
+      showToast(e.target.checked ? 'Đã bật đổi từ' : 'Đã tắt đổi từ (đọc + hiện chữ gốc)', 'success');
+    };
+    // nút gạt từng dòng
+    $('sayList').onchange = (e) => {
+      const c = e.target.closest('[data-sw]');
+      if (!c) return;
+      histSet('say:' + c.dataset.sw, { off: !c.checked });
+      if (sayBuild()) sayRefresh();
+      paintSayList();
+    };
+    $('sayFrom').onkeydown = (e) => { if (e.key === 'Enter') $('sayTo').focus(); };
+    $('sayTo').onkeydown = (e) => { if (e.key === 'Enter') add(); };
+  }
+  paintSayList();
+  m.hidden = false;
+}
+function paintSayList() {
+  const el = $('sayList');
+  if (!el) return;
+  $('sayOn').checked = sayOn();
+  el.classList.toggle('off', !sayOn());
+  const rules = sayAll().sort((a, b) => a[0].localeCompare(b[0], 'vi'));
+  el.innerHTML = rules.length ? rules.map(([w, to, off]) => `<div class="say-row${off ? ' off' : ''}">
+      <button class="say-w" data-edit="${esc(w)}" title="Sửa"><b>${esc(w)}</b>${icon('arrowRight', 'sm')}<span>${to ? esc(to) : '<i>(bỏ qua)</i>'}</span></button>
+      <label class="say-sw sm" title="Bật / tắt từ này"><input type="checkbox" data-sw="${esc(w)}" ${off ? '' : 'checked'}><span></span></label>
+      <button class="ab-btn" data-del="${esc(w)}" title="Xoá">${icon('trash', 'sm')}</button></div>`).join('')
+    : '<p class="say-empty">Chưa có từ nào.</p>';
+}
+sayBuild();
 
 // ---- Thanh phát ở đáy (luôn điều khiển truyện đang nghe) ----
 (() => {
@@ -1558,6 +1673,7 @@ function openTtsLog() {
   };
   $('rateMenu').onclick = (e) => {
     if (e.target.closest('[data-log]')) { $('rateMenu').hidden = true; openTtsLog(); return; }
+    if (e.target.closest('[data-say]')) { $('rateMenu').hidden = true; openSayModal(); return; }
     const b = e.target.closest('[data-rate]');
     if (!b) return;
     rate = +b.dataset.rate;
@@ -1631,6 +1747,8 @@ function applyRemotePos(s) {
   if (s === view && !$('readView').hidden) renderContent();
 }
 window.addEventListener('histchange', () => {
+  if (sayBuild()) sayRefresh(); // máy khác vừa thêm / sửa từ ⇒ đọc + hiện theo luôn
+  paintSayList();
   applyRemotePos(player);
   if (view !== player) applyRemotePos(view);
   paintAll();
