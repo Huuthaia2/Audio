@@ -9,6 +9,7 @@ Trang nguồn chặn hot-link (Referer, Origin, cookie) ⇒ web không lấy th�
     GET /media/list?kind=video|img ⇒ mọi mục của các nguồn (gzip + ETag)
     GET /media/album/<id>          ⇒ {files: [...], chaps?: [...]}
     GET /media/resolve/<id>        ⇒ link mới cho video link hết hạn (gọi resolve() của adapter nguồn)
+    GET /media/sched[/set?on=a,b&h=3 | /run] ⇒ hẹn giờ quét mục mới mỗi ngày (nguồn đã tích, giờ chạy) / quét ngay
     GET /m?s=<nguồn>&u=<url>       ⇒ lấy url với header của nguồn, chuyển Range; m3u8 ⇒ viết lại mọi link con về /m
 """
 import gzip
@@ -288,8 +289,38 @@ def handle(h, path, qs):
     elif path == '/media/add/log':
         f = qs.get('from', ['0'])[0]
         _json(h, add_status(int(f) if f.isdigit() else 0))
+    elif path == '/media/sched':
+        _json(h, sched_info())
+    elif path == '/media/sched/set':
+        _json(h, sched_set(qs.get('on', [''])[0], qs.get('h', [''])[0]))
+    elif path == '/media/sched/run':
+        _json(h, start_scan(_sched_cfg()['on'], 'quét ngay'))
     elif path.startswith('/media/resolve/'):
         _resolve(h, path.rsplit('/', 1)[-1])
+    elif path.startswith('/media/sub/ahead/'):
+        # web đang xem phim chưa đủ phụ đề ⇒ báo chỗ đang xem; PC OCR trước đoạn sắp tới (sub_ahead.py)
+        iid = path.rsplit('/', 1)[-1]
+        try:
+            t = float(qs.get('t', ['0'])[0])
+        except ValueError:
+            t = 0.0
+        if not re.fullmatch(r'[0-9A-Za-z_-]{1,64}', iid):
+            _json(h, {'ok': False}, 400)
+            return True
+        try:
+            import sub_ahead
+            _send(h, 200, json.dumps(sub_ahead.ping(iid, t)).encode(), extra={'Cache-Control': 'no-store'})
+        except ImportError as e:
+            _json(h, {'ok': False, 'why': str(e)})
+    elif path.startswith('/media/sub/'):
+        # Phụ đề tiếng Việt do video_sub.py làm trên PC (OCR phụ đề cứng + Google Dịch) ⇒ Media/sub/<id>.vtt
+        m = re.fullmatch(r'/media/sub/([0-9A-Za-z_-]{1,64})\.vtt', path)
+        f = m and os.path.join(MEDIA_DIR, 'sub', m.group(1) + '.vtt')
+        if not f or not os.path.exists(f):
+            _send(h, 404, b'', 'text/plain')
+            return True
+        with open(f, 'rb') as fh:
+            _send(h, 200, fh.read(), 'text/vtt; charset=utf-8', {'Cache-Control': 'no-cache'})
     else:
         _json(h, {'error': 'Not found'}, 404)
     return True
@@ -464,12 +495,29 @@ def _pick(link, srcs):
     return None
 
 
-def start_add(text, folder=''):
-    os.environ.setdefault('KHO_MEDIA_DIR', MEDIA_DIR)  # media_catalog đọc lúc import ⇒ ghi đúng thư mục server đang đọc
+def _mc():
+    """Nạp media_catalog (gọi TRƯỚC khi nạp adapter: adapter import media_catalog, mà nó đọc KHO_MEDIA_DIR lúc import)."""
+    os.environ.setdefault('KHO_MEDIA_DIR', MEDIA_DIR)  # ⇒ ghi đúng thư mục server đang đọc
     if LINK_DIR not in sys.path:
         sys.path.insert(0, LINK_DIR)
+    import media_catalog as mc
+    return mc
+
+
+def _begin():
+    """Giữ chỗ chạy nền (thêm link / quét mới dùng chung nhật ký) ⇒ vị trí log bắt đầu, hoặc None nếu đang chạy việc khác."""
+    with _add_lock:
+        if _add['run']:
+            return None
+        _add.update(run=True, res=None)
+        _add['base'] += len(_add['log'])
+        _add['log'] = []
+        return _add['base']
+
+
+def start_add(text, folder=''):
     try:
-        import media_catalog as mc
+        mc = _mc()
     except Exception as e:
         return {'ok': False, 'err': f'Không nạp được media_catalog ở {LINK_DIR}: {e}'}
     links = mc.split_links(text)
@@ -486,13 +534,9 @@ def start_add(text, folder=''):
     if not groups:
         names = ', '.join(sorted({d for d, _ in srcs})) or '(chưa có nguồn nào nạp được)'
         return {'ok': False, 'err': f'Không nhận ra nguồn của link. Nguồn hỗ trợ: {names}'}
-    with _add_lock:
-        if _add['run']:
-            return {'ok': False, 'err': 'Đang thêm link khác, chờ xong đã.'}
-        _add.update(run=True, res=None)
-        _add['base'] += len(_add['log'])
-        _add['log'] = []
-        frm = _add['base']
+    frm = _begin()
+    if frm is None:
+        return {'ok': False, 'err': 'Server đang thêm link / quét mới, chờ xong đã.'}
     threading.Thread(target=_run_add, args=(mc, groups, bad, folder.strip().strip('/')), daemon=True).start()
     return {'ok': True, 'from': frm}
 
@@ -532,34 +576,168 @@ def _run_add(mc, groups, bad, folder=''):
                 _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {len(cat.items)}) =====')
             except Exception as e:
                 _add_log(f'[LỖI] {ad.NAME}: {type(e).__name__}: {e}')
-            base = os.path.join(mc.MEDIA_DIR, ad.KIND)
-            paths += [os.path.join(base, ad.SRC + '.jsonl'), os.path.join(base, ad.SRC),
-                      os.path.join(mc.MEDIA_DIR, 'them_tay', ad.SRC + '.txt')]
-        for k in KINDS.values():
-            k.refresh()
-        if is_phone_repo():
-            try:
-                if git_commit(paths, 'Media: thêm link từ điện thoại'):
-                    _add_log('Đẩy link mới lên GitHub...')
-                    g = git_sync()
-                    res['git'] = g
-                    _add_log(f'Đã đẩy lên GitHub ({g.get("commit")}) — PC git pull là có.' if g.get('ok')
-                             else '[!] ' + g.get('err', 'git lỗi'))
-                else:
-                    _add_log('Không có link mới để đẩy lên GitHub.')
-            except Exception as e:
-                _add_log(f'[!] Git: {e}')
-        else:
-            _add_log('Đã lưu vào Media trên máy (PC) — tự commit + push git.')
+            paths += _src_paths(mc, ad)
+        _commit_push(paths, res, 'Media: thêm link từ điện thoại')
     finally:
         with _add_lock:
             _add.update(run=False, res=res)
+
+
+def _src_paths(mc, ad):
+    """File / thư mục 1 nguồn có thể ghi khi lấy link ⇒ đưa vào commit (cái nào không có thì git_commit bỏ qua)."""
+    base = os.path.join(mc.MEDIA_DIR, ad.KIND)
+    return [os.path.join(base, ad.SRC + '.jsonl'), os.path.join(base, ad.SRC), os.path.join(base, ad.SRC + '.scan.json'),
+            os.path.join(mc.MEDIA_DIR, 'them_tay', ad.SRC + '.txt')]
+
+
+def _commit_push(paths, res, msg):
+    for k in KINDS.values():
+        k.refresh()
+    if is_phone_repo():
+        try:
+            if git_commit(paths, msg):
+                _add_log('Đẩy link mới lên GitHub...')
+                g = git_sync()
+                res['git'] = g
+                _add_log(f'Đã đẩy lên GitHub ({g.get("commit")}) — PC git pull là có.' if g.get('ok')
+                         else '[!] ' + g.get('err', 'git lỗi'))
+            else:
+                _add_log('Không có link mới để đẩy lên GitHub.')
+        except Exception as e:
+            _add_log(f'[!] Git: {e}')
+    else:
+        _add_log('Đã lưu vào Media trên máy (PC) — tự commit + push git.')
 
 
 def add_status(frm):
     with _add_lock:
         i = max(0, frm - _add['base'])
         return {'run': _add['run'], 'lines': _add['log'][i:], 'next': _add['base'] + len(_add['log']), 'res': _add['res']}
+
+
+# ---------------------------------------------------------------- hẹn giờ quét mục mới mỗi ngày (2026-12-11)
+# Anh Thai tích nguồn trên web (nút "Hẹn giờ quét") ⇒ mỗi ngày tới giờ đã chọn, server (A10) chạy scan_new() từng nguồn
+# y như nút "Quét mới" của lay_link_gui.py trên PC ⇒ commit + đẩy GitHub như "Thêm link". Máy tắt / server tắt lúc tới
+# giờ ⇒ bật lên trong ngày vẫn chạy bù. Nhật ký chung với "Thêm link" (/media/add/log) ⇒ 2 việc không chạy cùng lúc.
+SCHED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_sched.json')  # riêng từng máy, không git
+SCHED_SKIP = {'ehentai'}  # scan_new chỉ báo "dán link vào Thêm tay" — không có danh sách để quét
+
+
+def _sched_cfg():
+    try:
+        with open(SCHED_FILE, encoding='utf-8') as f:
+            c = json.load(f)
+    except (OSError, ValueError):
+        c = {}
+    c.setdefault('on', [])
+    c.setdefault('hour', 3)
+    return c
+
+
+def _sched_save(c):
+    tmp = SCHED_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(c, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, SCHED_FILE)
+
+
+def sched_info():
+    """Các nguồn có thể tích (ok=False: nạp lỗi trên máy này, vd vinahentai thiếu curl_cffi trên Termux) + cấu hình."""
+    try:
+        _mc()
+    except Exception as e:
+        return {'ok': False, 'err': f'Không nạp được media_catalog ở {LINK_DIR}: {e}'}
+    srcs = []
+    for n in sorted(os.listdir(LINK_DIR)):
+        src = n[4:-3]
+        if n.startswith('src_') and n.endswith('.py') and src not in SCHED_SKIP:
+            ad = adapter(src)
+            srcs.append({'src': src, 'name': getattr(ad, 'NAME', '') or src, 'kind': getattr(ad, 'KIND', ''),
+                         'ok': bool(ad and hasattr(ad, 'scan_new'))})
+    return {'ok': True, **_sched_cfg(), 'srcs': srcs, 'run': _add['run']}
+
+
+def sched_set(on, hour):
+    c = _sched_cfg()
+    c['on'] = [s for s in dict.fromkeys(on.split(',')) if s and s not in SCHED_SKIP and adapter(s)]
+    if hour.isdigit() and 0 <= int(hour) <= 23:
+        c['hour'] = int(hour)
+    if time.localtime().tm_hour >= c['hour']:  # giờ hôm nay đã qua ⇒ lần đầu là ngày mai (muốn chạy luôn: "Quét ngay")
+        c['day'] = time.strftime('%Y-%m-%d')
+    elif c.get('last', {}).get('at', '')[:10] != time.strftime('%Y-%m-%d'):
+        c.pop('day', None)  # dời giờ ra sau (vd 3h ⇒ 12h lúc 10h): bỏ dấu "hôm nay xong rồi" của lần đặt trước, không thì hôm nay bị bỏ qua
+    _sched_save(c)
+    return sched_info()
+
+
+def start_scan(srcs, why):
+    try:
+        mc = _mc()
+    except Exception as e:
+        return {'ok': False, 'err': f'Không nạp được media_catalog ở {LINK_DIR}: {e}'}
+    ads = [a for a in (adapter(s) for s in srcs if s not in SCHED_SKIP) if a and hasattr(a, 'scan_new')]
+    if not ads:
+        return {'ok': False, 'err': 'Chưa tích nguồn nào quét được.'}
+    frm = _begin()
+    if frm is None:
+        return {'ok': False, 'err': 'Server đang thêm link / quét mới, chờ xong đã.'}
+    threading.Thread(target=_run_scan, args=(mc, ads, why), daemon=True).start()
+    return {'ok': True, 'from': frm}
+
+
+def _run_scan(mc, ads, why):
+    res = {'added': 0, 'src': {}}
+    _add['last'] = time.time()
+    threading.Thread(target=_heartbeat, daemon=True).start()
+    try:
+        _add_log(f'⏰ Quét mục mới ({why}): {", ".join(a.NAME for a in ads)}')
+        paths = []
+        for ad in ads:
+            _add_log(f'===== {ad.NAME}: quét mục mới =====')
+            try:
+                cat = mc.Catalog(ad.KIND, ad.SRC)
+                before = len(cat.items)
+                ad.scan_new(cat, _add_log, lambda: False)
+                n = len(cat.items) - before
+                res['added'] += n
+                res['src'][ad.SRC] = n
+                _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {len(cat.items)}) =====')
+            except Exception as e:
+                res['src'][ad.SRC] = f'lỗi: {type(e).__name__}: {e}'[:200]
+                _add_log(f'[LỖI] {ad.NAME}: {type(e).__name__}: {e}')
+            paths += _src_paths(mc, ad)
+        _commit_push(paths, res, f'Media: quét mới trên điện thoại ({why})')
+    finally:
+        try:
+            c = _sched_cfg()
+            c['last'] = {'at': time.strftime('%Y-%m-%d %H:%M'), 'why': why, 'added': res['added'], 'src': res['src']}
+            _sched_save(c)
+        except Exception as e:
+            print('[hẹn giờ] không ghi được kết quả:', e)
+        with _add_lock:
+            _add.update(run=False, res=res)
+
+
+def _sched_loop():
+    while True:
+        time.sleep(60)
+        try:
+            c = _sched_cfg()
+            today = time.strftime('%Y-%m-%d')
+            if c['on'] and time.localtime().tm_hour >= c['hour'] and c.get('day') != today and not _add['run']:
+                r = start_scan(c['on'], 'hẹn giờ')
+                if r.get('ok'):
+                    c = _sched_cfg()
+                    c['day'] = today
+                    _sched_save(c)
+                else:
+                    print('[hẹn giờ]', r.get('err'))
+        except Exception as e:
+            print('[hẹn giờ] lỗi:', e)
+
+
+def start_sched():
+    threading.Thread(target=_sched_loop, daemon=True).start()
 
 
 # ---------------------------------------------------------------- lịch sử đọc dùng chung (2026-12-09)
@@ -648,6 +826,12 @@ def hist_sync(remote):
 
 def handle_post(h, path, qs):
     """POST của mode media. Trả True nếu đã trả lời. Web gửi Content-Type text/plain ⇒ không có preflight CORS."""
+    if path == '/media/lens/sub':  # phụ đề trực tiếp: ảnh dải đáy khung hình ⇒ Lens đọc + dịch (lens_mode.sub_text)
+        import lens_mode
+        return lens_mode.handle_sub(h)
+    if path.startswith('/media/sub/live/'):
+        sub_live_save(h, path.rsplit('/', 1)[-1])
+        return True
     if path != '/media/hist':
         return False
     try:
@@ -668,7 +852,103 @@ def handle_post(h, path, qs):
     return True
 
 
+# ---------------------------------------------------------------- lưu phụ đề trực tiếp (2026-12-12)
+# Web xem phim chưa có phụ đề làm sẵn ⇒ dịch trực tiếp (Lens) ⇒ cứ ~20s / dừng / rời trang gửi các câu đã hiện xong
+# {segs: [{start, end, zh, en, vi, y}], cover: [[từ, tới], ...] đoạn đã chạy dịch liên tục, dur} ⇒ gộp vào
+# Media/sub/<id>.json (live: true) + ghi lại <id>.vtt. Dòng "NOTE live dur=.. cover=a-b;c-d" trong vtt cho web biết
+# đoạn nào đã có ⇒ lần sau đoạn đó dùng file (khớp giờ, khỏi gọi Lens), đoạn chưa xem mới dịch trực tiếp.
+# File do video_sub.py làm (OCR cả phim, không có live) ⇒ không đụng tới.
+_sub_lock = threading.Lock()
+
+
+def _ts(t):
+    h, t = divmod(max(0.0, t), 3600)
+    m, s = divmod(t, 60)
+    return f'{int(h):02d}:{int(m):02d}:{s:06.3f}'
+
+
+def _union(rs):
+    out = []
+    for a, b in sorted(rs):
+        if out and a <= out[-1][1] + 1.0:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+
+
+def sub_live_save(h, iid):
+    if not re.fullmatch(r'[0-9A-Za-z_-]{1,64}', iid):
+        _json(h, {'error': 'id'}, 400)
+        return
+    try:
+        n = int(h.headers.get('Content-Length') or 0)
+        if not 0 < n <= 1_000_000:
+            raise ValueError('rỗng / quá lớn')
+        body = json.loads(h.rfile.read(n))
+        segs = [{'start': round(float(s['start']), 2), 'end': round(float(s['end']), 2),
+                 'zh': str(s.get('zh') or '')[:300], 'en': str(s.get('en') or '')[:300], 'vi': str(s['vi'])[:400],
+                 'y': float(s['y']) if s.get('y') is not None else None}
+                for s in body.get('segs') or [] if s.get('vi') and float(s['end']) > float(s['start'])]
+        cover = [[round(float(a), 2), round(float(b), 2)] for a, b in body.get('cover') or [] if float(b) > float(a)]
+        dur = float(body.get('dur') or 0)
+    except (ValueError, KeyError, TypeError) as e:
+        _json(h, {'error': f'dữ liệu lỗi: {e}'}, 400)
+        return
+    r = sub_merge(iid, segs, cover, dur)
+    _json(h, {'ok': False, 'skip': 'đã có phụ đề làm sẵn'} if r is None else {'ok': True, 'n': len(r['segs']), 'cover': r['cover']})
+
+
+def sub_merge(iid, segs, cover, dur):
+    """Gộp câu mới (đoạn `cover` đã dịch xong) vào Media/sub/<id>.json + ghi lại .vtt. Dùng chung cho web dịch trực tiếp
+    và dịch trước chạy ngầm (sub_ahead.py). File làm sẵn (không live) ⇒ None, không đụng."""
+    d_ = os.path.join(MEDIA_DIR, 'sub')
+    jp, vp = os.path.join(d_, iid + '.json'), os.path.join(d_, iid + '.vtt')
+    with _sub_lock:
+        d = {}
+        if os.path.exists(jp):
+            try:
+                with open(jp, encoding='utf-8') as f:
+                    d = json.load(f)
+            except (OSError, ValueError):
+                d = {}
+            if d and not d.get('live'):
+                return None
+        # câu cũ nằm trong đoạn vừa xem lại ⇒ thay bằng câu mới
+        inside = lambda s: any(a - 0.3 <= s['start'] <= b + 0.3 for a, b in cover)
+        allsegs = sorted([s for s in d.get('segs', []) if not inside(s)] + segs, key=lambda s: s['start'])
+        for a, b in zip(allsegs, allsegs[1:]):  # chồng giờ (2 lần xem lệch nhau) ⇒ cắt câu trước
+            if a['end'] > b['start']:
+                a['end'] = max(a['start'] + 0.1, b['start'])
+        cov = _union([list(x) for x in d.get('cover', [])] + cover)
+        # câu kéo dài ra ngoài đoạn đã dịch (câu cuối trước khi tua / tắt) ⇒ cắt tại mép đoạn: ngoài đoạn web dịch trực tiếp,
+        # để nguyên sẽ chồng câu
+        for s in allsegs:
+            for a, b in cov:
+                if a - 0.3 <= s['start'] <= b:
+                    s['end'] = max(s['start'] + 0.1, min(s['end'], b + 0.5))
+                    break
+        _, it = find_item(iid)
+        d = {'id': iid, 'title': (it or {}).get('title') or d.get('title'), 'live': True,
+             'dur': max(dur, float(d.get('dur') or 0)), 'cover': cov, 'made': int(time.time()), 'segs': allsegs}
+        os.makedirs(d_, exist_ok=True)
+        with open(jp + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, indent=0)
+        os.replace(jp + '.tmp', jp)
+        lines = ['WEBVTT', '', 'NOTE live dur=%.2f cover=%s' % (d['dur'], ';'.join('%.2f-%.2f' % (a, b) for a, b in cov)), '']
+        for k, s in enumerate(allsegs, 1):
+            pos = f' line:{max(0, min(95, s["y"] * 100)):.1f}% align:center' if s.get('y') is not None else ''
+            lines += [str(k), f'{_ts(s["start"])} --> {_ts(s["end"])}{pos}', s['vi'], '']
+        with open(vp + '.tmp', 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines))
+        os.replace(vp + '.tmp', vp)
+    return d
+
+
 _cats = {}
+
+
+RESOLVED = {}   # id ⇒ (giờ, link mới) — dịch trước phụ đề (sub_ahead) dùng lại link web vừa lấy, khỏi resolve lại (~5s)
 
 
 def _resolve(h, iid):
@@ -687,6 +967,7 @@ def _resolve(h, iid):
         return
     # Ghi lại vào danh mục (append 1 dòng, web lần sau thấy link mới)
     line = dict(it, media=r['media'], kind=r.get('kind') or it.get('kind'))
+    RESOLVED[iid] = (time.time(), r['media'])
     try:
         with open(os.path.join(MEDIA_DIR, kind, f'{it["src"]}.jsonl'), 'a', encoding='utf-8') as f:
             f.write(json.dumps(line, ensure_ascii=False) + '\n')

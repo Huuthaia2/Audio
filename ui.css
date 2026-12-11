@@ -514,6 +514,16 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .madd-text:focus { border-color: var(--accent); }
 .madd-folder { margin-top: 8px; resize: none; }
 .madd-log { height: 32vh; height: 32dvh; margin-top: 8px; }
+.msched-hour { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.msched-hour select { background: var(--bg); color: var(--text); border: 1px solid var(--bg3); border-radius: 8px; padding: 6px 10px; font: inherit; }
+.msched-list { margin-top: 10px; border: 1px solid var(--bg3); border-radius: 10px; overflow: hidden; }
+.msched-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; font-size: 14px; }
+.msched-item + .msched-item { border-top: 1px solid var(--bg3); }
+.modal-box .msched-item input { width: 18px; height: 18px; margin: 0; padding: 0; flex: none; accent-color: var(--accent); }
+.msched-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msched-item small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.msched-item.off { opacity: .45; cursor: default; }
+.msched-last { margin-top: 8px; font-size: 13px; color: var(--muted); white-space: pre-line; }
 .log-text { height: 60vh; height: 60dvh; overflow: auto; background: var(--bg); color: var(--text); border: 1px solid var(--bg3); border-radius: 8px;
   padding: 8px; font: 10.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 

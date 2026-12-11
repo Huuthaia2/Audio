@@ -246,6 +246,105 @@ def translate_path(p):
     return res
 
 
+# ---------------------------------------------------------------- phụ đề trực tiếp (2026-12-12)
+# Phim chưa có Media/sub/<id>.vtt (video_sub.py làm sẵn trên PC) ⇒ web chụp dải đáy khung hình mỗi lúc chữ đổi, POST
+# ảnh JPEG lên /media/lens/sub ⇒ Lens đọc chữ (~0,3s/ảnh sau lần đầu) ⇒ dòng tiếng Trung dịch bằng Google Dịch chữ
+# (nhớ RAM theo câu: phim lặp câu, tua lại khỏi dịch lại) ⇒ {zh, en, vi, y}. y = mép trên dòng Trung, tỉ lệ cao ảnh gửi lên.
+_WM_ZH = re.compile(r'[黄黃果短剧劇]{2,}')
+_WM_EN = re.compile(r'\S*(?:huang|guoai|hgai|gai\d)\S*|\b[\w-]+\.(?:com?|net|cc|tv)\b|^(?:AI|ai)\b|\bAI$', re.I)
+_HAN = re.compile(r'[㐀-鿿]')
+_tcache = OrderedDict()
+
+
+def _gt_cached(text, sl):
+    with _clock:
+        if text in _tcache:
+            _tcache.move_to_end(text)
+            return _tcache[text]
+    import gweb  # cổng web của Google Dịch (khó bị chặn hơn gtx), hỏng tự về gtx
+    out = gweb.translate([text], sl)[0]
+    with _clock:
+        _tcache[text] = out
+        while len(_tcache) > 3000:
+            _tcache.popitem(last=False)
+    return out
+
+
+def sub_text(data):
+    _start()
+    r = asyncio.run_coroutine_threadsafe(_api.process_image(data, output_format='lines', target_translation_language=TARGET),
+                                         _loop).result(30)
+    lines = []  # gom chữ theo dòng (tâm dọc gần nhau), chỉ lấy chữ nằm khúc giữa (phụ đề căn giữa)
+    for w in r.get('word_data') or []:
+        g = w.get('geometry') or {}
+        cy, hh, cx = g.get('center_y', 0), g.get('height', 0), g.get('center_x', .5)
+        if abs(cx - .5) > .42:
+            continue
+        for ln in lines:
+            if abs(ln['cy'] - cy) < max(ln['h'], hh) * .5:
+                ln['w'].append(w)
+                break
+        else:
+            lines.append({'cy': cy, 'h': hh, 'w': [w]})
+    zh, en, y = [], [], None
+    for ln in sorted(lines, key=lambda l: l['cy']):
+        t = ''.join(w['word'] + (w.get('separator') or '') for w in sorted(ln['w'], key=lambda w: w['geometry']['center_x']))
+        t = _WM_EN.sub('', _WM_ZH.sub('', t)).strip()
+        if not t:
+            continue
+        if _HAN.search(t):
+            zh.append(t.replace(' ', ''))
+            y = ln['cy'] - ln['h'] / 2 if y is None else y
+        elif re.search(r'[A-Za-z]{2}', t):
+            en.append(t)
+    zh, en = ''.join(zh), ' '.join(en)
+    if not zh and len(re.findall(r'[A-Za-z]', en)) < 4:
+        return {'zh': zh, 'en': en, 'vi': '', 'y': y}
+    # Bản dịch: nhớ RAM theo câu ⇒ Lens tự dịch (cùng lần gọi, khỏi tốn thêm request) đoạn tiếng Trung (bỏ đoạn logo) ⇒
+    # Google Dịch cổng web (dự phòng, gweb.py)
+    key = zh or en
+    with _clock:
+        vi = _tcache.get(key)
+    if vi is None:
+        src = 'zh' if zh else 'en'
+        tl = [d.get('translation', '').strip() for d in r.get('translation_render_data') or []
+              if (d.get('source_language') or '').startswith(src) and d.get('translation')]
+        tl = [t for t in tl if not re.search(r'huang|hgai|\.com|Hoàng Quả|Huang Guo', t, re.I)]
+        vi = ' '.join(tl).strip()
+        if not vi:
+            try:
+                vi = _gt_cached(zh, 'zh-CN') if zh else _gt_cached(en, 'en')
+            except Exception as e:
+                print(f'[Lens sub] Google Dịch lỗi: {e}')
+                vi = ''
+        if vi:
+            with _clock:
+                _tcache[key] = vi
+    return {'zh': zh, 'en': en, 'vi': vi, 'y': y}
+
+
+def handle_sub(h):
+    import json
+    import media_proxy
+    if LensAPI is None:
+        media_proxy._json(h, {'error': _err}, 503)
+        return True
+    try:
+        n = int(h.headers.get('Content-Length') or 0)
+        if not 0 < n <= 2_000_000:
+            raise ValueError('ảnh rỗng / quá lớn')
+        data = h.rfile.read(n)
+        t0 = time.time()
+        res = sub_text(data)
+        res['ms'] = int((time.time() - t0) * 1000)
+    except Exception as e:
+        print(f'[Lens sub] lỗi: {e}')
+        media_proxy._json(h, {'error': str(e)}, 502)
+        return True
+    media_proxy._send(h, 200, json.dumps(res, ensure_ascii=False).encode('utf-8'), extra={'Cache-Control': 'no-store'})
+    return True
+
+
 def handle(h, path, qs):
     """Trả True nếu là request /media/lens (đã trả lời)."""
     import media_proxy

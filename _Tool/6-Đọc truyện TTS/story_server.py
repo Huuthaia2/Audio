@@ -509,6 +509,7 @@ if __name__ == '__main__':
     PublicHandler.key = load_public_key()
     web_mode.PX_KEY = PublicHandler.key
     web_mode.start()
+    media_proxy.start_sched()  # hẹn giờ quét mục mới Video / Hình ảnh mỗi ngày (nguồn đã tích trên web)
     pub = ThreadedHTTPServer(('127.0.0.1', PUBLIC_PORT), PublicHandler)
     threading.Thread(target=pub.serve_forever, daemon=True).start()
     ts = ''

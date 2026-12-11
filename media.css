@@ -97,7 +97,25 @@
 .mv .wtop { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 6px; }
 .mv .wtop h1 { flex: 1; min-width: 0; margin: 0; }
 .mv .wtop-r { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+/* nhóm nút phụ đề (▲ ▼ dời chỗ, CC, đọc to) — 1 hàng; hàng nút dài ⇒ xuống dòng dưới tiêu đề thay vì bóp tiêu đề */
+.mv .wtop { flex-wrap: wrap; }
+.mv .wtop h1 { flex-basis: 260px; }
+.mv .wtop-r { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.mv .msubs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.mv .msubs .icon-btn[hidden] { display: none; }
+.mv .msub-mv.icon-btn { padding: 6px 10px; min-width: 0; }
+.mv .msubs .icon-btn.on { border-color: var(--accent); color: var(--accent); }
+.mv #mSubTts.icon-btn { padding: 6px 10px; min-width: 0; }
+.mv #mSubBtn { white-space: nowrap; }
+.mv .msub-st { font-size: 11px; opacity: .75; margin-left: 6px; font-weight: 400; }
+@media (max-width: 640px) {
+  .mv .msubs { gap: 6px; flex-wrap: nowrap; }
+  .mv .msubs .icon-btn { padding: 5px 9px; font-size: 13px; }
+  .mv .msub-st { display: none; }   /* điện thoại: ẩn trạng thái "trước 13:23" cho khỏi tràn hàng (giữ chuột / title vẫn có) */
+}
 .mv .resume-note { color: var(--accent2); align-self: center; font-size: 13px; }
+/* Phụ đề Việt (mLoadSub): nền gần đặc ⇒ che dòng phụ đề Trung / Anh in sẵn ngay dưới */
+.lcp video::cue { background: rgba(0, 0, 0, .88); color: #fff; font-family: system-ui, 'Segoe UI', Arial, sans-serif; line-height: 1.3; }
 .mv .resume-note .i { color: var(--accent); }
 /* Lưới chọn tập (phim nhiều tập — huangguoai) */
 .mv .eps { margin: 10px 0 16px; }
@@ -136,8 +154,9 @@
   .mv .mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
   .mv .mgrid.album { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
   .mv .watch h1 { font-size: 16px; }
-  .mv .wtop-r { flex-direction: column-reverse; align-items: flex-end; gap: 4px; }
-  .mv .wtop-r .resume-note { font-size: 12px; white-space: nowrap; }
+  /* điện thoại: nút dưới tiêu đề thành 1 hàng (▲ ▼ CC 🔈 ♡); dòng "đang xem tiếp" riêng 1 dòng trên */
+  .mv .wtop-r { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px; width: 100%; }
+  .mv .wtop-r .resume-note { font-size: 12px; white-space: nowrap; flex-basis: 100%; }
   .mv .wtop-r .mfav.icon-btn { padding: 6px 10px; }
   .mv .vtags > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .mv .vtags > div::-webkit-scrollbar { display: none; }
@@ -321,6 +340,18 @@ html.reading #abar, html.reading .fold-btn { display: none !important; }
 .mv .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .mv .vc-chips a { background: var(--bg3); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
 @media (hover: hover) { .mv .vc-chips a:hover { color: var(--accent); } }
+.mv .vcmt { margin-top: 16px; background: var(--bg2); border: 1px solid var(--bg3); border-radius: 12px; padding: 14px 16px; }
+.mv .vcmt h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+.mv .vcmt summary { list-style: none; cursor: pointer; }
+.mv .vcmt summary::-webkit-details-marker { display: none; }
+.mv .vcmt summary h3::after { content: '▾'; margin-left: auto; opacity: .6; transition: transform .2s; }
+.mv .vcmt:not([open]) summary h3 { margin: 0; }
+.mv .vcmt:not([open]) summary h3::after { transform: rotate(-90deg); }
+.mv .vcmt ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.mv .vcmt li { padding: 8px 10px; background: var(--bg3); border-radius: 8px; }
+.mv .vcmt b { font-size: 13px; color: var(--accent); }
+.mv .vcmt .vcmt-t { font-size: 11px; opacity: .5; margin-left: 6px; }
+.mv .vcmt p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; }
 
 /* Nhãn chương mới nhất trên ảnh bìa (bấm ⇒ vào thẳng chương đó); có nhãn chương thì "MỚI" lên góc trên */
 .mv .badge.chap { cursor: pointer; left: 6px; right: auto; max-width: calc(100% - 60px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

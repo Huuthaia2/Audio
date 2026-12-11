@@ -23,9 +23,9 @@
     pip: '<path d="M19 11h-8v6h8zm4 8V5a2 2 0 0 0-2-2H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2zm-2 0H3V5h18z"/>',
     theater: '<path d="M19 6H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 10H5V8h14z"/>',
     replay: '<path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/>',
-    // Lùi / tua tới 10 giây (Material Icons replay_10 / forward_10)
-    back10: '<path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8zm-1.1 11h-.85v-3.26l-1.01.31v-.69l1.77-.63h.09V16zm4.28-1.76c0 .32-.03.6-.1.82s-.17.42-.29.57-.28.26-.45.33-.37.1-.59.1-.41-.03-.59-.1-.33-.18-.46-.33-.23-.34-.3-.57-.11-.5-.11-.82v-.74c0-.32.03-.6.1-.82s.17-.42.29-.57.28-.26.45-.33.37-.1.59-.1.41.03.59.1.33.18.46.33.23.34.3.57.11.5.11.82v.74zm-.85-.86c0-.19-.01-.35-.04-.48s-.07-.23-.12-.31-.11-.14-.19-.17-.16-.05-.25-.05-.18.02-.25.05-.14.09-.19.17-.09.18-.12.31-.04.29-.04.48v.97c0 .19.01.35.04.48s.07.24.12.32.11.14.19.17.16.05.25.05.18-.02.25-.05.14-.09.19-.17.09-.19.11-.32.04-.29.04-.48v-.97z"/>',
-    fwd10: '<path d="M4 13c0 4.4 3.6 8 8 8s8-3.6 8-8h-2c0 3.3-2.7 6-6 6s-6-2.7-6-6 2.7-6 6-6v4l5-5-5-5v4c-4.4 0-8 3.6-8 8zm6.8 3H10v-3.3L9 13v-.7l1.8-.6h.1V16zm4.3-1.8c0 .3 0 .6-.1.8l-.3.6s-.3.3-.5.3-.4.1-.6.1-.4 0-.6-.1-.3-.2-.5-.3-.2-.3-.3-.6-.1-.5-.1-.8v-.7c0-.3 0-.6.1-.8l.3-.6s.3-.3.5-.3.4-.1.6-.1.4 0 .6.1.3.2.5.3.2.3.3.6.1.5.1.8v.7zm-.9-.8v-.5s-.1-.2-.1-.3-.1-.1-.2-.2-.2-.1-.3-.1-.2 0-.3.1l-.2.2s-.1.2-.1.3v2s.1.2.1.3.1.1.2.2.2.1.3.1.2 0 .3-.1l.2-.2s.1-.2.1-.3v-1.5z"/>',
+    // Lùi / tua tới 5 giây (mũi tên vòng + số 5; anh Thai đổi 10s ⇒ 5s 2026-12-11)
+    back10: '<path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.6" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Arial,sans-serif">5</text>',
+    fwd10: '<path d="M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.6" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Arial,sans-serif">5</text>',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -109,8 +109,8 @@
             <span class="lcp-time"><span class="lcp-cur">0:00</span> / <span class="lcp-dur">${fmt(o.duration)}</span></span>
             <span class="lcp-spacer"></span>
             <!-- 2 nút tua nằm bên PHẢI (anh Thai chốt 2026-11-06) -->
-            <button class="lcp-btn lcp-back10" title="${tx('Lùi 10 giây')} (J)">${svg('back10')}</button>
-            <button class="lcp-btn lcp-fwd10" title="${tx('Tua tới 10 giây')} (L)">${svg('fwd10')}</button>
+            <button class="lcp-btn lcp-back10" title="${tx('Lùi 5 giây')}">${svg('back10')}</button>
+            <button class="lcp-btn lcp-fwd10" title="${tx('Tua tới 5 giây')}">${svg('fwd10')}</button>
             <div class="lcp-q-wrap">
               <span class="lcp-res" hidden></span>
               <div class="lcp-menu lcp-qmenu" hidden></div>
@@ -226,7 +226,7 @@
     el.big.onclick = togglePlay;
 
     // Chuột: click = phát/dừng, double-click = toàn màn hình (hoàn lại lần click thứ 1)
-    // Cảm ứng: chạm 1 lần = hiện/ẩn điều khiển; chạm 2+ lần nhanh ở 2 bên = tua ±10s (cộng dồn), ở giữa = phát/dừng
+    // Cảm ứng: chạm 1 lần = hiện/ẩn điều khiển; chạm 2+ lần nhanh ở 2 bên = tua ±5s (cộng dồn), ở giữa = phát/dừng
     let lastPointer = 'mouse', lastTap = 0, tapT = null, rippleSum = 0, rippleT = null;
     el.surface.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
     el.surface.addEventListener('click', () => { if (lastPointer === 'mouse') togglePlay(); });
@@ -239,7 +239,7 @@
       if (now - lastTap < 300) {
         if (tapT) cancel(tapT);
         lastTap = now;
-        if (x < 0.35) ripple('left', -10); else if (x > 0.65) ripple('right', 10); else togglePlay();
+        if (x < 0.35) ripple('left', -5); else if (x > 0.65) ripple('right', 5); else togglePlay();
         return;
       }
       lastTap = now;
@@ -498,9 +498,9 @@
     document.addEventListener('click', closeQ);
     if (video.readyState >= 1) showRes();
 
-    // Nút tua ±10 giây — cùng bước với phím J / L
-    $('.lcp-back10').onclick = () => seek(video.currentTime - 10);
-    $('.lcp-fwd10').onclick = () => seek(video.currentTime + 10);
+    // Nút tua ±5 giây (phím J / L, chạm 2 lần vẫn ±10s)
+    $('.lcp-back10').onclick = () => seek(video.currentTime - 5);
+    $('.lcp-fwd10').onclick = () => seek(video.currentTime + 5);
     if (o.onPrev) $('.lcp-prev').onclick = o.onPrev;
     if (o.onNext) $('.lcp-nextbtn').onclick = o.onNext;
 

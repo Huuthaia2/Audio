@@ -136,7 +136,7 @@ async function mPing() {
   if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare
   else if (ok) { MAPI = rem.url.replace(/\/+$/, ''); MKEY = rem.key || ''; }
   M.ok = loc || ok;
-  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn', 'mAddBtn']) $(b).hidden = !M.ok;
+  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn', 'mAddBtn', 'mSchedBtn']) $(b).hidden = !M.ok;
   return M.ok;
 }
 let M_READY = mPing();
@@ -750,6 +750,407 @@ function mRelated(all, v, n) {
 }
 
 // Link mới cho video link hết hạn (server gọi resolve() của nguồn)
+// ---- Phụ đề tiếng Việt (2026-12-12) — 2 cách, phim nào có file thì dùng file:
+// 1) File làm sẵn: _Tool/6-Đọc truyện TTS/video_sub.py chạy trên PC (OCR phụ đề cứng Trung/Anh + Google Dịch) ⇒
+//    Media/sub/<id>.vtt. Khớp giờ chuẩn. Nạp qua blob: ⇒ không vướng CORS (server khác cổng / tunnel).
+// 2) Trực tiếp (phim chưa có file / đoạn chưa xem): đang phát thì cứ SUB_TICK ms chụp dải đáy khung hình (canvas), chữ trắng đổi ⇒ gửi
+//    JPEG lên /media/lens/sub (server: Google Lens đọc chữ + Google Dịch dòng tiếng Trung) ⇒ hiện câu Việt. Trễ ~0,3–2s.
+//    Nguồn chặn đọc khung hình (canvas "bẩn") ⇒ báo trên nút, thôi chụp. Câu dịch xong được LƯU về server
+//    (/media/sub/live/<id> ⇒ Media/sub/<id>.vtt có dòng NOTE live) ⇒ lần sau đoạn đã xem dùng file, khỏi dịch lại.
+// Cả 2 hiện bằng TextTrack của trình duyệt (tự khớp khung hình, chạy cả toàn màn hình), đặt đè lên dòng chữ Trung.
+// Sửa từ dịch sai: "Đổi từ khi đọc" (reader.js sayShow, hist "say:" — đồng bộ mọi máy) áp cho cả 2.
+// Dịch trực tiếp: chụp 4 lần/giây, ảnh rộng 640 (chữ Trung vẫn ~25px, Lens đọc tốt, gửi nhẹ hơn), tối đa 2 ảnh đang chờ Lens cùng lúc
+// điện thoại (màn cảm ứng): 2,5 lần/giây — chụp khung hình tốn CPU, dày quá làm phim / tiếng đọc giật
+const SUB_Y0 = 0.70, SUB_X0 = 0.12, SUB_X1 = 0.88, SUB_W = 640, SUB_TICK = matchMedia('(pointer: coarse)').matches ? 400 : 250, SUB_PAR = 2;
+const subOn = () => localStorage.getItem('m-sub') !== '0';
+// Dời phụ đề lên / xuống (nút ▲ ▼, nhớ cho mọi phim): cộng thêm vào vị trí dòng (% chiều cao khung hình) của từng câu
+const subDy = () => +localStorage.getItem('m-suby') || 0;
+function subPlace(q, base) {   // base: % từ đỉnh khung hình (null ⇒ để đáy)
+  q._base = base == null ? 88 : base;
+  q.snapToLines = false;
+  q.line = Math.max(0, Math.min(92, q._base + subDy()));
+}
+const subFix = (t) => (typeof sayShow === 'function' ? sayShow(t) : t);
+// Đọc to câu phụ đề bằng giọng Google tiếng Việt (nút 🔊, nhớ cho mọi phim). Tải mp3 qua đường đọc của trình đọc truyện
+// (reader.js TTS_FETCH: server /tts hoặc trạm Cloudflare — có CORS) ⇒ blob ⇒ <audio> giữ cao độ khi đọc nhanh.
+// Câu dài hơn thời gian hiện ⇒ tự đọc nhanh lên (≤ 2x); câu mới tới ⇒ cắt câu cũ; đang đọc ⇒ phim nhỏ tiếng 30%.
+const subTtsOn = () => localStorage.getItem('m-subtts') === '1';
+// 1 bộ đọc cho mỗi video, nghe MỌI track (file + trực tiếp) (2026-12-12, sửa "khựng" trên điện thoại):
+// - câu mới tới khi câu cũ chưa đọc xong ⇒ KHÔNG cắt ngang (nghe giật cục): đọc nhanh dần câu cũ cho xong rồi đọc câu mới
+//   (chỉ giữ 1 câu chờ — câu mới hơn thay câu chờ cũ, khỏi dồn ứ)
+// - tốc độ tính theo ĐỘ DÀI THẬT của file tiếng / thời gian câu còn hiện, tối đa 1.7x (nhanh hơn nữa điện thoại méo tiếng)
+// - tải trước câu sắp tới (10s tới) của file phụ đề ⇒ tới câu là đọc ngay; cùng câu vừa đọc trong 8s ⇒ không đọc lại
+// iPhone: 1 loa chỉ được tự phát nếu đã từng play() TRONG LÚC người dùng chạm (reader.js unlockPool) ⇒ trước đây mỗi câu 1 loa
+// mới ⇒ iPhone chặn ⇒ "đọc 3–4 câu rồi kẹt". Giờ dùng 1 loa duy nhất cho mọi câu / mọi phim, mở khoá ở lần chạm đầu tiên
+// (chạm nút phát phim, nút đọc phụ đề... bất kỳ đâu trên trang) rồi chỉ đổi file tiếng.
+const SUB_SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+function mSubSpeaker() {
+  if (M.subEl) return M.subEl;
+  const el = (M.subEl = new Audio());
+  el.preservesPitch = el.webkitPreservesPitch = true;
+  const unlock = () => {
+    if (el.dataset.busy || !subTtsOn()) return;   // đang đọc ⇒ đã mở khoá, khỏi đụng
+    if (!el.dataset.ok) { el.src = SUB_SILENT; el.play().then(() => { el.dataset.ok = '1'; }, () => {}); el.pause(); }
+  };
+  ['touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+  return el;
+}
+function mSubTts(vid, tracks) {
+  if (M.subTts && M.subTts.vid !== vid) M.subTts.stop();
+  const el = mSubSpeaker();
+  const cache = new Map(), base = typeof TTS_FETCH === 'string' ? TTS_FETCH : 'https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=vi&q=';
+  let au = null, auCue = null, next = null, duck = null, tok = 0, said = '', saidAt = 0, preAt = 0, loading = false, lastT = 0;
+  const text = (c) => c.text.replace(/\s*\n\s*/g, ' ').trim();
+  // v > 0: tải lại câu bị kẹt bằng địa chỉ khác (&r=v) — iPhone thỉnh thoảng kẹt file tiếng ở 0s, tải lại đúng địa chỉ cũ kẹt y vậy
+  // (reader.js ttsUrl). Tải hỏng ⇒ 10s sau mới thử lại (tải trước mỗi giây ⇒ khỏi gọi dồn khi trạm / Google đang lỗi).
+  const bad = new Map();
+  const get = (t, v = 0) => {
+    const key = v ? t + '#' + v : t;
+    if (!cache.has(key)) {
+      if (Date.now() - (bad.get(key) || 0) < 10e3) return Promise.reject(new Error('vừa lỗi'));
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+      const p = fetch(base + encodeURIComponent(t.slice(0, 200)) + (v ? '&r=' + v : ''), { signal: ctl.signal })
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then((b) => URL.createObjectURL(b)).finally(() => clearTimeout(to));
+      p.catch(() => { cache.delete(key); bad.set(key, Date.now()); });
+      cache.set(key, p);
+      if (cache.size > 60) { const k = cache.keys().next().value; cache.get(k).then(URL.revokeObjectURL, () => {}); cache.delete(k); }
+    }
+    return cache.get(key);
+  };
+  const unduck = () => { if (duck && Math.abs(vid.volume - duck.set) < 0.02) vid.volume = duck.v; duck = null; };
+  const stop = () => {
+    tok++; next = null; auCue = null; loading = false;
+    if (au) { au.onended = au.onerror = null; au.pause(); au = null; }
+    delete el.dataset.busy;
+    unduck();
+  };
+  const live = (c) => c.endTime - c.startTime > 20;   // câu trực tiếp: chưa biết lúc hết (đặt 30s, hết câu thì bị gỡ)
+  const stale = (c) => !c.track || (!live(c) && c.endTime < vid.currentTime - 0.3);
+  async function play(c, v = 0) {
+    const my = ++tok, t = text(c);
+    loading = true;
+    let url;
+    try { url = await get(t, v); } catch (e) { return done(my); }
+    if (my !== tok || vid.paused || stale(c)) return done(my);
+    const a = el;   // 1 loa dùng chung (iPhone) ⇒ chỉ đổi file
+    a.onended = a.onerror = null;
+    a.dataset.busy = '1';
+    a.src = url;
+    await new Promise((r) => { a.onloadedmetadata = r; setTimeout(r, 400); });
+    a.onloadedmetadata = null;
+    if (my !== tok || vid.paused || stale(c)) return done(my);
+    const left = live(c) ? 2.5 : c.endTime - vid.currentTime + 0.4;   // câu còn hiện bao lâu (+ chút cho đọc tràn)
+    a.playbackRate = isFinite(a.duration) && a.duration > 0 ? Math.min(1.7, Math.max(1.05, a.duration / Math.max(0.8, left))) : 1.2;
+    a.onended = () => done(my);
+    a.onerror = () => done(my);
+    loading = false;
+    au = a; auCue = c;
+    if (!duck) { duck = { v: vid.volume }; vid.volume = vid.volume * 0.3; duck.set = vid.volume; }
+    a.play().then(() => { a.dataset.ok = '1'; }, (e) => {
+      if (e && e.name === 'NotAllowedError') M.subTtsBlocked = Date.now();   // iPhone chưa mở khoá ⇒ chạm màn hình 1 lần
+      done(my);
+    });
+    // Gác kẹt: tiếng đứng yên 1,5s (kẹt 0s / máy tự dừng tiếng mà không báo xong) ⇒ tải lại 1 lần bằng địa chỉ khác, vẫn kẹt
+    // thì bỏ câu này. Trước đây kẹt 1 câu ⇒ mọi câu sau cứ xếp hàng chờ ⇒ "đọc 3–4 câu rồi im luôn".
+    let lastPos = -1, still = 0;
+    const wd = setInterval(() => {
+      if (my !== tok || a.ended) return clearInterval(wd);
+      if (vid.paused) return;
+      if (a.currentTime > lastPos + 0.01) { lastPos = a.currentTime; still = 0; return; }
+      if ((still += 0.5) < 1.5) return;
+      clearInterval(wd);
+      a.onended = a.onerror = null; a.pause();
+      if (v < 1 && !stale(c)) { au = null; play(c, v + 1); } else done(my);
+    }, 500);
+  }
+  function done(my) {
+    if (my !== tok) return;
+    delete el.dataset.busy;
+    au = null; auCue = null; loading = false;
+    const n = next;
+    next = null;
+    if (n && !stale(n) && !vid.paused) play(n); else unduck();
+  }
+  function onCue(c) {
+    const k = text(c).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    if (!k || (k === said && Date.now() - saidAt < 8000)) return;
+    said = k; saidAt = Date.now();
+    if (loading || (au && !au.ended)) {   // đang đọc / đang tải câu trước ⇒ KHÔNG cắt: đọc nhanh lên cho xong, câu này chờ
+      next = c;
+      if (au) au.playbackRate = Math.min(1.7, au.playbackRate * 1.25);
+      get(text(c)).catch(() => {});
+    } else play(c);
+  }
+  for (const track of tracks) {
+    let curCue = null;
+    track.addEventListener('cuechange', () => {
+      if (!subTtsOn() || !subOn() || M.vid !== vid) return;
+      const c = track.activeCues && track.activeCues[0];
+      if (!c || c === curCue || (curCue && c.text === curCue.text && c.startTime === curCue.startTime)) return;  // nạp lại file ⇒ câu cũ
+      curCue = c;
+      if (vid.paused || vid.seeking || (!live(c) && c.endTime - vid.currentTime < 0.4)) return;
+      onCue(c);
+    });
+  }
+  // tải trước tiếng các câu sẽ hiện trong 10s tới (file phụ đề / dịch trước) — mỗi giây xét 1 lần
+  vid.addEventListener('timeupdate', () => {
+    if (!subTtsOn() || !subOn() || M.vid !== vid || Date.now() - preAt < 1000) return;
+    preAt = Date.now();
+    const t = vid.currentTime;
+    let n = 0;
+    for (const tr of tracks) for (const c of tr.cues || []) {
+      if (c.startTime > t + 10) break;
+      if (c.startTime >= t - 0.2 && !live(c) && n++ < 6) get(text(c)).catch(() => {});
+    }
+  });
+  // Chỉ dừng đọc khi người xem DỪNG / TUA THẬT: trình phát HLS tự nhảy qua chỗ hở vài phần giây (seeking nhỏ) hoặc tạm dừng
+  // chốc lát khi tải (điện thoại mạng yếu) ⇒ trước đây cắt ngang câu đang đọc
+  vid.addEventListener('timeupdate', () => { if (!vid.seeking) lastT = vid.currentTime; });
+  vid.addEventListener('seeking', () => { if (Math.abs(vid.currentTime - lastT) > 2) { said = ''; stop(); } });
+  vid.addEventListener('pause', () => setTimeout(() => { if (vid.paused && M.vid === vid) { said = ''; stop(); } }, 600));
+  // trạng thái để dò lỗi (console: M.subTts.dbg())
+  const dbg = () => ({ au: !!au, auT: au && +au.currentTime.toFixed(1), auP: au && au.paused, auE: au && au.ended, loading, next: next && next.text, tok,
+    cue: auCue && auCue.text, vol: +vid.volume.toFixed(2) });
+  return (M.subTts = { stop, vid, dbg });
+}
+
+// Đọc file .vtt ⇒ câu (đổi từ áp lúc hiện) + NOTE live (đoạn đã có, độ dài phim). Tự đọc (không dùng <track>) ⇒ nạp lại được
+// khi server dịch trước thêm đoạn mới mà không phải dựng lại track.
+function mParseVtt(txt) {
+  const out = { cues: [], cov: null, dur: 0 };
+  const m = /^NOTE live dur=([\d.]+) cover=([\d.;-]*)/m.exec(txt);
+  if (m) out.dur = +m[1], out.cov = m[2].split(';').filter(Boolean).map((x) => x.split('-').map(Number));
+  const sec = (x) => x.split(':').reduce((a, b) => a * 60 + +b, 0);
+  for (const blk of txt.replace(/\r/g, '').split(/\n{2,}/)) {
+    const ln = blk.split('\n'), i = ln.findIndex((l) => l.includes('-->'));
+    if (i < 0) continue;
+    const mm = /([\d:.]+)\s*-->\s*([\d:.]+)(.*)/.exec(ln[i]), text = ln.slice(i + 1).join('\n').trim();
+    if (!mm || !text) continue;
+    const lp = /line:([\d.]+)%/.exec(mm[3]);
+    out.cues.push({ s: sec(mm[1]), e: sec(mm[2]), line: lp ? +lp[1] : null, text });
+  }
+  return out;
+}
+
+async function mLoadSub(id, vid) {
+  // trang dựng lại 2 lần cho cùng 1 video ⇒ chỉ nạp 1 lần (2 lần ⇒ 2 track, 2 bộ đọc to ⇒ đọc lặp câu)
+  if (vid._subLoad) return;
+  vid._subLoad = 1;
+  if (typeof sayBuild === 'function') sayBuild();
+  const getVtt = async () => {
+    try {
+      const r = await fetch(mU(`/media/sub/${id}.vtt`), { cache: 'no-cache' });
+      if (r.ok) { const t = await r.text(); if (/^WEBVTT/.test(t)) return mParseVtt(t); }
+    } catch (e) {}
+    return null;
+  };
+  let f = await getVtt();
+  if (M.vid !== vid) return;
+  const b = $('mSubBtn'), tracks = [];
+  let live = null, note = '', ahead = '', full = false;
+  // cov: đoạn đã có trong file (dịch trực tiếp đã lưu / server dịch trước) ⇒ dịch trực tiếp nhảy qua
+  const cov = [];
+  const covered = (t) => cov.some(([a, z]) => t >= a - 0.3 && t <= z - 0.3);
+  const ft = vid.addTextTrack('subtitles', 'Tiếng Việt', 'vi');
+  tracks.push(ft);
+  let shown = '';
+  function fill(x) {
+    cov.splice(0, cov.length, ...(x && x.cov ? x.cov : []));
+    // File làm sẵn (không NOTE live) hoặc phủ gần hết phim (hở ≤ 3s ở 2 đầu) ⇒ đủ, khỏi dịch
+    let reach = 0;
+    for (const [a, z] of cov) if (a <= reach + 1.5) reach = Math.max(reach, z);
+    full = !!x && (!x.cov || (x.dur > 0 && cov.length > 0 && cov[0][0] <= 3 && reach >= x.dur - 3));
+    const key = x ? x.cues.map((c) => c.s + c.text).join('|') : '';
+    if (key === shown) return;
+    shown = key;
+    for (const c of [...(ft.cues || [])]) ft.removeCue(c);
+    for (const c of x ? x.cues : []) {
+      const q = new VTTCue(c.s, c.e, c.text.split('\n').map(subFix).join('\n'));
+      subPlace(q, c.line);
+      ft.addCue(q);
+    }
+  }
+  fill(f);
+  if (!full) {
+    // Server không có Lens (chưa cài chrome-lens-py) ⇒ không có dịch trực tiếp
+    if (M.lensOk === undefined) {
+      try { M.lensOk = !!(await (await fetch(mU('/media/lens/ok'), { cache: 'no-store' })).json()).ok; } catch (e) { M.lensOk = false; }
+    }
+    if (M.vid !== vid) return;
+    if (M.lensOk) {
+      const lt = vid.addTextTrack('subtitles', 'Tiếng Việt (trực tiếp)', 'vi');
+      tracks.push(lt);
+      live = mLiveSub(vid, lt, id, covered, (s) => { note = s; sync(); });
+    }
+    // Dịch trước (sub_ahead.py trên PC): cứ ~3s báo chỗ đang xem; file đổi ⇒ nạp lại câu. Server không làm được ⇒ thôi hỏi.
+    let made = -1, busyA = false;
+    const tick = async () => {
+      if (M.vid !== vid) { clearInterval(iv); vid.removeEventListener('seeked', tick); return; }
+      if (busyA || full || !subOn() || (vid.paused && made >= 0)) return;
+      busyA = true;
+      try {
+        const j = await (await fetch(mU(`/media/sub/ahead/${id}?t=${vid.currentTime.toFixed(1)}`), { cache: 'no-store' })).json();
+        if (!j.ok) { clearInterval(iv); vid.removeEventListener('seeked', tick); ahead = ''; sync(); return; }
+        ahead = j.err ? '' : 'trước ' + mDur(j.pos);
+        if (j.made !== made) {
+          made = j.made;
+          const x = await getVtt();
+          if (M.vid === vid && x) fill(x);
+        }
+        sync();
+      } catch (e) {} finally { busyA = false; }
+    };
+    const iv = setInterval(tick, 3000);
+    vid.addEventListener('seeked', tick);
+    tick();
+  }
+  function sync() {
+    for (const t of tracks) t.mode = subOn() ? 'showing' : 'hidden';
+    const st = full ? '' : ahead || note;
+    // nút gọn (điện thoại hẹp): "CC Việt" + trạng thái chữ nhỏ; bật ⇒ viền màu nhấn. Chi tiết để ở title (giữ chuột)
+    b.innerHTML = `${icon('captions')}<span>Việt</span>${st && subOn() ? `<small class="msub-st">${esc(st)}</small>` : ''}`;
+    b.classList.toggle('on', subOn());
+    b.setAttribute('aria-pressed', subOn());
+    b.title = (subOn() ? 'Phụ đề Việt: BẬT. ' : 'Phụ đề Việt: tắt. ') + (full ? 'Phụ đề đã có đủ' : 'Máy chủ đọc trước đoạn sắp xem (khớp giờ); chỗ chưa kịp thì đọc chữ trên hình bằng Google Lens (trễ ~1s). '
+      + 'Câu đã dịch được LƯU LẠI ⇒ lần sau hiện ngay.');
+  }
+  b.hidden = false;
+  b.onclick = () => { localStorage.setItem('m-sub', subOn() ? '0' : '1'); sync(); };
+  // ▲ ▼: mỗi lần 3% chiều cao; câu đang hiện dời ngay (gỡ ra gắn lại cho trình duyệt vẽ lại)
+  const move = (d) => {
+    const v = Math.max(-60, Math.min(15, subDy() + d));
+    localStorage.setItem('m-suby', String(v));
+    for (const t of tracks) for (const q of [...(t.cues || [])]) {
+      q.line = Math.max(0, Math.min(92, (q._base ?? 88) + v));
+      if (t.activeCues && [...t.activeCues].includes(q)) { t.removeCue(q); t.addCue(q); }
+    }
+  };
+  const up = $('mSubUp'), dn = $('mSubDn');
+  up.hidden = dn.hidden = false;
+  up.onclick = () => move(-3);
+  dn.onclick = () => move(3);
+  const tts = mSubTts(vid, tracks), bt = $('mSubTts');
+  const syncT = () => {
+    bt.setAttribute('aria-pressed', subTtsOn());
+    bt.classList.toggle('on', subTtsOn());
+    bt.title = 'Đọc to phụ đề bằng giọng Google: ' + (subTtsOn() ? 'BẬT' : 'tắt');
+  };
+  bt.hidden = false;
+  bt.onclick = () => { localStorage.setItem('m-subtts', subTtsOn() ? '0' : '1'); if (!subTtsOn()) tts.stop(); syncT(); };
+  syncT();
+  sync();
+}
+
+// covered(t): đoạn đã có trong file lưu ⇒ không chụp (file track lo); null = chụp cả phim.
+// Câu hiện xong ⇒ ghi vào `saved` + đoạn đã chạy dịch liên tục ⇒ gửi /media/sub/live/<id> mỗi 20s, khi dừng, khi rời trang.
+function mLiveSub(vid, track, id, covered, status) {
+  if (vid._liveSub) return vid._liveSub;   // trang dựng lại 2 lần ⇒ chỉ 1 vòng chụp cho mỗi video
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  let last = null, busy = 0, seq = 0, shownSeq = 0, cue = null, lastZh = '', dead = false;
+  let rec = null, cov = null, lastT = 0, errUntil = 0;   // câu đang hiện (chưa xong) / đoạn đang chạy dịch liên tục
+  const saved = [], covs = [];
+  const done = (end) => {
+    if (rec && end - rec.start >= 0.3) saved.push({ ...rec, end });
+    rec = null;
+  };
+  const closeCov = () => { if (cov && cov[1] - cov[0] >= 1) covs.push(cov); cov = null; };
+  function flush(beacon) {
+    if (cov) { closeCov(); cov = [lastT, lastT]; }
+    if (!saved.length && !covs.length) return;
+    const body = JSON.stringify({ segs: saved.splice(0), cover: covs.splice(0), dur: vid.duration || 0 });
+    const url = mU(`/media/sub/live/${id}`), blob = new Blob([body], { type: 'text/plain' });
+    if (beacon && navigator.sendBeacon) navigator.sendBeacon(url, blob);
+    else fetch(url, { method: 'POST', body: blob, keepalive: true }).catch(() => {});
+  }
+  // Gỡ câu đang hiện / nằm sau chỗ đang xem (Chrome không cập nhật câu đang hiện khi chỉ sửa endTime) ⇒ không chồng câu
+  const endCue = (at = vid.currentTime) => {
+    done(at);
+    for (const c of [...(track.cues || [])]) if (c.endTime > vid.currentTime) track.removeCue(c);
+    cue = null; lastZh = '';
+  };
+  // Tua ⇒ chốt câu + đoạn đang dịch (tới chỗ trước khi tua), bỏ câu đang hiện
+  vid.addEventListener('seeking', () => {
+    done(lastT); closeCov();
+    for (const c of [...(track.cues || [])]) track.removeCue(c);
+    cue = null; lastZh = ''; last = null;
+  });
+  vid.addEventListener('pause', () => flush());
+  const onHide = () => { if (M.vid === vid) { done(vid.currentTime); flush(true); } };
+  addEventListener('pagehide', onHide);
+  const flushIv = setInterval(() => flush(), 20e3);
+  const timer = setInterval(async () => {
+    if (M.vid !== vid) {   // sang phim khác ⇒ gửi nốt rồi thôi
+      clearInterval(timer); clearInterval(flushIv); removeEventListener('pagehide', onHide);
+      done(lastT); flush();
+      return;
+    }
+    if (dead || vid.paused || vid.seeking || !subOn() || !vid.videoWidth) return;
+    const t = vid.currentTime;
+    if (covered && covered(t)) {   // đoạn đã lưu ⇒ file track hiện, khỏi chụp
+      if (cue || rec) endCue(t);
+      closeCov(); lastT = t;
+      return;
+    }
+    // đoạn đang dịch liên tục: tính cả lúc đang chờ Lens (busy); Lens lỗi ⇒ đoạn đó không tính là đã có
+    if (!errUntil || Date.now() > errUntil) {
+      if (cov && t >= cov[1] - 0.1 && t - cov[1] < 4) cov[1] = t; else { closeCov(); cov = [t, t]; }
+    } else closeCov();
+    lastT = t;
+    if (busy >= SUB_PAR) return;
+    const W = vid.videoWidth, H = vid.videoHeight, sx = W * SUB_X0, sw = W * (SUB_X1 - SUB_X0), sy = H * SUB_Y0, sh = H - sy;
+    cv.width = SUB_W; cv.height = Math.round(SUB_W * sh / sw);
+    let px;
+    try {
+      cx.drawImage(vid, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+      px = cx.getImageData(0, 0, cv.width, cv.height).data;
+    } catch (e) { dead = true; status('nguồn này chặn đọc khung hình'); return; }
+    // Chữ phụ đề trắng ⇒ bản đồ điểm sáng (lấy thưa 1/4); giống khung trước ⇒ câu chưa đổi, khỏi gửi
+    const mask = new Uint8Array(Math.ceil(cv.width / 4) * Math.ceil(cv.height / 4));
+    let n = 0, k = 0;
+    for (let y = 0; y < cv.height; y += 4) for (let x = 0; x < cv.width; x += 4, k++) {
+      const i = (y * cv.width + x) * 4;
+      if (px[i] > 200 && px[i + 1] > 200 && px[i + 2] > 200) { mask[k] = 1; n++; }
+    }
+    if (n < 15) { if (cue || rec) endCue(); last = mask; return; }   // không có chữ
+    if (last) {
+      let d = 0;
+      for (let i = 0; i < mask.length; i++) d += mask[i] ^ last[i];
+      if (d <= Math.max(20, mask.length * 0.002)) return;
+    }
+    last = mask;
+    busy++;
+    const t0 = vid.currentTime, my = ++seq;
+    try {
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8));
+      // text/plain ⇒ request "đơn giản", không preflight CORS (server khác cổng / tunnel)
+      const r = await fetch(mU('/media/lens/sub'), { method: 'POST', body: new Blob([blob], { type: 'text/plain' }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      status('');
+      if (M.vid !== vid || vid.seeking || Math.abs(vid.currentTime - t0) > 8) return;  // đã tua đi chỗ khác
+      if (my < shownSeq || (covered && covered(vid.currentTime))) return;   // ảnh chụp sau đã về trước / file đã có đoạn này
+      shownSeq = my;
+      if (j.zh && j.zh === lastZh && cue) return;     // vẫn câu cũ (nền đổi chứ chữ không đổi)
+      if (cue && rec && j.vi && j.vi === rec.vi) return;   // Lens đọc lệch chữ Trung nhưng dịch ra y câu cũ ⇒ giữ câu cũ
+      endCue(t0);
+      if (!j.vi) return;
+      lastZh = j.zh || j.en;
+      // câu bắt đầu từ lúc CHỤP (không phải lúc Lens trả) ⇒ bản lưu khớp giờ hơn
+      const now = Math.min(t0, vid.currentTime), line = j.y != null ? Math.max(0, SUB_Y0 + j.y * (1 - SUB_Y0) - 0.01) : null;
+      cue = new VTTCue(now, now + 30, subFix(j.vi));   // hết câu ⇒ endCue gỡ
+      subPlace(cue, line != null ? line * 100 : null);
+      track.addCue(cue);
+      rec = { start: now, zh: j.zh, en: j.en, vi: j.vi, y: line };   // lưu bản Việt GỐC (đổi từ áp lúc hiện)
+    } catch (e) {
+      status('Lens lỗi, thử lại…');
+      last = null; errUntil = Date.now() + 4000; closeCov();
+      await new Promise((r) => setTimeout(r, 3000));
+    } finally { busy--; }
+  }, SUB_TICK);
+  return (vid._liveSub = { stop: () => { clearInterval(timer); clearInterval(flushIv); } });
+}
+
 async function mResolve(v) {
   const r = await fetch(mU(`/media/resolve/${v.id}`));
   if (!r.ok) return null;
@@ -794,6 +1195,8 @@ function mWatchCard(v) {
     + field('Tags', links(v.keywords))
     + (grid ? `<div class="vc-grid">${grid}</div>` : '')
     + field('Hãng phim', links(v.studio))
+    // Tên gốc tiếng Trung (anh Thai 2026-12-11: để tìm sub) — phim nhiều tập bỏ đuôi "第N集"
+    + field('Tên gốc', v.orig ? esc(v.drama ? v.orig.replace(/\s*第\s*\d+\s*[集话話]\s*$/, '') : v.orig) : '')
     + field('Nguồn', `<a href="${esc(mFolderLink('video', v.f))}">${esc(mLast(v.f))}</a>${v.page ? ` · <a href="${esc(v.page)}" target="_blank" rel="noopener noreferrer">Trang nguồn ${icon('globe', 'sm')}</a>` : ''}`);
   const tags = v.tags && v.tags.length ? `<div class="vc-h">Thể loại</div><div class="vc-chips">${v.tags.map((x) => `<a href="${L({ g: x })}">${esc(x)}</a>`).join('')}</div>` : '';
   // Mặc định mở sẵn phần "Xem thêm" (anh Thai chốt 2026-12-10)
@@ -804,6 +1207,13 @@ function mWatchCard(v) {
     <button class="vc-tog" id="mVTog" type="button">Thu gọn</button>
     ${tags ? `<div class="vc-tags">${tags}</div>` : ''}
   </div>`;
+}
+function mComments(v) {
+  const cmts = v.comments;
+  if (!cmts || !cmts.length) return '';
+  // Mặc định thu gọn, bấm tiêu đề để mở (anh Thai 2026-12-11)
+  return `<details class="vcmt"><summary><h3>${icon('chat', 'sm')} ${cmts.length} bình luận</h3></summary><ul>${cmts.map((c) =>
+    `<li><b>${esc(c.author)}</b>${c.time ? ` <span class="vcmt-t">${esc(c.time)}</span>` : ''}<p>${esc(c.text)}</p></li>`).join('')}</ul></details>`;
 }
 async function mRenderWatch(id, root) {
   const { all, byId } = M.data.video, v = byId.get(id);
@@ -825,9 +1235,10 @@ async function mRenderWatch(id, root) {
     <div class="watch">
       <div>
         <div class="player" id="mPlayerBox"></div>
-        <div class="wtop"><h1>${esc(v.title)}</h1><div class="wtop-r"><span class="resume-note" id="mResumeNote" hidden></span>${mFavBtn(v.id, 'icon-btn', ' Yêu thích')}</div></div>
+        <div class="wtop"><h1>${esc(v.title)}</h1><div class="wtop-r"><span class="resume-note" id="mResumeNote" hidden></span><span class="msubs"><button class="icon-btn msub-mv" id="mSubUp" type="button" hidden title="Đưa phụ đề lên" aria-label="Đưa phụ đề lên">${icon('chevronUp')}</button><button class="icon-btn msub-mv" id="mSubDn" type="button" hidden title="Đưa phụ đề xuống" aria-label="Đưa phụ đề xuống">${icon('chevronDown')}</button><button class="icon-btn" id="mSubBtn" type="button" hidden>CC</button><button class="icon-btn" id="mSubTts" type="button" hidden title="Đọc to phụ đề tiếng Việt bằng giọng Google (phim nhỏ tiếng khi đang đọc)">${icon('speech')}</button></span>${mFavBtn(v.id, 'icon-btn', ' Yêu thích')}</div></div>
         ${epsHtml}
         ${mWatchCard(v)}
+        ${mComments(v)}
       </div>
       <aside class="side" id="mSide"></aside>
     </div>
@@ -848,6 +1259,7 @@ async function mRenderWatch(id, root) {
   });
   const vid = M.hp.video, alive = () => M.vid === vid;
   M.vid = vid; M.vidId = id;
+  mLoadSub(id, vid);
   setTimeout(() => {
     if (!alive()) return;
     // phim nhiều tập: bỏ tập cùng bộ (đã có lưới chọn tập), bộ khác gộp thành 1 thẻ
@@ -875,6 +1287,21 @@ async function mRenderWatch(id, root) {
   vid.addEventListener('ended', () => { if (!alive()) return; mSave(id, vid.duration, vid.duration); });
   // Video phát ⇒ dừng đọc truyện TTS (mỗi lúc chỉ 1 thứ phát)
   $('mVTog').onclick = (e) => { const c = $('mVCard'), on = c.classList.toggle('open'); e.currentTarget.textContent = on ? 'Thu gọn' : 'Xem thêm'; };
+  // Điện thoại: Thể loại chỉ hiện 2 dòng + nút "+N thể loại" (anh Thai 2026-12-11)
+  const ch = root.querySelector('.vc-chips');
+  if (ch && matchMedia('(max-width: 700px)').matches) {
+    const a = [...ch.children], rows = [...new Set(a.map((x) => x.offsetTop))].sort((x, y) => x - y);
+    if (rows.length > 2) {
+      const h = rows[2] - rows[0] - 6, n = a.filter((x) => x.offsetTop >= rows[2]).length;
+      ch.style.cssText = `max-height:${h}px;overflow:hidden`;
+      ch.insertAdjacentHTML('afterend', `<button class="vc-tog" type="button">+${n} thể loại</button>`);
+      ch.nextElementSibling.onclick = (e) => {
+        const on = !!ch.style.maxHeight;
+        ch.style.maxHeight = on ? '' : h + 'px';
+        e.currentTarget.textContent = on ? 'Thu gọn' : `+${n} thể loại`;
+      };
+    }
+  }
   scrollTo(0, 0);
 }
 
@@ -1145,6 +1572,93 @@ async function mAddPoll() {
   if (j && j.run) mAddTimer = setTimeout(mAddPoll, 1500);
 }
 $('mAddBtn').onclick = mAddModal;
+// Nút "Hẹn giờ quét link mới": tích nguồn + chọn giờ ⇒ server (A10) mỗi ngày tự chạy scan_new() các nguồn đó (như
+// "Quét mới" của tool PC) rồi đẩy GitHub. Đổi ô nào là lưu luôn. Nhật ký dùng chung với "Thêm link" (/media/add/log).
+let mSchedFrom = 0, mSchedTimer = 0;
+function mSchedLast(j) {
+  const l = j.last;
+  if (!l) return 'Chưa quét lần nào.';
+  const name = Object.fromEntries((j.srcs || []).map((s) => [s.src, s.name]));
+  const per = Object.entries(l.src || {}).map(([s, v]) => `  • ${name[s] || s}: ${typeof v === 'number' ? '+' + v : v}`).join('\n');
+  return `Lần quét gần nhất: ${l.at} (${l.why}) — +${l.added} mục mới` + (per ? '\n' + per : '');
+}
+async function mSchedLoad() {
+  let j;
+  try { j = await (await fetch(mU('/media/sched'), { cache: 'no-store' })).json(); } catch (e) { j = { ok: false, err: e.message }; }
+  if (!j.ok) { $('mSchedList').textContent = 'Không đọc được: ' + (j.err || 'lỗi'); return; }
+  $('mSchedHour').value = j.hour;
+  const on = new Set(j.on);
+  $('mSchedList').innerHTML = j.srcs.map((s) => `<label class="msched-item${s.ok ? '' : ' off'}">
+    <input type="checkbox" value="${esc(s.src)}" ${on.has(s.src) ? 'checked' : ''} ${s.ok ? '' : 'disabled'}>
+    <span class="nm">${esc(s.name)}</span><small>${s.ok ? (s.kind === 'img' ? 'Ảnh' : 'Video') : 'không chạy được'}</small></label>`).join('');
+  $('mSchedLast').textContent = mSchedLast(j);
+  $('mSchedGo').disabled = j.run;
+}
+async function mSchedSave() {
+  const on = [...$('mSchedList').querySelectorAll('input:checked')].map((i) => i.value);
+  try {
+    const j = await (await fetch(mU(`/media/sched/set?on=${encodeURIComponent(on.join(','))}&h=${$('mSchedHour').value}`), { cache: 'no-store' })).json();
+    if (!j.ok) throw new Error(j.err || 'lỗi');
+    showToast(on.length ? `Đã lưu: quét ${on.length} nguồn lúc ${j.hour}:00 mỗi ngày` : 'Đã tắt hẹn giờ quét', 'success');
+  } catch (e) { showToast('Không lưu được: ' + e.message, 'error'); }
+}
+function mSchedModal() {
+  let m = $('mSchedModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal'; m.id = 'mSchedModal';
+    m.innerHTML = `<div class="modal-box log-box">
+      <div class="modal-head">${icon('clock')} Hẹn giờ quét link mới<button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
+      <p>Mỗi ngày tới giờ chọn, server tự quét mục mới của các nguồn đã tích rồi đẩy lên GitHub. Lúc đó máy / server tắt thì bật lên trong ngày sẽ chạy bù.</p>
+      <div class="msched-hour">Giờ chạy <select id="mSchedHour">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('')}</select></div>
+      <div class="msched-list" id="mSchedList">Đang tải...</div>
+      <div class="msched-last" id="mSchedLast"></div>
+      <div class="log-text madd-log" id="mSchedLog"></div>
+      <div class="modal-foot"><button class="icon-btn primary" id="mSchedGo">${icon('refresh', 'sm')} Quét ngay</button></div></div>`;
+    document.body.appendChild(m);
+    m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; };
+    m.onchange = (e) => { if (e.target.matches('#mSchedHour, #mSchedList input')) mSchedSave(); };
+    $('mSchedGo').onclick = async () => {
+      if (!$('mSchedList').querySelector('input:checked')) return showToast('Chưa tích nguồn nào', 'error');
+      $('mSchedGo').disabled = true;
+      try {
+        const j = await (await fetch(mU('/media/sched/run'), { cache: 'no-store' })).json();
+        if (!j.ok) throw new Error(j.err || 'lỗi');
+        mSchedFrom = j.from; $('mSchedLog').textContent = '';
+        mSchedPoll();
+      } catch (e) {
+        showToast('Không quét được: ' + e.message, 'error');
+        $('mSchedGo').disabled = false;
+      }
+    };
+  }
+  m.hidden = false;
+  mSchedLoad();
+  mSchedPoll();
+}
+async function mSchedPoll() {
+  clearTimeout(mSchedTimer);
+  let j;
+  try { j = await (await fetch(mU('/media/add/log?from=' + mSchedFrom), { cache: 'no-store' })).json(); } catch (e) { j = null; }
+  const log = $('mSchedLog');
+  if (j && log) {
+    if (j.lines.length) {
+      log.textContent += (log.textContent ? '\n' : '') + j.lines.join('\n');
+      log.scrollTop = log.scrollHeight;
+    }
+    const was = $('mSchedGo').disabled;
+    mSchedFrom = j.next;
+    $('mSchedGo').disabled = j.run;
+    if (was && !j.run && j.res) {  // vừa xong ⇒ tải lại danh sách + dòng "lần quét gần nhất"
+      M.loading = {}; M.loadAt = {};
+      if (/^#\/(video|img)/.test(location.hash)) mRoute();
+      mSchedLoad();
+      showToast(`Quét xong: +${j.res.added} mục mới` + (j.res.git && !j.res.git.ok ? ' (chưa đẩy được lên GitHub)' : ''), j.res.added ? 'success' : 'info');
+    }
+  }
+  if (j && j.run && !$('mSchedModal').hidden) mSchedTimer = setTimeout(mSchedPoll, 1500);
+}
+$('mSchedBtn').onclick = mSchedModal;
 // Thẻ / trang vẽ lại ⇒ dịch phần mới hiện (gom theo khung hình)
 {
   let q = 0;

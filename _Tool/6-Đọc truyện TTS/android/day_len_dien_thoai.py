@@ -28,9 +28,18 @@ WEB_EXT = ('.html', '.js', '.css', '.json')
 WEB_DIRS = ('icons', 'vendor', 'Truyện')
 K = '/data/data/com.termux/files/home/kho'
 DROP = '/sdcard/Download/KhoServer'                   # chỗ trung chuyển (run-as đọc được)
-ADB = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Android', 'Sdk', 'platform-tools', 'adb.exe')
-if not os.path.exists(ADB):
-    ADB = 'adb'  # adb trong PATH (C:\Windows\adb 1.0.26 quá cũ ⇒ máy báo offline — ưu tiên bản SDK)
+_LAD = os.environ.get('LOCALAPPDATA', '')
+_ADB_CANDS = [
+    os.path.join(_LAD, 'Android', 'Sdk', 'platform-tools', 'adb.exe'),
+    # winget install Google.PlatformTools (Thai-PC, 2026-12-12)
+    os.path.join(_LAD, 'Microsoft', 'WinGet', 'Packages',
+                 'Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe', 'platform-tools', 'adb.exe'),
+]
+ADB = next((p for p in _ADB_CANDS if os.path.exists(p)), 'adb')
+# adb trong PATH (C:\Windows\adb 1.0.26 quá cũ ⇒ máy báo offline — ưu tiên bản SDK / winget)
+# S21 (2026-12-12): Windows nhận cổng "ADB Interface" (WinUSB) ⇒ dùng driver thường của adb. Chế độ libusb (ADB_LIBUSB=1)
+# hay rớt máy giữa chừng rồi không thấy máy nữa ⇒ tắt hẳn. adb server đang chạy ở chế độ libusb thì phải tắt đi bật lại.
+os.environ['ADB_LIBUSB'] = '0'
 
 # Chạy TRÊN ĐIỆN THOẠI bằng python của Termux (run-as com.termux ⇒ file thuộc Termux, không cần gõ gì trong Termux)
 HELPER = r'''
@@ -111,6 +120,11 @@ def main():
     say('  ĐẨY WEB + TRUYỆN + CODE SERVER SANG ĐIỆN THOẠI (adb)')
     say('=' * 60)
     devs = [ln.split('\t')[0] for ln in adb('devices').decode().splitlines()[1:] if ln.endswith('\tdevice')]
+    if not devs:  # adb server cũ còn chạy chế độ libusb (không thấy máy) ⇒ bật lại server rồi hỏi lại
+        adb('kill-server')
+        adb('start-server')
+        time.sleep(3)
+        devs = [ln.split('\t')[0] for ln in adb('devices').decode().splitlines()[1:] if ln.endswith('\tdevice')]
     if not devs:
         raise SystemExit('[!] Không thấy điện thoại — cắm cáp, bật gỡ lỗi USB, bấm "Cho phép" trên máy.')
     with tempfile.TemporaryDirectory() as tmp:
