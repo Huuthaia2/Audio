@@ -1,0 +1,587 @@
+{
+"id": "673481ba4d82",
+"title": "Lạnh lẽo và không thể tránh khỏi - Tập 01",
+"band": [
+0.723,
+1.0
+],
+"made": 1797013556,
+"segs": [
+{
+"start": 9.5,
+"end": 10.5,
+"zh": "想着你，",
+"en": "Thinking of you,",
+"y": 0.85042,
+"vi": "Tôi đang nghĩ về bạn,"
+},
+{
+"start": 19.0,
+"end": 21.5,
+"zh": "希望神明能听见信女的祈愿，",
+"en": "I hope the gods will hear the prayers of this",
+"y": 0.80056,
+"vi": "Mong các vị thần lắng nghe lời cầu nguyện của người tín đồ."
+},
+{
+"start": 21.5,
+"end": 23.0,
+"zh": "保佑妈妈快点好起来，",
+"en": "May mom recover soon.",
+"y": 0.85319,
+"vi": "Mong mẹ sớm khỏe lại."
+},
+{
+"start": 23.0,
+"end": 24.5,
+"zh": "远离病痛折磨。",
+"en": "free from the torment Stay of illness.",
+"y": 0.801945,
+"vi": "Hãy tránh xa sự giày vò của bệnh tật."
+},
+{
+"start": 24.5,
+"end": 26.0,
+"zh": "谢谢神明的庇佑。",
+"en": "Thank the gods for their protection.",
+"y": 0.80056,
+"vi": "Cảm ơn vì sự che chở thiêng liêng."
+},
+{
+"start": 36.5,
+"end": 38.0,
+"zh": "干什么人，",
+"en": "What kind of person are you?",
+"y": 0.801945,
+"vi": "Họ là người như thế nào?"
+},
+{
+"start": 42.0,
+"end": 43.0,
+"zh": "什么人，",
+"en": "com What kind of person?",
+"y": 0.7603949999999999,
+"vi": "Đó là ai?"
+},
+{
+"start": 43.0,
+"end": 44.5,
+"zh": "当然是来索命的鬼，",
+"en": "Of course, they're ghosts come to claim lives,",
+"y": 0.799175,
+"vi": "Dĩ nhiên, đó là một hồn ma đến để cướp đi một mạng sống."
+},
+{
+"start": 44.5,
+"end": 45.0,
+"zh": "",
+"en": "Com",
+"y": 0.8808900000000001,
+"vi": "Com"
+},
+{
+"start": 45.0,
+"end": 48.5,
+"zh": "卡维拉的东西不是什么阿猫阿狗都能碰的。",
+"en": "Kavira's stuff isn't something just anyone can",
+"y": 0.79779,
+"vi": "Những món đồ của Cavilla không phải là thứ mà ai cũng có thể chạm vào."
+},
+{
+"start": 49.0,
+"end": 49.5,
+"zh": "居贺兰阁下，",
+"en": "Honorable Helan,",
+"y": 0.8421099999999999,
+"vi": "Ju Helan"
+},
+{
+"start": 49.5,
+"end": 50.5,
+"zh": "别，",
+"en": ".com Don't, haal42",
+"y": 0.85042,
+"vi": "Đừng,"
+},
+{
+"start": 50.5,
+"end": 51.5,
+"zh": "别杀我东西呢，",
+"en": "Don't kill my things, please.",
+"y": 0.78948,
+"vi": "Đừng giết đồ của tôi!"
+},
+{
+"start": 51.5,
+"end": 52.5,
+"zh": "",
+"en": "Don't kill my things, please.",
+"y": 0.854575,
+"vi": "Xin đừng giết đồ của tôi."
+},
+{
+"start": 52.5,
+"end": 57.0,
+"zh": "别杀我东西呢，",
+"en": "Don't kill my things, please.",
+"y": 0.8005599999999999,
+"vi": "Đừng giết đồ của tôi!"
+},
+{
+"start": 57.5,
+"end": 59.0,
+"zh": "我刚从馆长手里拿到东西，",
+"en": "I just got the items from the curator.",
+"y": 0.80056,
+"vi": "Tôi vừa nhận được món đồ từ người phụ trách."
+},
+{
+"start": 59.5,
+"end": 60.5,
+"zh": "靠蒙昭家。",
+"en": "Zhao Relying on the Meng family.",
+"y": 0.801945,
+"vi": "Họ dựa vào gia đình của Mạnh Triệu."
+},
+{
+"start": 60.5,
+"end": 61.0,
+"zh": "躲进这村子，",
+"en": "Hide in this village.",
+"y": 0.85319,
+"vi": "Họ đã trốn trong ngôi làng này."
+},
+{
+"start": 61.5,
+"end": 63.0,
+"zh": "他竟追来了这位教父，",
+"en": "He actually chased after this Don,",
+"y": 0.80056,
+"vi": "Ông ta thực sự đã tìm ra được ông trùm này."
+},
+{
+"start": 63.0,
+"end": 64.0,
+"zh": "心狠手辣，",
+"en": "Cold-blooded and ruthless,",
+"y": 0.854575,
+"vi": "Tàn nhẫn"
+},
+{
+"start": 64.0,
+"end": 65.0,
+"zh": "杀伐果烈，",
+"en": "The killings are brutal and fierce.",
+"y": 0.80056,
+"vi": "tàn nhẫn và quyết đoán trong việc giết người."
+},
+{
+"start": 65.0,
+"end": 66.0,
+"zh": "眼里容不得半点沙子。",
+"en": "Not a single speck of dust is allowed in the eyes.",
+"y": 0.79779,
+"vi": "Họ không thể dung thứ cho dù chỉ là một lỗi nhỏ nhất."
+},
+{
+"start": 70.0,
+"end": 71.0,
+"zh": "霍先生，",
+"en": "Mr. Huo,",
+"y": 0.849035,
+"vi": "anh Huo"
+},
+{
+"start": 71.0,
+"end": 73.0,
+"zh": "我要是告诉您东西在哪里，",
+"en": "If I tell you where it is,",
+"y": 0.8518049999999999,
+"vi": "Nếu tôi nói cho bạn biết nó ở đâu,"
+},
+{
+"start": 73.0,
+"end": 74.5,
+"zh": "您能不能放我一条生路？",
+"en": "Could you spare my life?",
+"y": 0.8518049999999999,
+"vi": "Làm ơn tha mạng cho tôi được không?"
+},
+{
+"start": 76.0,
+"end": 77.0,
+"zh": "霍先生，",
+"en": "Mr. Ho,",
+"y": 0.8518049999999999,
+"vi": "anh Huo"
+},
+{
+"start": 77.0,
+"end": 77.5,
+"zh": "我，",
+"en": "",
+"y": 0.835185,
+"vi": "TÔI,"
+},
+{
+"start": 77.5,
+"end": 79.5,
+"zh": "我是被蒙昭家族威胁的东西，",
+"en": "family.",
+"y": 0.85319,
+"vi": "Tôi cảm thấy bị gia tộc Mạnh Triệu đe dọa."
+},
+{
+"start": 79.5,
+"end": 80.5,
+"zh": "在蒙昭家族手里，",
+"en": "buen In the hands of the Mengzhao family,",
+"y": 0.7243850000000001,
+"vi": "Trong tay gia tộc Mạnh Triệu"
+},
+{
+"start": 80.5,
+"end": 82.0,
+"zh": "我对您是绝对的忠诚。",
+"en": "I am absolutely loyal to you.",
+"y": 0.80056,
+"vi": "Tôi hoàn toàn trung thành với bạn."
+},
+{
+"start": 84.5,
+"end": 86.0,
+"zh": "在卡维拉待了这么久，",
+"en": "Having spent so much time in Qavila,",
+"y": 0.801945,
+"vi": "Sau khi ở lại Cavilla một thời gian dài,"
+},
+{
+"start": 86.5,
+"end": 88.0,
+"zh": "还不清楚霍先生的脾气。",
+"en": "I'm still not clear on Mr. Huo's temper.",
+"y": 0.801945,
+"vi": "Chúng ta chưa biết rõ tính khí của ông Huo."
+},
+{
+"start": 88.5,
+"end": 89.5,
+"zh": "他这个人呀，",
+"en": "Well, as for him...",
+"y": 0.8518049999999999,
+"vi": "Anh ấy là một người..."
+},
+{
+"start": 89.5,
+"end": 90.5,
+"zh": "从。",
+"en": "C From.",
+"y": 0.84488,
+"vi": "từ."
+},
+{
+"start": 90.5,
+"end": 91.5,
+"zh": "从不做选择题，",
+"en": "I never do multiple-choice questions.",
+"y": 0.80056,
+"vi": "Đừng bao giờ ra câu hỏi trắc nghiệm."
+},
+{
+"start": 92.0,
+"end": 100.0,
+"zh": "东西和你他都要救命，",
+"en": "Both you and him need to be saved.",
+"y": 0.80056,
+"vi": "Cả đồ vật và bạn đều cần được cứu."
+},
+{
+"start": 106.0,
+"end": 106.5,
+"zh": "",
+"en": "A",
+"y": 0.723,
+"vi": "MỘT"
+},
+{
+"start": 107.0,
+"end": 108.0,
+"zh": "叔叔，",
+"en": "Uncle,",
+"y": 0.8518049999999999,
+"vi": "chú,"
+},
+{
+"start": 108.0,
+"end": 109.0,
+"zh": "我，",
+"en": "",
+"y": 0.8504200000000001,
+"vi": "TÔI,"
+},
+{
+"start": 109.0,
+"end": 110.5,
+"zh": "我刚刚什么都没有看到。",
+"en": "I just didn't see anything.",
+"y": 0.851805,
+"vi": "Tôi không thấy gì cả."
+},
+{
+"start": 111.0,
+"end": 112.0,
+"zh": "",
+"en": "Uncle, Uncle,",
+"y": 0.85319,
+"vi": "Chú ơi, chú ơi,"
+},
+{
+"start": 112.0,
+"end": 113.5,
+"zh": "他听不懂英文吗？",
+"en": "Can't he understand English?",
+"y": 0.796405,
+"vi": "Anh ta không hiểu tiếng Anh sao?"
+},
+{
+"start": 114.0,
+"end": 117.5,
+"zh": "这是意大利语nono vis拉，",
+"en": "This is the Italian word \"nono vis”.",
+"y": 0.7991750000000001,
+"vi": "Đây là từ tiếng Ý \"nono vis\"."
+},
+{
+"start": 122.5,
+"end": 123.5,
+"zh": "你是中国人？",
+"en": "Are you Chinese?",
+"y": 0.8518049999999999,
+"vi": "Bạn là người Trung Quốc phải không?"
+},
+{
+"start": 125.0,
+"end": 127.0,
+"zh": "你刚刚叫他叔叔，",
+"en": "You just called him uncle.",
+"y": 0.854575,
+"vi": "Bạn vừa gọi ông ấy là chú."
+},
+{
+"start": 128.5,
+"end": 129.5,
+"zh": "你知道他多少岁吗？",
+"en": "Do you know how old he is?",
+"y": 0.85319,
+"vi": "Bạn có biết anh ấy bao nhiêu tuổi không?"
+},
+{
+"start": 130.5,
+"end": 131.5,
+"zh": "哥哥，",
+"en": "Brother,",
+"y": 0.85873,
+"vi": "anh trai,"
+},
+{
+"start": 131.5,
+"end": 132.0,
+"zh": "我，",
+"en": "",
+"y": 0.846265,
+"vi": "TÔI,"
+},
+{
+"start": 132.0,
+"end": 133.5,
+"zh": "我刚刚真的什么都没看到，",
+"en": "I really didn' t see anything just now.",
+"y": 0.801945,
+"vi": "Tôi thực sự không thấy gì cả."
+},
+{
+"start": 135.0,
+"end": 136.0,
+"zh": "看见就看见了，",
+"en": "If you see it, then you have seen it.",
+"y": 0.801945,
+"vi": "Nếu bạn nhìn thấy nó, thì bạn sẽ thấy nó."
+},
+{
+"start": 136.0,
+"end": 137.5,
+"zh": "不是什么大事，",
+"en": "It's nothing major,",
+"y": 0.8518049999999999,
+"vi": "Không có gì nghiêm trọng cả."
+},
+{
+"start": 144.0,
+"end": 145.0,
+"zh": "这么晚了，",
+"en": "It's so late,",
+"y": 0.85042,
+"vi": "Đã muộn rồi."
+},
+{
+"start": 145.0,
+"end": 146.0,
+"zh": "別在外面晃荡，",
+"en": "Don't wander around outside.",
+"y": 0.801945,
+"vi": "Đừng tụ tập bên ngoài."
+},
+{
+"start": 146.0,
+"end": 147.0,
+"zh": "很危险，",
+"en": "It's very dangerous.",
+"y": 0.8531899999999999,
+"vi": "Nó rất nguy hiểm."
+},
+{
+"start": 147.0,
+"end": 147.5,
+"zh": "赶紧回家吧，",
+"en": "Hurry home,",
+"y": 0.8518049999999999,
+"vi": "Hãy nhanh chóng về nhà!"
+},
+{
+"start": 148.5,
+"end": 153.0,
+"zh": "好坐在地上发抖，",
+"en": "It's good to sit on the ground and shake.",
+"y": 0.80056,
+"vi": "Tôi ngồi bệt xuống đất, run rẩy."
+},
+{
+"start": 153.0,
+"end": 154.5,
+"zh": "泪眼盈眶的样子。",
+"en": "With tears filling one s eyes.",
+"y": 0.799175,
+"vi": "Nước mắt lưng tròng, khóe mắt cô rưng rưng."
+},
+{
+"start": 155.5,
+"end": 156.5,
+"zh": "还怪可爱，",
+"en": "Pretty cute actually,",
+"y": 0.854575,
+"vi": "Thực ra nó khá dễ thương."
+},
+{
+"start": 166.0,
+"end": 167.0,
+"zh": "想着你。",
+"en": "Thinking of you.",
+"y": 0.8518049999999999,
+"vi": "Tôi đang nghĩ về bạn."
+},
+{
+"start": 199.5,
+"end": 201.5,
+"zh": "这清纯的小骚货真勾人，",
+"en": "This innocent little tease is truly tempting.",
+"y": 0.80056,
+"vi": "Cô nàng cáo nhỏ ngây thơ này thật quyến rũ."
+},
+{
+"start": 204.5,
+"end": 205.5,
+"zh": "那我来教教你啊，",
+"en": "Well then, let me teach you.",
+"y": 0.80056,
+"vi": "Để tôi dạy bạn."
+},
+{
+"start": 207.5,
+"end": 209.5,
+"zh": "双腿分开呈M型，",
+"en": "Spread the legs apart in an M shape.",
+"y": 0.799175,
+"vi": "Hai chân dang rộng tạo thành hình chữ M."
+},
+{
+"start": 209.5,
+"end": 210.5,
+"zh": "别这样，",
+"en": "Don't do this.",
+"y": 0.85042,
+"vi": "Đừng làm thế."
+},
+{
+"start": 211.0,
+"end": 211.5,
+"zh": "我不要。",
+"en": "I don't want it.",
+"y": 0.84765,
+"vi": "Tôi không muốn."
+},
+{
+"start": 211.5,
+"end": 212.0,
+"zh": "ai4我不要。",
+"en": "I don't want it.",
+"y": 0.84488,
+"vi": "Tôi không muốn AI4."
+},
+{
+"start": 220.0,
+"end": 220.5,
+"zh": "夏",
+"en": "",
+"y": 0.723,
+"vi": "mùa hè"
+},
+{
+"start": 220.5,
+"end": 221.5,
+"zh": "两位帅哥，",
+"en": "Two handsome guys,",
+"y": 0.8559599999999999,
+"vi": "Hai chàng trai đẹp trai,"
+},
+{
+"start": 222.0,
+"end": 223.0,
+"zh": "请问有什么需要？",
+"en": "What can I do for you?",
+"y": 0.85319,
+"vi": "Bạn cần gì?"
+},
+{
+"start": 223.0,
+"end": 224.5,
+"zh": "我乐意效劳，",
+"en": "I'm happy to help.",
+"y": 0.85319,
+"vi": "Tôi rất sẵn lòng giúp đỡ."
+},
+{
+"start": 226.0,
+"end": 227.0,
+"zh": "不要激动，",
+"en": "Don't get excited.",
+"y": 0.85319,
+"vi": "Đừng quá phấn khích."
+},
+{
+"start": 228.0,
+"end": 228.5,
+"zh": "什么意思，",
+"en": "What do you mean?",
+"y": 0.854575,
+"vi": "Nó có nghĩa là gì?"
+},
+{
+"start": 229.5,
+"end": 231.0,
+"zh": "你过来。",
+"en": "Come here.",
+"y": 0.849035,
+"vi": "Lại đây."
+}
+]
+}
