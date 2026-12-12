@@ -7,6 +7,8 @@ Sau đó mở: http://localhost:8765
 """
 
 import os
+import gzip
+import hashlib
 import json
 import re
 import requests
@@ -177,8 +179,28 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, HTTPServer):
     daemon_threads = True
 
 class StoryHandler(SimpleHTTPRequestHandler):
+    # HTTP/1.1 giữ kết nối (2026-12-12): HTTP/1.0 mặc định ⇒ MỖI request mở TCP mới, qua Tailscale mỗi lần thêm 1 vòng mạng.
+    # Response nào không có Content-Length (stream proxy, lỗi 500...) ⇒ end_headers tự thêm "Connection: close" như cũ.
+    protocol_version = 'HTTP/1.1'
+
     def log_message(self, format, *args):
         pass  # tắt log
+
+    def send_response(self, code, message=None):
+        self._st, self._len_ok = code, False
+        super().send_response(code, message)
+
+    def send_header(self, keyword, value):
+        k = keyword.lower()
+        if k == 'content-length' or (k == 'transfer-encoding' and 'chunked' in str(value).lower()):
+            self._len_ok = True
+        super().send_header(keyword, value)
+
+    def end_headers(self):
+        st = getattr(self, '_st', 200)
+        if not getattr(self, '_len_ok', False) and st not in (204, 304) and st >= 200:
+            super().send_header('Connection', 'close')  # ⇒ close_connection = True
+        super().end_headers()
 
     def do_OPTIONS(self):
         self.send_response(200)
@@ -407,7 +429,9 @@ class StoryHandler(SimpleHTTPRequestHandler):
 
         except Exception as e:
             print(f"!!! LỖI SERVER: {e}")
-            self.send_response(500); self.end_headers()
+            self.close_connection = True  # có thể đã gửi dở 1 response ⇒ không dùng lại kết nối này
+            try: self.send_response(500); self.end_headers()
+            except Exception: pass
 
         else:
             self.send_json({'error': 'Not found'}, 404)
@@ -497,9 +521,115 @@ class WebHandler(StoryHandler):
 
     def end_headers(self):
         p = urlparse(self.path).path
-        if not (p == '/m' or p.startswith(('/media/', '/api/', '/tts', '/trung'))):  # API tự đặt Cache-Control riêng
+        if not getattr(self, '_cc', False) and \
+                not (p == '/m' or p.startswith(('/media/', '/api/', '/tts', '/trung'))):  # API tự đặt Cache-Control riêng
             self.send_header('Cache-Control', 'no-cache')
         super().end_headers()
+
+    def do_GET(self):
+        self._cc = False
+        try:
+            if self._static():
+                return
+        except OSError:
+            pass
+        super().do_GET()
+
+    def _static(self):
+        """File web dạng chữ (js/css/json/html…) ⇒ gzip + ETag; js/css có ?v= ⇒ cache 1 năm (index.html tự đóng dấu ?v=)."""
+        u = urlparse(self.path)
+        p = unquote(u.path)
+        if p == '/':
+            p = '/index.html'
+        if p.startswith(('/media/', '/api/')) or p in ('/m', '/tts', '/trung'):
+            return False
+        ext = os.path.splitext(p)[1].lower()
+        if ext not in _GZ_EXT:
+            return False
+        fp = self.translate_path(p)
+        if not os.path.isfile(fp):
+            return False
+        if ext == '.html':
+            raw = _stamp_assets(_read(fp))
+            etag = '"' + hashlib.md5(raw).hexdigest()[:20] + '"'
+            gz = None
+        else:
+            raw, etag, gz = None, *_static_entry(fp)
+        immutable = ext != '.html' and re.search(r'(^|&)v=', u.query)
+        cc = 'public, max-age=31536000, immutable' if immutable else 'no-cache'
+        self._cc = True
+        inm = self.headers.get('If-None-Match') or ''
+        if etag in inm:
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', cc)
+            self.end_headers()
+            return True
+        use_gz = 'gzip' in (self.headers.get('Accept-Encoding') or '')
+        if use_gz and gz is None and raw is not None and len(raw) > 1024:
+            gz = gzip.compress(raw, 6)
+        if use_gz and gz is not None:
+            body = gz
+        else:
+            body = raw if raw is not None else _read(fp)
+        ctype = self.extensions_map.get(ext) or self.guess_type(fp)
+        self.send_response(200)
+        self.send_header('Content-Type', ctype + ('; charset=utf-8' if 'charset' not in ctype else ''))
+        self.send_header('Content-Length', str(len(body)))
+        if body is gz:
+            self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Vary', 'Accept-Encoding')
+        self.send_header('ETag', etag)
+        self.send_header('Cache-Control', cc)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+        return True
+
+
+# ---- file web tĩnh: gzip sẵn + phiên bản tự động (2026-12-12) ----
+# Web mở qua http://<IP Tailscale> ⇒ không có service worker ⇒ trước đây mỗi lần mở trang hỏi lại ~15 file (no-cache) +
+# gửi thô (stories.json 5 MB). Giờ: nén gzip (stories.json còn ~1 MB), và index.html được đóng dấu ?v=<giờ sửa file> cho
+# từng js/css ⇒ trình duyệt giữ 1 năm, sửa file là dấu đổi ⇒ tải bản mới, khỏi nhớ tăng ?v= bằng tay.
+_GZ_EXT = {'.js', '.css', '.json', '.html', '.svg', '.txt', '.map', '.webmanifest'}
+_static_cache, _static_lk = {}, threading.Lock()
+_ASSET_RE = re.compile(r'((?:src|href)=")((?!https?:|//|data:|#)[^"?#]+\.(?:js|css))(?:\?[^"#]*)?"')
+
+
+def _read(fp):
+    with open(fp, 'rb') as f:
+        return f.read()
+
+
+def _static_entry(fp):
+    """(etag, gzip) của file — nén 1 lần, nén lại khi file đổi (mtime / size)."""
+    st = os.stat(fp)
+    key = (st.st_mtime_ns, st.st_size)
+    hit = _static_cache.get(fp)
+    if hit and hit[0] == key:
+        return hit[1], hit[2]
+    with _static_lk:
+        hit = _static_cache.get(fp)
+        if hit and hit[0] == key:
+            return hit[1], hit[2]
+        raw = _read(fp)
+        gz = gzip.compress(raw, 6) if len(raw) > 1024 else None
+        etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        _static_cache[fp] = (key, etag, gz)
+        return etag, gz
+
+
+def _stamp_assets(html):
+    """src="x.js?v=5" ⇒ src="x.js?v=<giờ sửa + cỡ file>" (file có thật trong BASE_DIR)."""
+    def rep(m):
+        fp = os.path.join(BASE_DIR, m.group(2).lstrip('/'))
+        try:
+            st = os.stat(fp)
+        except OSError:
+            return m.group(0)
+        return f'{m.group(1)}{m.group(2)}?v={int(st.st_mtime):x}{st.st_size:x}"'
+    return _ASSET_RE.sub(rep, html.decode('utf-8')).encode('utf-8')
 
 
 if __name__ == '__main__':

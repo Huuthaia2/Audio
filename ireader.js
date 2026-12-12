@@ -11,7 +11,13 @@ const irLs = { get: (k, d) => lsGet(k) ?? d, set: lsSet };
 const irAlbum = new Map(); // id ⇒ Promise {files, chaps}
 function irDetail(id) {
   if (!irAlbum.has(id)) irAlbum.set(id, fetch(mU(`/media/album/${id}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    .then((d) => { if (!d) irAlbum.delete(id); return d; }));
+    .then((d) => {
+      if (!d) irAlbum.delete(id);
+      // danh sách bộ ảnh không còn link trang nguồn (media_proxy._slim_img) ⇒ server gửi kèm ở album
+      const b = d?.page && M.data.img?.byId.get(id);
+      if (b && !b.page) b.page = d.page;
+      return d;
+    }));
   return irAlbum.get(id);
 }
 const irQ = (s) => document.getElementById(s);

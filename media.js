@@ -271,6 +271,7 @@ function mWatchThumbs(root) {
   });
 }
 const mThumbOk = new Set();
+let mThumbSrv = false; // server đã trả được 1 ảnh /media/thumb ⇒ không phải server cũ
 function mPump() {
   while (mThumbActive.size < 8) {
     let best = null, bestScore = Infinity;
@@ -285,9 +286,10 @@ function mPump() {
     const img = best;
     const done = (ok) => {
       mThumbActive.delete(img);
-      if (ok) { mPortrait(img); if (!img._fb) mThumbOk.add(img.dataset.thumb); if (mThumbOk.size > 1500) mThumbOk.delete(mThumbOk.values().next().value); }
-      else if (!img._fb && img.src.includes('/media/thumb?') && !/\.(mp4|webm|m3u8)|video\.twimg/i.test(decodeURIComponent(img.src))) {
-        // server cũ (chưa có ảnh thu nhỏ) / không thu nhỏ được ⇒ thử ảnh gốc qua /m như trước, 1 lần
+      if (ok) { mPortrait(img); if (!img._fb) { mThumbOk.add(img.dataset.thumb); if (img.src.includes('/media/thumb?')) mThumbSrv = true; } if (mThumbOk.size > 1500) mThumbOk.delete(mThumbOk.values().next().value); }
+      else if (!img._fb && !mThumbSrv && img.src.includes('/media/thumb?') && !/\.(mp4|webm|m3u8)|video\.twimg/i.test(decodeURIComponent(img.src))) {
+        // server cũ (chưa có ảnh thu nhỏ) ⇒ thử ảnh gốc qua /m như trước, 1 lần. Server đã trả được ảnh thu nhỏ (mThumbSrv) ⇒
+        // thu nhỏ hỏng là do nguồn ⇒ /m cũng hỏng, thử nữa chỉ giữ chỗ tải thêm ~10s (2026-12-12)
         img._fb = true; mThumbActive.add(img); img.src = img.src.replace('/media/thumb?', '/m?'); return;
       } else if (img.dataset.alt) {
         // ảnh bìa lỗi mà có ảnh dự phòng (thẻ người mẫu: bìa các bộ khác) ⇒ thử ảnh kế
@@ -505,7 +507,7 @@ function mShowMenu(card, x, y) {
     <button data-a="fav">${icon('heart', 'sm')} ${mFavOn(v.id) ? 'Bỏ yêu thích' : 'Yêu thích'}</button>
     ${mH(v.id) ? `<button data-a="rm">${icon('x', 'sm')} Xoá khỏi lịch sử</button>` : ''}
     <button data-a="mv">${icon('folder', 'sm')} Chuyển vào thư mục…</button>
-    ${v.page ? `<button data-a="src">${icon('globe', 'sm')} Mở trang nguồn</button>` : ''}`;
+    ${v.page || v.pg ? `<button data-a="src">${icon('globe', 'sm')} Mở trang nguồn</button>` : ''}`;
   mMenu.hidden = false;
   mMenu.style.left = Math.max(8, Math.min(x, innerWidth - mMenu.offsetWidth - 8)) + 'px';
   mMenu.style.top = Math.max(8, Math.min(y, innerHeight - mMenu.offsetHeight - 8)) + 'px';
@@ -514,7 +516,15 @@ function mShowMenu(card, x, y) {
     const a = b.dataset.a;
     if (a === 'fav') mToggle(a, v.id);
     else if (a === 'rm') { histDel(['m:' + v.id]); mRoute(); }
-    else if (a === 'src') window.open(v.page, '_blank', 'noopener');
+    else if (a === 'src' && v.page) window.open(v.page, '_blank', 'noopener');
+    else if (a === 'src') {
+      // bộ ảnh: danh sách chỉ có cờ pg (media_proxy._slim_img) ⇒ mở tab ngay lúc bấm (khỏi bị chặn popup) rồi lấy link
+      const w = window.open('', '_blank');
+      fetch(mU(`/media/item/${v.id}`)).then((r) => r.json()).then((j) => {
+        if (!j.page || !w) { w && w.close(); return; }
+        v.page = j.page; w.opener = null; w.location.href = j.page;
+      }).catch(() => w && w.close());
+    }
     else if (a === 'mv') mMoveModal(kind, v);
   }));
 }
@@ -1219,6 +1229,15 @@ async function mRenderWatch(id, root) {
   const { all, byId } = M.data.video, v = byId.get(id);
   if (!v) { root.innerHTML = '<div class="empty">Không tìm thấy video.</div>'; return; }
   document.title = v.title + ' – Kho Truyện';
+  // Danh sách chỉ có bản gọn (không bình luận / mô tả / link có hạn — media_proxy._slim) ⇒ lấy đủ 1 mục này.
+  // Server cũ không có /media/item ⇒ bỏ qua, danh sách của nó vốn đã đủ.
+  if (!v._full) {
+    try {
+      const r = await fetch(mU(`/media/item/${v.id}`));
+      if (r.ok) { const j = await r.json(); for (const k in j) if (!(k in v) || v[k] == null) v[k] = j[k]; v._full = 1; }
+    } catch (e) {}
+    if (!location.hash.startsWith('#/video/watch/' + id)) return; // đã rời trang trong lúc chờ
+  }
   const dk = mDramaKey(v), eps = dk && M.data.video.eps.get(dk);
   let prev, next;
   if (eps) { const i = eps.indexOf(v); prev = eps[i - 1]; next = eps[i + 1]; } // phim nhiều tập: trước/sau theo số tập

@@ -1718,6 +1718,9 @@ window.addEventListener('resize', updateFoldBtn);
 let barClosed = false;
 async function restoreLastPlayed() {
   if (player || barClosed) return;
+  // Đang ở Video / Hình ảnh / Web mà chưa tải danh sách truyện ⇒ thôi, khỏi kéo stories.json + chương truyện về.
+  // route() (index.html) gọi lại hàm này khi vào màn Truyện.
+  if (!storiesStarted() && typeof mIsRoute === 'function' && mIsRoute(location.hash)) return;
   const last = Object.entries(hist).filter(([k, h]) => h.p && !h.done && !h.del && !k.startsWith('fav:')).sort((a, b) => b[1].p - a[1].p)[0];
   if (!last) return;
   try {
@@ -1732,7 +1735,7 @@ async function restoreLastPlayed() {
     updateFoldBtn();
   } catch (e) {}
 }
-restoreLastPlayed();
+// (lúc mở app: route() trong index.html gọi khi vào màn Truyện — media.js chưa nạp ở đây nên chưa biết đang ở mode nào)
 
 // Lịch sử mới tải về từ máy khác ⇒ truyện ĐANG DỪNG trên máy này lấy vị trí mới (trước đây vẫn giữ vị trí cũ trong bộ nhớ:
 // bấm ▶ là đọc lại chỗ cũ rồi ghi đè vị trí mới của máy kia). Đang phát thì máy này là bản mới nhất ⇒ giữ nguyên.

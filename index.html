@@ -15,7 +15,9 @@
 <meta name="theme-color" content="#18181b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23fe628e' d='M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z'/></svg>">
 <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<!-- Font Lora không chặn vẽ trang (2026-12-12): tải ngầm, có rồi mới áp (display=swap) -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="ui.css?v=5">
 <link rel="stylesheet" href="media.css?v=36">
 <link rel="stylesheet" href="vplayer.css?v=17">
@@ -170,17 +172,31 @@ const sourceOf = (s) => s.uid.split('/')[0];
 // stories.json gọn: { sources: {nguồn: [thư mục truyện, thư mục tóm tắt]}, stories: [{uid, file, category, title, size, has_sum, t?, tags?, was?}] }
 // (t = ngày cập nhật YYYY-MM-DD, tags = thẻ tag trên trang nguồn, was = uid cũ trước khi file đổi tên vì có chương mới)
 // ⇒ tự tính lại id / base / sum_base / has_raw (bản cũ dạng mảng đầy đủ trường vẫn đọc được)
-const STORIES = fetch('stories.json').then((r) => r.json()).then((d) => {
-  const noEmpty = (s) => (s.size || 0) >= 100;   // bỏ truyện rỗng (< 100 byte, gần như không có nội dung)
-  if (Array.isArray(d)) return d.filter(noEmpty);
-  // tags: số thứ tự trong d.tags (ghi tên 1 lần cho nhẹ file) ⇒ đổi lại thành tên; nguồn có cờ gz ⇒ file nén .gz
-  return d.stories.filter(noEmpty).map((s) => {
-    const src = s.uid.slice(0, s.uid.indexOf('/'));
-    const [base, sum_base, opt] = d.sources[src] || ['', ''];
-    const tags = s.tags && s.tags.map((t) => (typeof t === 'number' ? d.tags[t] : t));
-    return { ...s, ...(tags ? { tags } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz) };
+// Tải LƯỜI (2026-12-12): stories.json ~1 MB gzip ⇒ chỉ tải khi mode Truyện cần (await STORIES / STORIES.then lần đầu).
+// Mở thẳng Video / Hình ảnh / Web thì không tải. STORIES là "thenable" ⇒ chỗ dùng cũ (await STORIES) giữ nguyên.
+// onStoriesLoaded(fn): chạy fn khi danh sách đã tải (bởi ai đó khác), KHÔNG tự kích tải.
+let STORIES_P = null;
+const STORIES_HOOKS = [];
+function loadStories() {
+  if (STORIES_P) return STORIES_P;
+  STORIES_P = fetch('stories.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
+    const noEmpty = (s) => (s.size || 0) >= 100;   // bỏ truyện rỗng (< 100 byte, gần như không có nội dung)
+    if (Array.isArray(d)) return d.filter(noEmpty);
+    // tags: số thứ tự trong d.tags (ghi tên 1 lần cho nhẹ file) ⇒ đổi lại thành tên; nguồn có cờ gz ⇒ file nén .gz
+    return d.stories.filter(noEmpty).map((s) => {
+      const src = s.uid.slice(0, s.uid.indexOf('/'));
+      const [base, sum_base, opt] = d.sources[src] || ['', ''];
+      const tags = s.tags && s.tags.map((t) => (typeof t === 'number' ? d.tags[t] : t));
+      return { ...s, ...(tags ? { tags } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz) };
+    });
   });
-});
+  STORIES_P.catch(() => { STORIES_P = null; }); // lỗi mạng ⇒ lần sau thử tải lại
+  STORIES_P.then((list) => { for (const f of STORIES_HOOKS.splice(0)) { try { f(list); } catch (e) {} } }, () => {});
+  return STORIES_P;
+}
+const STORIES = { then: (ok, bad) => loadStories().then(ok, bad), catch: (bad) => loadStories().catch(bad) };
+const storiesStarted = () => !!STORIES_P;
+function onStoriesLoaded(f) { if (STORIES_P) STORIES_P.then(f, () => {}); else STORIES_HOOKS.push(f); }
 // Nội dung truyện: nguồn nén (alicesw) ⇒ tải <id>.gz rồi giải nén ngay trên trình duyệt (Safari ≥ 16.4, Chrome ≥ 80)
 // Tải nội dung truyện THEO LUỒNG: onText(chữ đã nhận, xong?) được gọi mỗi khi mạng gửi thêm ⇒ truyện dài hiện chương
 // đầu ngay khi tới, không chờ tải hết file. Nguồn nén (alicesw) giải nén dần trên trình duyệt (Safari ≥ 16.4, Chrome ≥ 80);
@@ -232,7 +248,7 @@ paintThemeBtn();
 <script src="library.js?v=2"></script>
 <script src="reader.js"></script>
 <script src="vplayer.js?v=17"></script>
-<script src="media.js?v=56"></script>
+<script src="media.js?v=57"></script>
 <script src="imt.js?v=3"></script>
 <script src="ireader.js?v=21"></script>
 <script src="reels.js?v=14"></script>
@@ -256,7 +272,10 @@ function route() {
   if (typeof mIsRoute === 'function' && mIsRoute(h)) {
     showView('mediaView');
     mRoute();
-  } else if (h.startsWith('#/read?')) {
+    return;
+  }
+  restoreLastPlayed(); // màn Truyện ⇒ hiện thanh nghe dở (lần đầu vào mode Truyện mới tải stories.json)
+  if (h.startsWith('#/read?')) {
     const q = new URLSearchParams(h.slice(7));
     showView('readView');
     openReader(q.get('uid'), q.get('mode') || 'raw');

@@ -95,6 +95,30 @@ def _load_jsonl(path):
     return items
 
 
+# Danh sách video chỉ để vẽ thẻ / tìm / lọc ⇒ bỏ phần chỉ trang xem cần (2026-12-12: list ~74 MB thô, 17 MB gzip, 28s qua
+# Tailscale; bình luận viet69 chiếm 33 MB). Trang xem lấy đủ qua /media/item/<id>. Link có hạn (expire) cũng bỏ: trang xem
+# lấy lại từ /media/item rồi mới phát; link không hạn giữ lại cho xem trước khi rê chuột.
+_LIST_DROP = ('comments', 'comment_count', 'desc', 'keywords', 'alt', 'media2')
+
+
+def _slim(it):
+    d = {k: v for k, v in it.items() if k not in _LIST_DROP}
+    if d.get('expire'):
+        d.pop('media', None)
+    return d
+
+
+def _slim_img(it):
+    """Bộ ảnh: link trang nguồn (~4 MB thô / 46k bộ) chỉ nút "Mở trang nguồn" cần ⇒ bỏ, giữ cờ pg=1.
+    Trang chi tiết / đọc nhận page qua /media/album/<id>; menu chuột phải lấy qua /media/item/<id>."""
+    if 'page' not in it:
+        return it
+    d = dict(it)
+    del d['page']
+    d['pg'] = 1
+    return d
+
+
 class _Kind:
     """Gộp mọi <nguồn>.jsonl của 1 loại; đọc lại khi file đổi (mtime/size). Giữ sẵn body gzip + ETag."""
 
@@ -124,7 +148,8 @@ class _Kind:
                     print(f'[media] Không đọc được {f}: {e}')
             if self.kind == 'img':
                 _fill_vids(items)
-            raw = json.dumps(list(items.values()), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+            lst = [(_slim if self.kind == 'video' else _slim_img)(it) for it in items.values()]
+            raw = json.dumps(lst, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
             self.items, self.body = items, gzip.compress(raw, 6)
             self.etag = '"' + hashlib.md5(raw).hexdigest() + '"'
             self.sig = sig
@@ -231,7 +256,15 @@ def rewrite_m3u8(text, base, src, key='', direct=False):
 
 
 # ---------------------------------------------------------------- xử lý request (gọi từ StoryHandler)
+_GZ_TYPES = ('json', 'text/', 'mpegurl', 'javascript')
+
+
 def _send(h, status, body=b'', ctype='application/json; charset=utf-8', extra=None):
+    # JSON / chữ / playlist > 2 KB ⇒ gzip (bộ ảnh /media/album vài trăm KB, m3u8 dài…) — trừ khi đã nén sẵn (/media/list)
+    if len(body) > 2048 and any(t in ctype for t in _GZ_TYPES) and not (extra and 'Content-Encoding' in extra) \
+            and 'gzip' in (h.headers.get('Accept-Encoding') or ''):
+        body = gzip.compress(body, 5)
+        extra = dict(extra or {}, **{'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
     h.send_response(status)
     h.send_header('Content-Type', ctype)
     h.send_header('Content-Length', str(len(body)))
@@ -271,6 +304,13 @@ def handle(h, path, qs):
             _send(h, 200, k.body, extra={'Content-Encoding': 'gzip', 'ETag': k.etag, 'Cache-Control': 'no-cache'})
         else:
             _send(h, 200, gzip.decompress(k.body), extra={'ETag': k.etag, 'Cache-Control': 'no-cache'})
+    elif path.startswith('/media/item/'):
+        # đủ mọi trường của 1 mục (danh sách đã bỏ bình luận / mô tả / link có hạn — xem _slim)
+        kind, it = find_item(path.rsplit('/', 1)[-1])
+        if not it:
+            _json(h, {'error': 'Không có mục này'}, 404)
+        else:
+            _send(h, 200, json.dumps(it, ensure_ascii=False).encode('utf-8'), extra={'Cache-Control': 'no-cache'})
     elif path == '/media/thumb':
         _thumb(h, qs.get('s', [''])[0], qs.get('u', [''])[0])
     elif path.startswith('/media/album/'):
@@ -281,7 +321,16 @@ def handle(h, path, qs):
             _json(h, {'error': 'Không có bộ ảnh'}, 404)
             return True
         with open(f, 'rb') as fh:
-            _send(h, 200, fh.read(), extra={'Cache-Control': 'no-cache'})
+            body = fh.read()
+        if it.get('page'):  # danh sách đã bỏ page (_slim_img) ⇒ gửi kèm ở đây cho nút "Mở trang nguồn"
+            try:
+                d = json.loads(body)
+                if isinstance(d, dict):
+                    d['page'] = it['page']
+                    body = json.dumps(d, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+            except ValueError:
+                pass
+        _send(h, 200, body, extra={'Cache-Control': 'no-cache'})
     elif path == '/media/update':
         _json(h, update_media())
     elif path == '/media/add':
@@ -1091,6 +1140,8 @@ THUMB_SRC_MAX = 15 * 1024 * 1024
 _th_gate = threading.Semaphore(3)   # Pillow ăn CPU điện thoại
 _th_locks, _th_lk = {}, threading.Lock()
 _th_writes = 0
+_th_bad = {}            # khoá ảnh bìa ⇒ lúc hỏng gần nhất
+THUMB_BAD_TTL = 1800    # hỏng ⇒ 30 phút sau mới thử lại nguồn
 
 
 def _thumb(h, src, url):
@@ -1100,6 +1151,10 @@ def _thumb(h, src, url):
     k = hashlib.sha1(f'{src}|{url}'.encode('utf-8')).hexdigest()
     p = os.path.join(THUMB_DIR, k[:2], k + '.webp')
     cache = {'Cache-Control': 'public, max-age=2592000, immutable'}
+    # vừa hỏng ⇒ báo hỏng ngay, khỏi chờ nguồn ~10s lần nữa (2026-12-12: ảnh bìa huangguoai chết giữ chỗ 10–20s/ảnh)
+    if time.time() - _th_bad.get(k, 0) < THUMB_BAD_TTL:
+        _send(h, 404, b'no image', 'text/plain', {'Cache-Control': 'max-age=600'})
+        return
     with _th_lk:
         lk = _th_locks.setdefault(k, threading.Lock())
     with lk:  # 2 thẻ cùng ảnh bìa ⇒ tải 1 lần
@@ -1107,7 +1162,10 @@ def _thumb(h, src, url):
             if not os.path.exists(p):
                 body, ctype = _thumb_make(src, url, p)
                 if body is None:
-                    _send(h, 404, b'no image', 'text/plain')
+                    if len(_th_bad) > 20000:
+                        _th_bad.clear()
+                    _th_bad[k] = time.time()
+                    _send(h, 404, b'no image', 'text/plain', {'Cache-Control': 'max-age=600'})
                     return
                 if ctype:  # không thu nhỏ được ⇒ trả ảnh gốc, không lưu
                     _send(h, 200, body, ctype, {'Cache-Control': 'public, max-age=86400'})
@@ -1145,7 +1203,7 @@ def _thumb_make(src, url, p):
         except Exception as e:
             print(f'[media] media_url({src}) lỗi: {e}')
     try:
-        r = _session().get(url, headers=src_headers(src, url), stream=True, timeout=(10, 20), allow_redirects=True)
+        r = _session().get(url, headers=src_headers(src, url), stream=True, timeout=(5, 15), allow_redirects=True)
     except requests.RequestException as e:
         print(f'[media] ảnh bìa lỗi {url[:80]}: {e}')
         return None, None

@@ -94,7 +94,7 @@ function histApplyMoves() {
   }
   return changed;
 }
-STORIES.then(histMoveFrom).catch(() => {});
+onStoriesLoaded(histMoveFrom); // không tự tải stories.json (chỉ mode Truyện mới tải) — tải xong mới dời lịch sử
 
 function histMerge(remote) {
   let changed = false;
