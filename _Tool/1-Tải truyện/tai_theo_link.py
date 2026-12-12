@@ -316,7 +316,8 @@ class LinkWorker:
                 except (FileNotFoundError, ValueError):
                     state = {}
             else:
-                out_dir = tmp_dir = tempfile.mkdtemp(prefix="doctruyen14_")
+                # tạm phải CÙNG Ổ với S.ALICE_DIR: read_info gọi relpath(path, ALICE_DIR) — Temp ở C: ⇒ lỗi "path is on mount 'C:'"
+                out_dir = tmp_dir = tempfile.mkdtemp(prefix="doctruyen14_", dir=os.path.dirname(S.ALICE_DIR))
                 state = {}
             with open(DT_INDEX, encoding="utf-8") as f:
                 index = json.load(f)
@@ -339,7 +340,7 @@ class LinkWorker:
                 elif p["slug"] not in seen:
                     seen.add(p["slug"])
                     work.append((p, raw))
-            crawl_start, crawl_err0, posts = time.strftime("%Y-%m-%d %H:%M"), self.up.count["err"], None
+            crawl_start, posts = time.strftime("%Y-%m-%d %H:%M"), None
             if crawl and not self.stop.is_set():
                 last = mem.get("dt14_last_run")
                 after = None
@@ -393,13 +394,15 @@ class LinkWorker:
                          f"{quiet['removed']} đã gỡ, {quiet['dup']} bản sao | cần tải {len(todo)}")
 
             dd, n = None, len(todo)
+            bad, stop_at = [], n      # ngày sửa của truyện quét chuyên mục bị lỗi | vị trí dừng giữa chừng ⇒ tính mốc lần sau
             with ThreadPoolExecutor(32) as pool:
                 for i, (p, title, nid, raw) in enumerate(todo):
                     if self.stop.is_set():
+                        stop_at = i
                         break
                     self.ui("prog", i, n)
                     self.ui("cur", title)
-                    is_new = nid not in index
+                    is_new, e0 = nid not in index, self.up.count["err"]
                     # Truyện MỚI từ quét chuyên mục ⇒ vẫn gỡ BẢN SAO y hệt truyện đã có (luật cũ DUP_LEVEL 3; khác bản dịch
                     # thì giữ, nút "Bản trùng" lo). Link anh tự dán ⇒ không check (anh đã chọn truyện).
                     use_dd = None
@@ -411,6 +414,7 @@ class LinkWorker:
                     self.ui("step", f"doctruyen14 {i + 1}/{n}: tải {'truyện mới' if is_new else 'bản cập nhật'}")
                     slug, r = D.job(p, tagmap, use_dd, state, pool, self.stop, 0.1)
                     if r["st"] == "dung":
+                        stop_at = i
                         break
                     if r["st"] == "trung":
                         local_dup[p["slug"]] = p["modified"]
@@ -421,14 +425,20 @@ class LinkWorker:
                     if r["st"] != "ok":
                         self.log(f"[!] Lỗi tải {slug}: {r.get('why', '')}")
                         self.bump("err")
+                        if raw is None:
+                            bad.append(p["modified"])
                         continue
                     try:
                         is_upd = self.publish(slug, nid, out_dir, have_src, tmap, index)
                     except Exception as ex:
                         self.log(f"[!] Lỗi ghi lên web {slug}: {ex}")
                         self.bump("err")
+                        if raw is None:
+                            bad.append(p["modified"])
                         continue
                     if is_upd is None:
+                        if raw is None and self.up.count["err"] > e0:   # publish báo lỗi (nội dung rỗng)
+                            bad.append(p["modified"])
                         continue
                     if have_src:
                         state[slug] = r
@@ -440,11 +450,17 @@ class LinkWorker:
                     self.log(f"[+] {title} ({r['pages']} trang) ⇒ {'cập nhật' if is_upd else 'thêm'} lên web (id {nid})")
             self.ui("prog", n, n)
             if crawl:
-                if posts is not None and not self.stop.is_set() and self.up.count["err"] == crawl_err0:
-                    update_state(dt14_last_run=crawl_start)
-                    self.log(f"[*] Ghi mốc lần quét doctruyen14: {crawl_start} (lần sau chỉ lấy bài sửa từ hôm trước ngày này).")
+                if posts is None:
+                    self.log("[*] doctruyen14 chưa lấy được danh sách ⇒ giữ mốc cũ để lần sau quét lại.")
                 else:
-                    self.log("[*] doctruyen14 có lỗi / chưa quét đủ ⇒ giữ mốc cũ để lần sau quét lại.")
+                    # Có lỗi / dừng giữa chừng ⇒ vẫn dời mốc, nhưng chỉ tới ngày sửa SỚM NHẤT của truyện lỗi / chưa tải
+                    # ⇒ lần sau lấy lại đúng mấy truyện đó, không lật lại cả ~1.900 bài từ 2020 (anh Thai chốt 2026-12-11)
+                    bad += [t[0]["modified"] for t in todo[stop_at:] if t[3] is None]
+                    mark = min(bad)[:16].replace("T", " ") if bad else crawl_start
+                    update_state(dt14_last_run=mark)
+                    self.log(f"[*] Ghi mốc lần quét doctruyen14: {mark}"
+                             + (f" ({len(bad)} truyện lỗi / chưa tải ⇒ lần sau lấy lại)" if bad else "")
+                             + " — lần sau chỉ lấy bài sửa từ hôm trước ngày này.")
         finally:
             D.OUT_DIR = orig_out
             if warp_on:

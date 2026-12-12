@@ -46,6 +46,8 @@ _Tool/2-Cập nhật web/chapter_cache.json
 
 # Cloudflare Tunnel cho dien thoai: ma khoa + token GitHub (KHONG day len GitHub) + file exe tai ve
 tunnel_secret.json
+# Hen gio quet link moi (media_proxy) - rieng tung may
+media_sched.json
 cloudflared*.exe
 cloudflared*.exe.part
 
