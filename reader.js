@@ -540,7 +540,7 @@ function storyTagsHtml(story) {
 
 // Nút "Bản trùng": truyện trong kho giống truyện đang đọc (trung.json tính sẵn bởi build_trung.py — chép y + cụm 4 chữ).
 // Người đọc tự xem % để chọn bản đầy đủ / bản dịch khác. trung.json = {uid: [[uid_trùng, %], ...]} sắp % giảm dần.
-let TRUNG = null;
+let TRUNG = TRUNG_P;   // dùng chung lần tải trung.json của library.js
 function loadTrung() {
   if (isLocal) return Promise.resolve({});   // local: dùng check trùng live (dưới) ⇒ khỏi tải trung.json, tránh lỗi 404 khi chưa build
   return TRUNG || (TRUNG = fetch('trung.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));

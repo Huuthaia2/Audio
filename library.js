@@ -8,12 +8,19 @@ let allStories = [];
 let byUid = new Map();
 let sortedByName = [], sortedBySize = [], sortedByNew = [], sortedByOld = [], sortedByViews = [], sortedByFavs = [], sortedByRating = []; // sắp sẵn 1 lần lúc tải (chiều mặc định); đảo chiều = reverse mảng ⇒ không phải sắp lại mỗi lần gõ
 let filtered = [];
-let lib = { srcs: [], cats: [], tags: [], sort: 'new', rev: false, page: 1, hideDone: false, q: '' }; // mặc định Mới nhất; rev = đảo chiều sắp xếp (bấm chip đang chọn lần nữa)
+let lib = { srcs: [], cats: [], tags: [], sort: 'new', rev: false, page: 1, hideDone: false, dup: '', q: '' }; // mặc định Mới nhất; rev = đảo chiều sắp xếp (bấm chip đang chọn lần nữa)
 let showAllTags = false;           // "Xem tất cả tag": mặc định chỉ 2 dòng
 let showAllCats = false;           // "Xem tất cả danh mục" (fsnovel): mặc định chỉ 2 dòng như Tag
 const SKIP_TAGS = new Set(['R-18', 'Tiếng Trung']); // không phải thể loại (anh Thai chốt 2026-11-25)
 let libScroll = 0;
 let libReady = false;
+// Truyện trùng (trung.json do build_trung.py tính sẵn): {uid: [[uid_trùng, %], ...]} ⇒ hàng truyện có nút "Bản trùng"
+// như nút Tóm tắt (anh Thai chốt 2026-12-14). Tải không chặn danh sách; tải xong vẽ lại trang đang xem.
+let trungMap = {};
+const TRUNG_P = fetch('trung.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+TRUNG_P.then((d) => { trungMap = d; if (libReady) (lib.dup ? applyFilter(false) : renderPage()); });
+// Lọc "Có trùng / Không trùng" (độc lập với Nguồn / Tag — anh Thai chốt 2026-12-14)
+const dupOk = (s) => !lib.dup || (lib.dup === 'yes') === !!trungMap[s.uid]?.length;
 
 function removeAccents(str) {
   if (!str) return '';
@@ -66,7 +73,7 @@ function restoreLibState() {
     // Sắp xếp KHÔNG khôi phục từ bộ nhớ: mỗi lần mở / tải lại trang luôn về mặc định "Mới nhất" (anh Thai chốt 2026-11-30).
     // Đổi sort trong phiên rồi back từ trang truyện vẫn giữ — vì lúc đó dùng lib trong RAM, không chạy lại hàm này.
     lib = { srcs: Array.isArray(st.srcs) ? st.srcs : st.src && st.src !== 'all' ? [st.src] : [], cats: Array.isArray(st.cats) ? st.cats : [], tags: Array.isArray(st.tags) ? st.tags : old && old !== 'all' ? [old] : [],
-      sort: 'new', rev: false, page: st.page || 1, hideDone: !!st.hideDone, q: st.q ?? st.search ?? '' };
+      sort: 'new', rev: false, page: st.page || 1, hideDone: !!st.hideDone, dup: st.dup || '', q: st.q ?? st.search ?? '' };
     $('searchInput').value = lib.q;
     libScroll = st.scroll || 0;
   } catch (e) {}
@@ -232,6 +239,7 @@ function applyFilter(resetPage = true) {
   }
   const base = sorted.filter((s) => srcOk(s)
     && (!lib.hideDone || !histGet(s.uid)?.done)
+    && dupOk(s)
     && qMatch(s, words));
   filtered = lib.tags.length ? base.filter((s) => lib.tags.every((t) => s._tags.has(t))) : base;
   renderTags(base.length);
@@ -242,6 +250,7 @@ function applyFilter(resetPage = true) {
     b.textContent = on && lib.rev ? b.dataset.rev : b.dataset.fwd;   // nhãn theo chiều; chip khác luôn hiện chiều mặc định
   });
   $('hideDone').checked = lib.hideDone;
+  $('dupFilter').value = lib.dup;
   const parts = [lib.srcs.join(', '), lib.cats.map((c) => CAT_MENU[c] || c).join(' + '), lib.tags.join(' + ')].filter(Boolean);
   $('viewTitle').textContent = q ? `Kết quả: “${q}”` : (parts.join(' · ') || 'Tất cả truyện');
   $('viewCount').textContent = `${filtered.length} truyện`;
@@ -266,6 +275,7 @@ function rowHtml(s, extraSub = '') {
       <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))} · ${info}${fmtListen(s.size)}`}</div>
     </div>
     ${s.has_sum ? `<button class="abadge" data-sum="${esc(s.uid)}" title="Xem tóm tắt">${icon('fileText', 'sm')}<span>Tóm tắt</span></button>` : ''}
+    ${trungMap[s.uid]?.length ? `<button class="abadge" data-dup="${esc(s.uid)}" title="Xem truyện trùng">${icon('copy', 'sm')}<span>Trùng ${trungMap[s.uid].length}</span></button>` : ''}
     ${favBtnHtml(s.uid, 'inline')}
     ${pct ? `<span class="aprog" style="width:${pct}%"></span>` : ''}
   </div>`;
@@ -511,6 +521,8 @@ function onRowClick(e) {
   if (rm) { histDel([rm.dataset.rm]); renderHistory(new URLSearchParams(location.hash.split('?')[1] || '')); return true; }
   const sum = e.target.closest('[data-sum]');
   if (sum) { openQuickSum(sum.dataset.sum); return true; }
+  const dup = e.target.closest('[data-dup]');
+  if (dup) { const s = byUid.get(dup.dataset.dup); if (s) showDupModal(s, trungMap[s.uid]); return true; }
   const row = e.target.closest('.arow[data-uid]');
   if (row) { location.hash = readLink(row.dataset.uid, row.dataset.mode); return true; }
   return false;
@@ -559,6 +571,7 @@ $('pager').addEventListener('submit', (e) => {
   if (v) goPage(v);
 });
 $('hideDone').onchange = () => { lib.hideDone = $('hideDone').checked; applyFilter(); };
+$('dupFilter').onchange = () => { lib.dup = $('dupFilter').value; applyFilter(); };
 $('tagMore').onclick = () => { showAllTags = !showAllTags; applyFilter(false); };
 $('catMore').onclick = () => { showAllCats = !showAllCats; applyFilter(false); };
 let cqTimer;
@@ -587,7 +600,7 @@ function qSuggest() {
   let n = 0;
   for (const s of sortedByName) {
     // Gợi ý theo đúng bộ lọc đang chọn (Nguồn đã tích, Tag, Ẩn truyện đã nghe) ⇒ "Xem tất cả N" = số ở danh sách kết quả
-    if (!srcOk(s) || (lib.hideDone && histGet(s.uid)?.done) || !lib.tags.every((t) => s._tags.has(t)) || !qMatch(s, words)) continue;
+    if (!srcOk(s) || (lib.hideDone && histGet(s.uid)?.done) || !dupOk(s) || !lib.tags.every((t) => s._tags.has(t)) || !qMatch(s, words)) continue;
     n++;
     const t = s._t ??= ' ' + removeAccents(s.title).replace(/[^a-z0-9]+/g, ' ');
     const r = t.includes(' ' + phrase) ? 0 : words.every((w) => t.includes(' ' + w)) ? 1 : 2;

@@ -18,7 +18,7 @@
 <!-- Font Lora không chặn vẽ trang (2026-12-12): tải ngầm, có rồi mới áp (display=swap) -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=5">
+<link rel="stylesheet" href="ui.css?v=6">
 <link rel="stylesheet" href="media.css?v=36">
 <link rel="stylesheet" href="vplayer.css?v=17">
 </head>
@@ -95,6 +95,7 @@
       <h1 id="viewTitle">Tất cả truyện</h1>
       <span class="count" id="viewCount"></span>
       <label class="toggle"><input type="checkbox" id="hideDone"> Ẩn truyện đã nghe</label>
+      <select id="dupFilter" class="dup-filter" title="Lọc truyện trùng"><option value="">Trùng: tất cả</option><option value="yes">Có trùng</option><option value="no">Không trùng</option></select>
     </div>
     <!-- Bấm chip đang chọn 1 lần nữa ⇒ đảo chiều (data-fwd ⇄ data-rev). Nhãn tự đổi theo chiều. -->
     <div class="chips" id="sortChips">
@@ -155,8 +156,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-// Thời lượng nghe ước lượng từ dung lượng text: ~1.4 byte / ký tự, TTS tốc độ 1x đọc ~1000 ký tự / phút
-const fmtListen = (b) => { const m = Math.max(1, Math.round(b / 1.4 / 1000)); return m < 60 ? m + ' phút' : m < 600 ? (m / 60).toFixed(1).replace('.0', '') + ' tiếng' : Math.round(m / 60) + ' tiếng'; };
+// Thời lượng nghe ước lượng từ dung lượng text: ~1.4 byte / ký tự, TTS tốc độ 1x đọc ~1000 ký tự / phút,
+// tính theo tốc độ mặc định 1.15x (anh Thai chốt 2026-12-14)
+const fmtListen = (b) => { const m = Math.max(1, Math.round(b / 1.4 / 1000 / 1.15)); return m < 60 ? m + ' phút' : m < 600 ? (m / 60).toFixed(1).replace('.0', '') + ' tiếng' : Math.round(m / 60) + ' tiếng'; };
 const chapterCount = (f) => { const m = f.match(/-(\d+)\.txt$/) || f.match(/\+(\d+)\.txt$/); return m ? parseInt(m[1]) : 0; };
 // Màu ô bìa như Local Cinema: truyện nhiều chương = hồng, truyện 1 chương / không rõ = xanh dương
 // Số chương: alicesw ghi sẵn (ch); nguồn khác lấy từ tên file (-0044.txt / +44.txt)
@@ -245,7 +247,7 @@ $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.class
 paintThemeBtn();
 </script>
 <script src="history.js?v=5"></script>
-<script src="library.js?v=2"></script>
+<script src="library.js?v=3"></script>
 <script src="reader.js"></script>
 <script src="vplayer.js?v=17"></script>
 <script src="media.js?v=57"></script>

@@ -298,6 +298,7 @@ html.a-playing .arow.cur[data-uid] .acover .eq { display: flex; }
 .toolbar h1 { display: flex; align-items: center; gap: 8px; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; user-select: none; font-size: 13px; }
 .toggle input { accent-color: var(--accent); }
+.dup-filter { background: var(--bg2); color: var(--muted); border: 1px solid var(--bg3); border-radius: 8px; padding: 4px 6px; font-size: 13px; cursor: pointer; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .tab { background: var(--bg2); border: 1px solid var(--bg3); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--muted); font-size: 13px; }
 @media (hover: hover) { .tab:hover { color: var(--text); } }
