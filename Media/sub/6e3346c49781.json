@@ -7,9 +7,53 @@
 [
 140.1,
 160.58
+],
+[
+188.1,
+325.49
+],
+[
+330.66,
+333.91
+],
+[
+338.16,
+353.98
+],
+[
+359.1,
+361.6
+],
+[
+366.79,
+370.26
+],
+[
+371.96,
+387.2
+],
+[
+391.45,
+393.7
+],
+[
+397.95,
+478.81
+],
+[
+485.7,
+517.7
+],
+[
+522.89,
+525.39
+],
+[
+530.76,
+582.96
 ]
 ],
-"made": 1797080864,
+"made": 1797084396,
 "segs": [
 {
 "start": 140.1,
@@ -49,6 +93,654 @@
 "zh": "",
 "en": "I'm suffering from this",
 "vi": "Tôi đang đau khổ vì điều này",
+"y": null
+},
+{
+"start": 159.32,
+"end": 160.66,
+"zh": "",
+"en": "starting to really fall for you.",
+"vi": "Tôi bắt đầu thực sự yêu bạn rồi.",
+"y": null
+},
+{
+"start": 188.1,
+"end": 189.41,
+"zh": "",
+"en": "I'm fine with it.",
+"vi": "Tôi thấy ổn với điều đó.",
+"y": null
+},
+{
+"start": 189.41,
+"end": 191.61,
+"zh": "",
+"en": "a normal person won't get that I'm fucking my stepbrother",
+"vi": "Nhưng người bình thường sẽ không hiểu rằng tôi đang quan hệ tình dục với anh trai cùng cha khác mẹ của mình.",
+"y": null
+},
+{
+"start": 191.61,
+"end": 193.36,
+"zh": "",
+"en": "THEN DON'T TELL HIM!",
+"vi": "VẬY THÌ ĐỪNG NÓI CHO ANH ẤY BIẾT!",
+"y": null
+},
+{
+"start": 193.36,
+"end": 195.11,
+"zh": "",
+"en": "If he doesn't get it, he doesn't.",
+"vi": "Nếu anh ta không hiểu thì thôi.",
+"y": null
+},
+{
+"start": 195.11,
+"end": 196.86,
+"zh": "",
+"en": "Well, then I won't have",
+"vi": "Vậy thì tôi sẽ không có",
+"y": null
+},
+{
+"start": 196.86,
+"end": 198.11,
+"zh": "",
+"en": "the energy for another person.",
+"vi": "năng lượng cho người khác.",
+"y": null
+},
+{
+"start": 198.11,
+"end": 199.11,
+"zh": "",
+"en": "You see...",
+"vi": "Bạn thấy đấy...",
+"y": null
+},
+{
+"start": 199.11,
+"end": 201.36,
+"zh": "",
+"en": "Do you need that much energy?",
+"vi": "Bạn cần nhiều năng lượng đến vậy sao?",
+"y": null
+},
+{
+"start": 201.36,
+"end": 202.61,
+"zh": "",
+"en": "Do you really need that much?",
+"vi": "Bạn thực sự cần nhiều đến vậy sao?",
+"y": null
+},
+{
+"start": 202.61,
+"end": 205.37,
+"zh": "",
+"en": "just be feeding my feelings for you with these actions",
+"vi": "Những hành động này chỉ càng làm tăng thêm tình cảm của tôi dành cho bạn mà thôi.",
+"y": null
+},
+{
+"start": 205.37,
+"end": 206.61,
+"zh": "",
+"en": "Fuck, this is messed up...",
+"vi": "Chết tiệt, chuyện này thật tồi tệ...",
+"y": null
+},
+{
+"start": 206.86,
+"end": 207.87,
+"zh": "",
+"en": "This shouldn't be like this.",
+"vi": "Đáng lẽ mọi chuyện không nên như thế này.",
+"y": null
+},
+{
+"start": 209.86,
+"end": 210.86,
+"zh": "",
+"en": "I'm shocked by you.",
+"vi": "Tôi rất sốc trước bạn.",
+"y": null
+},
+{
+"start": 212.86,
+"end": 214.86,
+"zh": "",
+"en": "Leave, please.",
+"vi": "Làm ơn đi đi.",
+"y": null
+},
+{
+"start": 216.36,
+"end": 217.36,
+"zh": "",
+"en": "Seriously?",
+"vi": "Nghiêm túc?",
+"y": null
+},
+{
+"start": 219.11,
+"end": 221.61,
+"zh": "",
+"en": "I want you to think about this",
+"vi": "Tôi muốn bạn suy nghĩ về điều này.",
+"y": null
+},
+{
+"start": 221.61,
+"end": 223.86,
+"zh": "",
+"en": "alone and realize that.",
+"vi": "một mình và nhận ra điều đó.",
+"y": null
+},
+{
+"start": 226.62,
+"end": 229.12,
+"zh": "",
+"en": "I'm in shock, I was friends with her for so many years...",
+"vi": "Tôi quá sốc, tôi đã là bạn với cô ấy nhiều năm rồi...",
+"y": null
+},
+{
+"start": 229.12,
+"end": 231.36,
+"zh": "",
+"en": "And in the end, she did something like that...",
+"vi": "Và cuối cùng, cô ấy đã làm điều gì đó tương tự như vậy...",
+"y": null
+},
+{
+"start": 232.36,
+"end": 233.86,
+"zh": "",
+"en": "Yeah, yeah.",
+"vi": "Vâng, vâng.",
+"y": null
+},
+{
+"start": 234.87,
+"end": 238.61,
+"zh": "",
+"en": "I know you're not like her. You're a total sweetheart.",
+"vi": "Tôi biết bạn không giống cô ấy. Bạn là một người rất tốt bụng.",
+"y": null
+},
+{
+"start": 238.61,
+"end": 240.11,
+"zh": "",
+"en": "I know you're not like her. You're a total sweetheart.",
+"vi": "Tôi biết bạn không giống cô ấy. Bạn là một người rất tốt bụng.",
+"y": null
+},
+{
+"start": 240.11,
+"end": 241.11,
+"zh": "",
+"en": "What do you need?",
+"vi": "Bạn cần gì?",
+"y": null
+},
+{
+"start": 241.11,
+"end": 242.36,
+"zh": "",
+"en": "I came to grab the cable.",
+"vi": "Tôi đến để lấy dây cáp.",
+"y": null
+},
+{
+"start": 242.61,
+"end": 243.36,
+"zh": "",
+"en": "Take it.",
+"vi": "Lấy nó đi.",
+"y": null
+},
+{
+"start": 244.36,
+"end": 246.61,
+"zh": "",
+"en": "Yeah, yeah, nothing, sorry.",
+"vi": "Ừ, ừ, không có gì, xin lỗi.",
+"y": null
+},
+{
+"start": 246.61,
+"end": 249.11,
+"zh": "",
+"en": "Just my stepbrother came in.",
+"vi": "Vừa rồi anh trai cùng cha khác mẹ của tôi vừa bước vào.",
+"y": null
+},
+{
+"start": 249.61,
+"end": 253.11,
+"zh": "",
+"en": "Yeah, he needs to grab the cable.",
+"vi": "Đúng vậy, anh ấy cần phải lấy sợi dây cáp.",
+"y": null
+},
+{
+"start": 253.86,
+"end": 256.61,
+"zh": "",
+"en": "Why didn't I tell you? Eh...",
+"vi": "Sao tôi không nói với bạn sớm hơn nhỉ? Ờ...",
+"y": null
+},
+{
+"start": 256.61,
+"end": 262.36,
+"zh": "",
+"en": "because I don't like talking about my family.",
+"vi": "Vì tôi không thích nói về gia đình mình.",
+"y": null
+},
+{
+"start": 263.61,
+"end": 265.86,
+"zh": "",
+"en": "I get it... I trust you, don't worry.",
+"vi": "Tôi hiểu rồi... Tôi tin tưởng bạn, đừng lo.",
+"y": null
+},
+{
+"start": 266.36,
+"end": 268.11,
+"zh": "",
+"en": "Well yeah, it's not about that.",
+"vi": "Ừ, không phải vấn đề ở đây.",
+"y": null
+},
+{
+"start": 270.11,
+"end": 271.36,
+"zh": "",
+"en": "Yeah, damn,",
+"vi": "Ừ, chết tiệt,",
+"y": null
+},
+{
+"start": 272.36,
+"end": 273.61,
+"zh": "",
+"en": "Hold on a sec...",
+"vi": "Đợi một chút...",
+"y": null
+},
+{
+"start": 275.11,
+"end": 276.11,
+"zh": "",
+"en": "What are you doing?",
+"vi": "Bạn đang làm gì thế?",
+"y": null
+},
+{
+"start": 276.61,
+"end": 277.61,
+"zh": "",
+"en": "Nothing.",
+"vi": "Không có gì.",
+"y": null
+},
+{
+"start": 280.86,
+"end": 282.86,
+"zh": "",
+"en": "Get out, I'm talking.",
+"vi": "Ra ngoài đi, tôi đang nói.",
+"y": null
+},
+{
+"start": 283.61,
+"end": 285.36,
+"zh": "",
+"en": "Keep talking.",
+"vi": "Tiếp tục nói chuyện.",
+"y": null
+},
+{
+"start": 288.36,
+"end": 289.36,
+"zh": "",
+"en": "Sorry, nothing.",
+"vi": "Xin lỗi, không có gì.",
+"y": null
+},
+{
+"start": 290.11,
+"end": 292.61,
+"zh": "",
+"en": "Yeah, he's annoying me, always coming into my room.",
+"vi": "Đúng vậy, anh ta làm tôi khó chịu lắm, cứ lúc nào cũng vào phòng tôi.",
+"y": null
+},
+{
+"start": 294.61,
+"end": 295.36,
+"zh": "",
+"en": "That's it.",
+"vi": "Thế thôi.",
+"y": null
+},
+{
+"start": 296.87,
+"end": 319.63,
+"zh": "",
+"en": "Yeah, he's older than me. Yeah.",
+"vi": "Ừ, anh ấy lớn tuổi hơn tôi. Ừ.",
+"y": null
+},
+{
+"start": 403.58,
+"end": 408.33,
+"zh": "",
+"en": "Come on, one last time.",
+"vi": "Thôi nào, lần cuối cùng thôi.",
+"y": null
+},
+{
+"start": 408.33,
+"end": 412.48,
+"zh": "",
+"en": "Last time?",
+"vi": "Lần trước?",
+"y": null
+},
+{
+"start": 412.48,
+"end": 412.59,
+"zh": "",
+"en": "Yeah, one last time, we haven't had a proper goodbye",
+"vi": "Vâng, lần cuối cùng, chúng ta vẫn chưa có một lời tạm biệt đúng nghĩa.",
+"y": null
+},
+{
+"start": 412.59,
+"end": 415.23,
+"zh": "",
+"en": "Yeah, one last time, we haven't had a proper goodbye",
+"vi": "Vâng, lần cuối cùng, chúng ta vẫn chưa có một lời tạm biệt đúng nghĩa.",
+"y": null
+},
+{
+"start": 415.23,
+"end": 415.33000000000004,
+"zh": "",
+"en": "Just once and that's it.",
+"vi": "Chỉ một lần duy nhất và thế là đủ.",
+"y": null
+},
+{
+"start": 415.31,
+"end": 416.54,
+"zh": "",
+"en": "Just once and that's it.",
+"vi": "Chỉ một lần duy nhất và thế là đủ.",
+"y": null
+},
+{
+"start": 418.98,
+"end": 419.08000000000004,
+"zh": "",
+"en": "Just farewell sex.",
+"vi": "Vừa chia tay tình dục.",
+"y": null
+},
+{
+"start": 418.99,
+"end": 420.49,
+"zh": "",
+"en": "Just farewell sex.",
+"vi": "Vừa chia tay tình dục.",
+"y": null
+},
+{
+"start": 426.75,
+"end": 430.49,
+"zh": "",
+"en": "I don't know, I just need to talk to him right now.",
+"vi": "Tôi không biết, tôi chỉ cần nói chuyện với anh ấy ngay bây giờ.",
+"y": null
+},
+{
+"start": 430.75,
+"end": 434.49,
+"zh": "",
+"en": "He's dealing with some bad stuff, he needs support.",
+"vi": "Anh ấy đang gặp phải những chuyện không hay, anh ấy cần sự hỗ trợ.",
+"y": null
+},
+{
+"start": 435.99,
+"end": 438.49,
+"zh": "",
+"en": "Later. We'll get to it.",
+"vi": "Lát nữa. Chúng ta sẽ bàn đến chuyện đó sau.",
+"y": null
+},
+{
+"start": 438.99,
+"end": 440.49,
+"zh": "",
+"en": "You're so relentless!",
+"vi": "Bạn thật không ngừng nghỉ!",
+"y": null
+},
+{
+"start": 445.99,
+"end": 448.0,
+"zh": "",
+"en": "What are you doing?",
+"vi": "Bạn đang làm gì thế?",
+"y": null
+},
+{
+"start": 448.0,
+"end": 450.19,
+"zh": "",
+"en": "I know you want this.",
+"vi": "Tôi biết bạn muốn điều này.",
+"y": null
+},
+{
+"start": 451.18,
+"end": 452.47,
+"zh": "",
+"en": "Come on, one last time.",
+"vi": "Thôi nào, lần cuối cùng thôi.",
+"y": null
+},
+{
+"start": 455.22,
+"end": 456.72,
+"zh": "",
+"en": "You're driving me crazy.",
+"vi": "Bạn làm tôi phát điên mất.",
+"y": null
+},
+{
+"start": 456.97,
+"end": 459.72,
+"zh": "",
+"en": "You're taking advantage of the fact that I'm still...",
+"vi": "Bạn đang lợi dụng việc tôi vẫn còn...",
+"y": null
+},
+{
+"start": 461.22,
+"end": 462.47,
+"zh": "",
+"en": "not over you.",
+"vi": "không qua bạn.",
+"y": null
+},
+{
+"start": 465.72,
+"end": 467.72,
+"zh": "",
+"en": "Hold on, I'll text him that",
+"vi": "Chờ chút, tôi sẽ nhắn tin cho anh ấy.",
+"y": null
+},
+{
+"start": 467.72,
+"end": 469.47,
+"zh": "",
+"en": "I'll call back a bit later.",
+"vi": "Tôi sẽ gọi lại sau.",
+"y": null
+},
+{
+"start": 469.72,
+"end": 472.22,
+"zh": "",
+"en": "He's waiting for my call.",
+"vi": "Anh ấy đang đợi cuộc gọi của tôi.",
+"y": null
+},
+{
+"start": 491.46,
+"end": 492.7,
+"zh": "",
+"en": "Fuck...",
+"vi": "Chết tiệt...",
+"y": null
+},
+{
+"start": 494.96,
+"end": 496.7,
+"zh": "",
+"en": "I can't not answer.",
+"vi": "Tôi không thể không trả lời.",
+"y": null
+},
+{
+"start": 499.45,
+"end": 501.96,
+"zh": "",
+"en": "Yeah, yeah, hello.",
+"vi": "Ừ, ừ, xin chào.",
+"y": null
+},
+{
+"start": 502.95,
+"end": 506.45,
+"zh": "",
+"en": "Well, I really can't talk right now.",
+"vi": "Thật ra, hiện tại tôi không thể nói gì được.",
+"y": null
+},
+{
+"start": 507.45,
+"end": 510.7,
+"zh": "",
+"en": "Yeah, I get that",
+"vi": "Vâng, tôi hiểu điều đó",
+"y": null
+},
+{
+"start": 510.7,
+"end": 517.7,
+"zh": "",
+"en": "you need support right now.",
+"vi": "bạn cần hỗ trợ ngay bây giờ.",
+"y": null
+},
+{
+"start": 533.51,
+"end": 534.76,
+"zh": "",
+"en": "just sorting through stuff in my closet,",
+"vi": "Tôi đang dọn dẹp đồ đạc trong tủ quần áo.",
+"y": null
+},
+{
+"start": 534.76,
+"end": 536.76,
+"zh": "",
+"en": "Co because.ZE",
+"vi": "có bởi vì.ZE",
+"y": null
+},
+{
+"start": 538.01,
+"end": 538.76,
+"zh": "",
+"en": "Mom came in",
+"vi": "Mẹ bước vào",
+"y": null
+},
+{
+"start": 538.76,
+"end": 539.26,
+"zh": "",
+"en": "Mom came in",
+"vi": "Mẹ bước vào",
+"y": null
+},
+{
+"start": 539.26,
+"end": 541.01,
+"zh": "",
+"en": "and said my room's a mess.",
+"vi": "và nói phòng tôi bừa bộn.",
+"y": null
+},
+{
+"start": 545.01,
+"end": 546.51,
+"zh": "",
+"en": "Yeah, yeah, yeah. I'm just...",
+"vi": "Ừ, ừ, ừ. Tôi chỉ là...",
+"y": null
+},
+{
+"start": 546.51,
+"end": 549.26,
+"zh": "",
+"en": "A bit out of breath, I'm squatting here.",
+"vi": "Hơi thở hổn hển, tôi đang ngồi xổm ở đây.",
+"y": null
+},
+{
+"start": 552.01,
+"end": 555.02,
+"zh": "",
+"en": "Picking things up off the floor and putting them back in closet...",
+"vi": "Nhặt đồ dưới sàn và cất lại vào tủ...",
+"y": null
+},
+{
+"start": 555.76,
+"end": 560.01,
+"zh": "",
+"en": "Yeah, I'm just totally worn out.",
+"vi": "Vâng, tôi hoàn toàn kiệt sức rồi.",
+"y": null
+},
+{
+"start": 562.01,
+"end": 566.26,
+"zh": "",
+"en": "Yeah, that was me... I just stubbed my toe on the door...",
+"vi": "Ừ, là tôi đấy... Tôi chỉ vô tình va ngón chân vào cửa thôi...",
+"y": null
+},
+{
+"start": 566.26,
+"end": 567.01,
+"zh": "",
+"en": "Yeah, that was me... I just stubbed my toe on the door...",
+"vi": "Ừ, là tôi đấy... Tôi chỉ vô tình va ngón chân vào cửa thôi...",
 "y": null
 }
 ]

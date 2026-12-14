@@ -632,6 +632,49 @@ def _stamp_assets(html):
     return _ASSET_RE.sub(rep, html.decode('utf-8')).encode('utf-8')
 
 
+def _ts_watch(port, handler, first_ip):
+    """Giữ cổng Tailscale sống (lỗi thật 2026-12-14): app Tailscale kết nối lại (đổi wifi, máy ngủ, mạng chập chờn lúc
+    quét link lâu...) ⇒ Android gỡ IP 100.x khỏi card VPN và HUỶ luôn socket đang nghe trên IP đó ⇒ máy khác bị
+    "Connection refused" dù server vẫn chạy (127.0.0.1 vẫn sống) ⇒ trước đây phải Ctrl+C bật lại kho.
+    Giờ cứ 15s tự gọi thử IP Tailscale:9999, không vào được ⇒ đóng socket cũ, mở lại trên IP hiện tại.
+    Tailscale chưa bật lúc chạy server ⇒ bật lên sau cũng tự mở."""
+    import socket
+    from tunnel import tailscale_ip
+    srv, ip = None, ''
+
+    def bind(new_ip):
+        nonlocal srv, ip
+        if srv:
+            srv._BaseServer__shutdown_request = True  # luồng serve_forever cũ tự thoát ở vòng poll sau
+            srv.server_close()
+            srv = None
+        srv = ThreadedHTTPServer((new_ip, port), handler)
+        ip = new_ip
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    if first_ip:
+        try:
+            bind(first_ip)
+        except OSError as e:
+            print(f'[tailscale] chưa mở được cổng {first_ip}:{port}: {e}')
+    while True:
+        time.sleep(15)
+        try:
+            cur = tailscale_ip()
+            if not cur:
+                continue  # Tailscale đang tắt / đang kết nối lại ⇒ chờ
+            if srv and cur == ip:
+                try:
+                    socket.create_connection((ip, port), timeout=5).close()
+                    continue  # còn sống
+                except OSError:
+                    pass
+            bind(cur)
+            print(f"[tailscale] {time.strftime('%H:%M:%S')} mở lại cổng web: http://{cur}:{port}", flush=True)
+        except Exception as e:
+            print('[tailscale] canh cổng lỗi:', e, flush=True)
+
+
 if __name__ == '__main__':
     port = 9999
     handler = WebHandler if os.environ.get('KHO_WEB_DIR') else StoryHandler
@@ -646,9 +689,7 @@ if __name__ == '__main__':
     if os.environ.get('KHO_TAILSCALE'):
         from tunnel import tailscale_ip
         ts = tailscale_ip()
-        if ts:
-            tsv = ThreadedHTTPServer((ts, port), handler)
-            threading.Thread(target=tsv.serve_forever, daemon=True).start()
+        threading.Thread(target=_ts_watch, args=(port, handler, ts), daemon=True).start()
     print("========================================")
     print(f"🌟 TTS PROXY - ĐA LUỒNG SIÊU ỔN ĐỊNH")
     print(f"🌟 Đang chạy tại: http://localhost:{port}")

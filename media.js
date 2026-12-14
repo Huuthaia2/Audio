@@ -1225,8 +1225,19 @@ function mComments(v) {
   return `<details class="vcmt"><summary><h3>${icon('chat', 'sm')} ${cmts.length} bình luận</h3></summary><ul>${cmts.map((c) =>
     `<li><b>${esc(c.author)}</b>${c.time ? ` <span class="vcmt-t">${esc(c.time)}</span>` : ''}<p>${esc(c.text)}</p></li>`).join('')}</ul></details>`;
 }
-async function mRenderWatch(id, root) {
-  const { all, byId } = M.data.video, v = byId.get(id);
+// Mở thẳng trang xem khi CHƯA có danh sách (mở link / tải lại trang): danh sách video vài MB, qua Wi-Fi điện thoại
+// mất 10–20s (đo 2026-12-12) ⇒ lấy riêng phim này (/media/item, ~1 KB) phát ngay; tập / liên quan điền khi danh sách về.
+function mLiteItem(j) {
+  j.f0 = [SRC_NAME[j.src] || j.src, j.folder].filter(Boolean).join('/');
+  const o = histGet('mf:' + j.id);
+  j.f = o && o.f && o.f.split('/')[0] === j.f0.split('/')[0] ? o.f : j.f0;
+  if (j.upd != null) j.upd = mSec(j.upd);
+  j._full = 1;
+  return j;
+}
+async function mRenderWatch(id, root, lite, load) {
+  const byId = M.data.video?.byId;
+  let v = byId ? byId.get(id) : lite;
   if (!v) { root.innerHTML = '<div class="empty">Không tìm thấy video.</div>'; return; }
   document.title = v.title + ' – Kho Truyện';
   // Danh sách chỉ có bản gọn (không bình luận / mô tả / link có hạn — media_proxy._slim) ⇒ lấy đủ 1 mục này.
@@ -1238,17 +1249,25 @@ async function mRenderWatch(id, root) {
     } catch (e) {}
     if (!location.hash.startsWith('#/video/watch/' + id)) return; // đã rời trang trong lúc chờ
   }
-  const dk = mDramaKey(v), eps = dk && M.data.video.eps.get(dk);
-  let prev, next;
-  if (eps) { const i = eps.indexOf(v); prev = eps[i - 1]; next = eps[i + 1]; } // phim nhiều tập: trước/sau theo số tập
-  else {
-    const sibs = mByName(all).filter((x) => x.f === v.f), idx = sibs.indexOf(v);
-    const sn = mSeriesNav(all, v);
-    prev = sn.prev || sibs[idx - 1]; next = sn.next || sibs[idx + 1];
-  }
+  const dk = mDramaKey(v);
+  let eps, prev, next, all;
+  const nav = () => { // cần danh sách (M.data.video)
+    all = M.data.video.all;
+    const real = M.data.video.byId.get(id);
+    if (real && real !== v) { for (const k in v) if (!(k in real) || real[k] == null) real[k] = v[k]; v = real; } // bản lite ⇒ bản trong danh sách
+    eps = dk && M.data.video.eps.get(dk);
+    if (eps) { const i = eps.indexOf(v); prev = eps[i - 1]; next = eps[i + 1]; } // phim nhiều tập: trước/sau theo số tập
+    else {
+      const sibs = mByName(all).filter((x) => x.f === v.f), idx = sibs.indexOf(v);
+      const sn = mSeriesNav(all, v);
+      prev = sn.prev || sibs[idx - 1]; next = sn.next || sibs[idx + 1];
+    }
+  };
+  if (M.data.video) nav();
   const epCls = (x) => x === v ? 'on' : mDone(mH(x.id)) ? 'done' : mPartial(mH(x.id)) ? 'part' : '';
-  const epsHtml = eps ? `<div class="eps"><div class="eps-h">Chọn tập <span>${eps.length} tập</span></div>
+  const epsOf = () => eps ? `<div class="eps"><div class="eps-h">Chọn tập <span>${eps.length} tập</span></div>
     <div class="ep-grid">${eps.map((x) => `<a class="ep ${epCls(x)}" href="#/video/watch/${x.id}" title="${esc(x.title)}">${x.ep}</a>`).join('')}</div></div>` : '';
+  const epsHtml = `<div id="mEps">${epsOf()}</div>`;
   root.innerHTML = `
     ${mCrumbs('video', v.f, esc(v.title))}
     <div class="watch">
@@ -1269,17 +1288,21 @@ async function mRenderWatch(id, root) {
   if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) { try { if (await mResolve(v)) v._fresh = 1; } catch (e) {} }
   if (v.kind === 'hls') await mNeedHls();
   if (!$('mPlayerBox')) return; // đã rời trang trong lúc chờ
-  M.hp = LCPlayer.mount($('mPlayerBox'), {
+  // Chưa có danh sách ⇒ nút trước/sau luôn hiện, bấm lúc danh sách chưa về thì thôi; thẻ "Tiếp theo" gắn khi danh sách về
+  const go = (x) => { if (x) location.hash = '#/video/watch/' + x.id; };
+  const nextCard = () => (next ? { titleHtml: esc(next.title), thumb: mThumb(next) } : null);
+  const opts = {
     src: mP(v.src, v.media), kind: v.kind, id: v.id, title: v.title, poster: v.thumb ? mP(v.src, v.thumb) : '', duration: v.dur,
-    onPrev: prev ? () => { location.hash = '#/video/watch/' + prev.id; } : null,
-    onNext: next ? () => { location.hash = '#/video/watch/' + next.id; } : null,
-    next: next ? { titleHtml: esc(next.title), thumb: mThumb(next) } : null,
+    onPrev: !all || prev ? () => go(prev) : null,
+    onNext: !all || next ? () => go(next) : null,
+    next: nextCard(),
     onFail: () => mResolve(v),
-  });
+  };
+  M.hp = LCPlayer.mount($('mPlayerBox'), opts);
   const vid = M.hp.video, alive = () => M.vid === vid;
   M.vid = vid; M.vidId = id;
   mLoadSub(id, vid);
-  setTimeout(() => {
+  const fillSide = () => {
     if (!alive()) return;
     // phim nhiều tập: bỏ tập cùng bộ (đã có lưới chọn tập), bộ khác gộp thành 1 thẻ
     const rel = mDramaCollapse(mRelated(all, v, 60).filter((x) => !dk || mDramaKey(x) !== dk)).slice(0, 24), side = rel.slice(0, 10), more = rel.slice(10);
@@ -1288,7 +1311,17 @@ async function mRenderWatch(id, root) {
       <div><div class="title">${esc(x.title)}</div><div class="sub">${esc(mLast(x.f))}</div></div></a>`).join('')}`;
     $('mMore').outerHTML = more.length ? `<section class="more"><h2>Có thể bạn thích</h2><div class="mgrid">${more.map((x) => mCardHtml(x, true)).join('')}</div></section>` : '';
     mWatchThumbs(root);
-  }, 0);
+  };
+  if (all) setTimeout(fillSide, 0);
+  // danh sách (vài MB) giành băng thông với hls.js + đoạn video đầu ⇒ chờ phim chạy (tối đa 4s) rồi mới tải
+  else if (load) new Promise((ok) => { vid.addEventListener('playing', ok, { once: true }); setTimeout(ok, 4000); }).then(load).then(() => {
+    if (!alive() || !M.data.video) return;
+    nav();
+    if (!eps && !prev && !next) { opts.onPrev = opts.onNext = null; $('mPlayerBox').querySelector('.lcp-prev')?.remove(); $('mPlayerBox').querySelector('.lcp-nextbtn')?.remove(); }
+    opts.next = nextCard();
+    const box = $('mEps'); if (box) box.innerHTML = epsOf();
+    fillSide();
+  }, () => {});
   // Xem tiếp từ chỗ cũ — đọc hist LÚC video sẵn sàng (lịch sử máy khác có thể vừa đồng bộ về)
   vid.addEventListener('loadedmetadata', () => {
     const h = mH(id);
@@ -1402,6 +1435,18 @@ async function mRoute() {
   $('favBtn').classList.toggle('active', page === 'fav'); $('histBtn').classList.toggle('active', page === 'history');
   // Đã có danh sách ⇒ vẽ NGAY bằng bản đang có, hỏi lại server chạy ngầm (qua tunnel điện thoại mất vài giây ⇒ trước đây
   // bấm sang trang thì trang cũ đứng nguyên rồi mới nháy sang, anh Thai 2026-12-09); bản mới khác thật ⇒ vẽ lại trang này.
+  // Mở thẳng trang xem chưa có danh sách ⇒ phát trước, danh sách tải SAU (xem mLiteItem); lỗi ⇒ đường thường
+  if (kind === 'video' && page === 'watch' && id && !M.data.video) {
+    root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang mở video...</div>';
+    let j = null;
+    try { const r = await fetch(mU(`/media/item/${id}`)); if (r.ok) j = await r.json(); } catch (e) {}
+    if (location.hash !== h) return;
+    if (!M.data.video && j && j.id === id && j.media) {
+      mDestroyPlayer();
+      mLastKey = 'video|watch|' + id;
+      return mRenderWatch(id, root, mLiteItem(j), () => mLoad('video'));
+    }
+  }
   const old = M.data[kind], load = mLoad(kind);
   if (old) load.then((d) => {
     // chỉ vẽ lại trang danh sách (trang xem / trình đọc đang mở thì để yên, lần mở sau tự dùng bản mới)
