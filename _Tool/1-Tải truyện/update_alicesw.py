@@ -1,5 +1,6 @@
 # Tự động cập nhật nguồn alicesw (https://www.alicesw.com, tiếng Trung → dịch Google) — chạy bằng
-# "_Tool/5. Tải truyện alicesw.bat" (--chi-tai) và "_Tool/6. Dịch truyện alicesw.bat" (--chi-dich). Tải + dịch nằm ở repo riêng Documents/zzz/alicesw (thư mục cạnh repo Audio),
+# "_Tool/4. Tải và cập nhật truyện.bat" (GUI chung kho_truyen_gui.py: mục "alicesw — tải" / "alicesw — dịch"; chạy riêng file này
+# vẫn được: --chi-tai / --chi-dich). Tải + dịch nằm ở repo riêng Documents/zzz/alicesw (thư mục cạnh repo Audio),
 # repo Audio chỉ nhận bản dịch qua sync_alicesw.py. Chạy TUẦN TỰ 4 bước (downloader và translator ghi chung file
 # trạng thái trong alicesw/downloaded ⇒ không được chạy song song):
 #   1. Quét trang danh sách tag 母子 1 lần + tải truyện mới (như alicesw_downloader.py --all của run_download.bat)
@@ -173,8 +174,9 @@ def tai_truyen(only_check=False, vpn="auto"):
     import alicesw_downloader as dl
 
     out = Path("downloaded")
-    if vpn == "auto":  # như downloader --vpn auto
-        vpn = ("protonvpn" if (dl.PROTON_CLI or dl.PROTON_SERVICE) else
+    if vpn == "auto":  # như downloader --vpn auto; có SoftEther ⇒ VPN Gate (anh Thai chốt 2026-12-15: thay WARP)
+        vpn = ("vpngate" if dl.kho_net is not None and dl.kho_net.vpngate_ok() else
+               "protonvpn" if (dl.PROTON_CLI or dl.PROTON_SERVICE) else
                "warp" if os.path.exists(r"C:\Program Files\Cloudflare\Cloudflare WARP\warp-cli.exe") else "none")
     dl.VPN_TYPE = "none" if only_check else vpn
     if dl.VPN_TYPE != "none":
@@ -357,7 +359,7 @@ class AliceUpdater:
             self.ui("step", "Lỗi: không thấy thư mục alicesw")
             return
         self.log(f"[*] Thư mục tải + dịch: {ALICE_DIR}")
-        self.log("[*] Lưu ý VPN: khi bị chặn, tool đổi IP WARP ⇒ mạng cả máy rớt vài giây.")
+        self.log("[*] Lưu ý VPN: khi bị chặn, tool đổi IP VPN Gate (không có SoftEther ⇒ WARP) ⇒ mạng cả máy rớt vài giây.")
         py = [sys.executable, "-u"]
 
         # Tải và dịch tách 2 bat (anh Thai chốt 2026-11-26): bat 5 "--chi-tai" = bước 1–2, bat 6 "--chi-dich" = bước 3–4
@@ -370,13 +372,13 @@ class AliceUpdater:
             c = self.count
             self.ui("step", ("Đã dừng" if self.stop.is_set() else "Tải xong") + f" — {c['new']} truyện mới, "
                     f"{c['upd']} truyện có chương mới, {c['err']} lỗi")
-            self.log("[OK] Tải xong bản gốc. Muốn dịch + đưa lên web: chạy \"6. Dịch truyện alicesw.bat\".")
+            self.log("[OK] Tải xong bản gốc. Muốn dịch + đưa lên web: chạy mục \"alicesw — dịch\" trong \"4. Tải và cập nhật truyện.bat\".")
             return
         if not self.stop.is_set():
             self.step(3, "Dịch Google")
             self.ui("prog", 0, 1)
             self.run_proc(py + ["alicesw_translate.py", "--file-workers", "3", "--engine", "google", "--retry-failed",
-                                "--vpn", "warp"], ALICE_DIR, self.on_translate, killable=True)
+                                "--vpn", "auto"], ALICE_DIR, self.on_translate, killable=True)
 
         stopped = self.stop.is_set()
         self.step(4, "Đồng bộ Truyện\\4-alicesw + làm lại stories.json")

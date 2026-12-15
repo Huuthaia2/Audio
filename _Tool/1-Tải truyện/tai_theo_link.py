@@ -181,7 +181,7 @@ class LinkWorker:
                 self.bump("err")
         self.need_sort = self.need_index = False
         if gt_all:
-            # Trang nguồn truyencogiaothao ⇒ đúng luồng "4. Tự động cập nhật truyện.bat" (nối chương mới cho truyện đã có
+            # Trang nguồn truyencogiaothao ⇒ đúng luồng mục truyencogiaothao của "4. Tải và cập nhật truyện.bat" (nối chương mới cho truyện đã có
             # + tải truyện mới đăng, dừng sớm khi gặp trang không có gì mới). Bước cuối đã tự chạy auto_sort + update_index.
             self.log("[*] truyencogiaothao: quét cả nguồn (truyện mới + chương mới)...")
             start = time.strftime("%Y-%m-%d %H:%M")

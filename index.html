@@ -189,7 +189,8 @@ function loadStories() {
       const src = s.uid.slice(0, s.uid.indexOf('/'));
       const [base, sum_base, opt] = d.sources[src] || ['', ''];
       const tags = s.tags && s.tags.map((t) => (typeof t === 'number' ? d.tags[t] : t));
-      return { ...s, ...(tags ? { tags } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz) };
+      // audio (book18): nội dung = JSON danh sách tập {"eps": [[tên, link, giây]]} ⇒ reader.js phát thẳng file, không TTS
+      return { ...s, ...(tags ? { tags } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz), audio: !!(opt && opt.audio) };
     });
   });
   STORIES_P.catch(() => { STORIES_P = null; }); // lỗi mạng ⇒ lần sau thử tải lại
@@ -247,10 +248,10 @@ $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.class
 paintThemeBtn();
 </script>
 <script src="history.js?v=5"></script>
-<script src="library.js?v=3"></script>
+<script src="library.js?v=4"></script>
 <script src="reader.js"></script>
-<script src="vplayer.js?v=17"></script>
-<script src="media.js?v=57"></script>
+<script src="vplayer.js?v=19"></script>
+<script src="media.js?v=58"></script>
 <script src="imt.js?v=3"></script>
 <script src="ireader.js?v=21"></script>
 <script src="reels.js?v=14"></script>

@@ -56,7 +56,7 @@ def _source(iid):
     url = it['media']
     ad = mp.adapter(it['src'])
     rc = mp.RESOLVED.get(iid)
-    m = re.search(r'[?&](?:e|end|expires?)=(\d{10,13})\b', url)
+    m = re.search(r'[?&,](?:e|end|expires?)=(\d{10,13})\b', url)  # pat: key=..,end=<unix>,limit=..
     exp = int(m.group(1)) / (1000 if len(m.group(1)) > 10 else 1) if m else 0
     if rc and time.time() - rc[0] < 600:   # server vừa lấy link mới cho web (dịch trước chạy trong server) ⇒ dùng luôn
         url = rc[1]

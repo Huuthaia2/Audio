@@ -1281,9 +1281,9 @@ async function mRenderWatch(id, root, lite, load) {
       <aside class="side" id="mSide"></aside>
     </div>
     <div id="mMore"></div>`;
-  // Link có hạn ⇒ lấy link mới trước khi phát, TRỪ khi hạn ghi trong URL (e= / end= / expires=, giây hoặc ms) còn > 10 phút:
+  // Link có hạn ⇒ lấy link mới trước khi phát, TRỪ khi hạn ghi trong URL (e= / end= / expires=, giây hoặc ms; pat viết ",end=") còn > 10 phút:
   // lấy link mới đi qua trang nguồn mất 1–10s (đo 2026-12-07 hentaivietsub) ⇒ chỉ làm khi cần; phát lỗi thì onFail vẫn lấy lại
-  const expAt = (() => { const m = /[?&](?:e|end|expires?)=(\d{10,13})\b/.exec(v.media || ''); return m ? +m[1] * (m[1].length > 10 ? 1 : 1000) : 0; })();
+  const expAt = (() => { const m = /[?&,](?:e|end|expires?)=(\d{10,13})\b/.exec(v.media || ''); return m ? +m[1] * (m[1].length > 10 ? 1 : 1000) : 0; })();
   if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) $('mPlayerBox').innerHTML = '<div class="mwait"><div class="spinner"></div>Đang lấy link mới từ trang nguồn...</div>';
   if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) { try { if (await mResolve(v)) v._fresh = 1; } catch (e) {} }
   if (v.kind === 'hls') await mNeedHls();

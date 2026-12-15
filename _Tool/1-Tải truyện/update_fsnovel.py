@@ -138,13 +138,13 @@ HAN = re.compile(r"[一-鿿]")
 
 
 def bi_chan():
-    """Dịch lỗi: 1 luồng đổi IP qua WARP (các luồng khác chờ), mở lại Google nếu đã bị tắt. Lỗi liên tiếp ⇒ nghỉ lâu dần."""
+    """Dịch lỗi: 1 luồng đổi IP (VPN Gate / WARP, các luồng khác chờ), mở lại Google nếu đã bị tắt. Lỗi liên tiếp ⇒ nghỉ lâu dần."""
     with LOCK:
         BLOCK["fail"] += 1
         n = BLOCK["fail"]
     if ROTATE.acquire(blocking=False):
         try:
-            fs._log("Dich bi loi -> doi IP (WARP)...", "warn")
+            fs._log(f"Dich bi loi -> doi IP ({fs.VPN_TYPE})...", "warn")
             fs.rotate_ip()
             fs._engine_disabled.clear()
             fs._reset_translate_sessions()
@@ -178,7 +178,8 @@ def main():
         sys.exit(1)
     fs.DELAY = a.delay
     fs.ENGINE = "google"
-    fs.VPN_TYPE = "warp"  # bị chặn ⇒ đổi IP như tool alicesw
+    # bị chặn ⇒ đổi IP VPN Gate (anh Thai chốt 2026-12-15: thay WARP); máy không có SoftEther ⇒ WARP như cũ
+    fs.VPN_TYPE = "vpngate" if fs.kho_net is not None and fs.kho_net.vpngate_ok() else "warp"
     fs._load_glossary()
 
     start = a.start

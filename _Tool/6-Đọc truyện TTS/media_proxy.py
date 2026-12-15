@@ -98,7 +98,7 @@ def _load_jsonl(path):
 # Danh sách video chỉ để vẽ thẻ / tìm / lọc ⇒ bỏ phần chỉ trang xem cần (2026-12-12: list ~74 MB thô, 17 MB gzip, 28s qua
 # Tailscale; bình luận viet69 chiếm 33 MB). Trang xem lấy đủ qua /media/item/<id>. Link có hạn (expire) cũng bỏ: trang xem
 # lấy lại từ /media/item rồi mới phát; link không hạn giữ lại cho xem trước khi rê chuột.
-_LIST_DROP = ('comments', 'comment_count', 'desc', 'keywords', 'alt', 'media2')
+_LIST_DROP = ('comments', 'comment_count', 'desc', 'keywords', 'alt', 'media2', 'emb')  # emb: link player pornavhd, chỉ resolve cần
 
 
 def _slim(it):
@@ -217,29 +217,40 @@ def _session():
     return s
 
 
-def proxy_url(src, url, rng=None, key=''):
+def proxy_url(src, url, rng=None, key='', d=False):
     # key: request đến qua tunnel (cổng công khai) ⇒ link con trong m3u8 cũng phải mang mã khoá
-    return f'/m?s={quote(src)}&u={quote(url, safe="")}' + (f'&r={rng}' if rng else '') + (f'&k={quote(key)}' if key else '')
+    # d: playlist con vẫn của player hls.js ⇒ giữ cờ d=1 (chế độ 'seg')
+    return f'/m?s={quote(src)}&u={quote(url, safe="")}' + (f'&r={rng}' if rng else '') + (f'&k={quote(key)}' if key else '') \
+        + ('&d=1' if d else '')
 
 
 def rewrite_m3u8(text, base, src, key='', direct=False):
     """Mọi link trong playlist (segment, playlist con, #EXT-X-KEY / MAP / MEDIA URI=) ⇒ /m?s=..&u=<link tuyệt đối>.
-    direct (adapter có DIRECT_HLS = True): CDN không cần header + mở CORS ⇒ để link tuyệt đối, máy xem tải thẳng
+    direct (adapter DIRECT_HLS = True, hoặc 'hlsjs' + player hls.js): CDN không cần header + mở CORS ⇒ để link tuyệt đối, máy xem tải thẳng
     segment / key từ CDN, không đi vòng qua server điện thoại (A10 + Tailscale là nút thắt — huangguoai 1080p ~3 Mbps)."""
     # #EXT-X-BYTERANGE (hentaivs: segment .png = 8343 byte ảnh PNG giả + MPEG-TS) ⇒ bỏ dòng BYTERANGE, đưa đoạn byte vào
     # link proxy (&r=đầu-cuối): proxy lấy đúng đoạn đó và trả như 1 file .ts thường. HLS gốc của trình duyệt (Chrome mới, Safari
     # iPhone) không phát được kiểu ảnh giả + BYTERANGE (đo 2026-12-07: lỗi MEDIA_ERR 4); hls.js thì được.
+    # direct == 'seg' (pornavhd): playlist ở host KHÔNG mở CORS ⇒ playlist (master ⇒ biến thể, KEY/MAP) vẫn qua proxy, chỉ
+    # segment (CDN có CORS *) để link tuyệt đối; hls.js tự cắt PNG giả đầu segment (vplayer pngStripLoader)
+    seg_only = direct == 'seg'
+    master = seg_only and '#EXT-X-STREAM-INF' in text
     out, br, last_end = [], None, {}
     for line in text.splitlines():
         s = line.strip()
         if not s:
             out.append(line)
+        elif seg_only:
+            if s.startswith('#'):
+                out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{proxy_url(src, urljoin(base, m.group(1)), key=key, d=master)}"', line))
+            else:
+                out.append(proxy_url(src, urljoin(base, s), key=key, d=True) if master else urljoin(base, s))
+        elif direct:  # BYTERANGE giữ nguyên: hls.js gửi Range đơn giản, không cần preflight (CDN 403 OPTIONS vẫn chạy)
+            out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{urljoin(base, m.group(1))}"', line) if s.startswith('#')
+                       else urljoin(base, s))
         elif s.startswith('#EXT-X-BYTERANGE:'):
             n, _, o = s.split(':', 1)[1].partition('@')
             br = (int(n), int(o) if o else None)
-        elif direct and not br:
-            out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{urljoin(base, m.group(1))}"', line) if s.startswith('#')
-                       else urljoin(base, s))
         elif s.startswith('#'):
             out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{proxy_url(src, urljoin(base, m.group(1)), key=key)}"', line))
         else:
@@ -284,7 +295,7 @@ def handle(h, path, qs):
     """Trả True nếu là request của mode media (đã trả lời)."""
     if path == '/m':
         _proxy(h, qs.get('s', [''])[0], qs.get('u', [''])[0], qs.get('r', [''])[0],
-               qs.get('k', [''])[0] if getattr(h, 'public', False) else '')
+               qs.get('k', [''])[0] if getattr(h, 'public', False) else '', qs.get('d', [''])[0] == '1')
         return True
     if not path.startswith('/media/'):
         return False
@@ -787,6 +798,8 @@ def _sched_loop():
 
 def start_sched():
     threading.Thread(target=_sched_loop, daemon=True).start()
+    # nạp sẵn danh mục ngay lúc bật server (A10 mất ~12s) ⇒ lần mở web / video đầu tiên khỏi đứng chờ
+    threading.Thread(target=lambda: [k.refresh() for k in KINDS.values()], daemon=True).start()
 
 
 # ---------------------------------------------------------------- lịch sử đọc dùng chung (2026-12-09)
@@ -1016,16 +1029,40 @@ def _resolve(h, iid):
         return
     # Ghi lại vào danh mục (append 1 dòng, web lần sau thấy link mới)
     line = dict(it, media=r['media'], kind=r.get('kind') or it.get('kind'))
+    if r.get('emb'):  # pornavhd: link trang player vừa tìm được ⇒ lần sau resolve bằng requests (A10 không có Playwright)
+        line['emb'] = r['emb']
     RESOLVED[iid] = (time.time(), r['media'])
+    path = os.path.join(MEDIA_DIR, kind, f'{it["src"]}.jsonl')
     try:
-        with open(os.path.join(MEDIA_DIR, kind, f'{it["src"]}.jsonl'), 'a', encoding='utf-8') as f:
+        st0 = os.stat(path)
+        with open(path, 'a', encoding='utf-8') as f:
             f.write(json.dumps(line, ensure_ascii=False) + '\n')
+        _patch_after_append(kind, path, (st0.st_mtime, st0.st_size), line)
     except OSError as e:
         print(f'[media] Không ghi được link mới: {e}')
     _json(h, {'media': line['media'], 'kind': line['kind']})
 
 
-def _proxy(h, src, url, seg='', key=''):
+def _patch_after_append(kind, path, before, line):
+    """Dòng vừa ghi chỉ đổi link của 1 mục ⇒ sửa thẳng trong RAM + chữ ký file, KHỎI để refresh() đọc lại cả danh mục.
+    Đo 2026-12-14: đọc lại ~40k video trên A10 mất 14–16s ⇒ mỗi lần mở video có hạn, request kế tiếp (/media/item,
+    /media/list) đứng 15s, ETag danh sách cũng đổi ⇒ máy xem tải lại cả danh sách. Chỉ làm khi danh sách gọn (_slim) không
+    chứa link (mục expire) và file chưa bị ai đổi trước đó (chữ ký cũ khớp) — không thì để refresh() đọc lại như cũ."""
+    k = KINDS[kind]
+    if kind != 'video' or not line.get('expire'):
+        return
+    with k.lock:
+        sig = list(k.sig or ())
+        for i, (f, m, s) in enumerate(sig):
+            if f == path and (m, s) == before:
+                st = os.stat(path)
+                sig[i] = (f, st.st_mtime, st.st_size)
+                k.items[line['id']] = line
+                k.sig = tuple(sig)
+                return
+
+
+def _proxy(h, src, url, seg='', key='', hlsjs=False):
     if not url or not _public_host(url):
         _send(h, 400, b'bad url', 'text/plain')
         return
@@ -1117,7 +1154,12 @@ def _proxy(h, src, url, seg='', key=''):
             if r.status_code >= 400:
                 _send(h, r.status_code, b'', 'text/plain')
                 return
-            body = rewrite_m3u8(text, r.url, src, key, getattr(ad0, 'DIRECT_HLS', False)).encode('utf-8')
+            # DIRECT_HLS = True: luôn tải thẳng; 'hlsjs': chỉ khi player là hls.js (vplayer gửi d=1) — HLS gốc (iPhone cũ)
+            # không phát được segment PNG giả + BYTERANGE (hentaivs) ⇒ vẫn đi qua proxy như cũ
+            # 'hlsjs-seg': như 'hlsjs' nhưng chỉ segment đi thẳng (playlist ở host không CORS) — xem rewrite_m3u8
+            dh = getattr(ad0, 'DIRECT_HLS', False)
+            direct = dh is True or (dh == 'hlsjs' and hlsjs) or ('seg' if dh == 'hlsjs-seg' and hlsjs else False)
+            body = rewrite_m3u8(text, r.url, src, key, direct).encode('utf-8')
             _send(h, 200, body, 'application/vnd.apple.mpegurl', {'Cache-Control': 'no-cache'})
             return
         if src == 'pornavhd' and r.status_code == 200:

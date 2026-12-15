@@ -1,4 +1,4 @@
-# Tự động cập nhật nguồn truyencogiaothao (https://truyencogiaothaox.net) — chạy bằng "_Tool/4. Tự động cập nhật truyện.bat".
+# Tự động cập nhật nguồn truyencogiaothao (https://truyencogiaothaox.net) — chạy bằng "_Tool/4. Tải và cập nhật truyện.bat" (GUI chung, --cli).
 # Nối chương mới cho truyện đã có trong kho + tải truyện mới đăng, lưu thông tin truyện (ngày, tag, tác giả...) vào
 # giaothao_meta.json, xong tự chia thể loại + làm lại stories.json (KHÔNG push). Cửa sổ tkinter hiện tiến độ.
 # Dùng lại hàm tải của leech_truyencogiaothao.py (cách dán link cũ của bat 1 vẫn chạy như trước).
@@ -557,7 +557,34 @@ class App:
             self.root.destroy()
 
 
+def run_cli():
+    """--cli: chạy trong GUI chung kho_truyen_gui.py (không mở cửa sổ riêng) ⇒ in ra stdout; tiến độ qua dòng "@@...".
+    Dừng an toàn: GUI tạo file KHO_STOP_FILE ⇒ dừng sau truyện đang tải (tắt ngang lúc ghi ⇒ file truyện dở dang)."""
+    def ui(kind, *a):
+        if kind == "log":
+            print(a[0], flush=True)
+        elif kind in ("step", "cur"):
+            print(f"@@{kind} {a[0]}", flush=True)
+        elif kind == "prog":
+            print(f"@@prog {a[0]} {a[1]}", flush=True)
+    w = Updater(ui)
+    stop_f = os.environ.get("KHO_STOP_FILE")
+
+    def watch():
+        while not w.stop.is_set():
+            if stop_f and os.path.exists(stop_f):
+                w.stop.set()
+                print("[*] Sẽ dừng sau truyện đang tải...", flush=True)
+            time.sleep(1)
+    threading.Thread(target=watch, daemon=True).start()
+    w.run()
+    w.stop.set()
+
+
 def main():
+    if "--cli" in sys.argv:
+        run_cli()
+        return
     import tkinter as tk
     root = tk.Tk()
     app = App(root)

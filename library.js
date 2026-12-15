@@ -267,11 +267,12 @@ function rowHtml(s, extraSub = '') {
   const chapters = storyChapters(s);
   const h = histGet(s.uid);
   const pct = histPct(h, chapters) * 100;
-  const info = h && !h.done ? `đang nghe chương ${(h.ch || 0) + 1} · ` : '';
+  const chW = s.audio ? 'tập' : 'chương'; // truyện audio (book18): mỗi chương là 1 tập
+  const info = h && !h.done ? `đang nghe ${chW} ${(h.ch || 0) + 1} · ` : '';
   return `<div class="arow" data-uid="${esc(s.uid)}" data-mode="${s.has_raw ? 'raw' : 'sum'}">
     <button class="acover" style="--h:${coverHue(s)}" aria-label="Phát">${icon('headphones', 'ic-idle')}${icon('play', 'fill ic-play')}${icon('pause', 'fill ic-pause')}<span class="eq"><i></i><i></i><i></i></span></button>
     <div class="ainfo">
-      <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}<span class="apart">${Math.max(1, chapters)} chương</span></div>
+      <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}<span class="apart">${Math.max(1, chapters)} ${chW}</span></div>
       <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))} · ${info}${fmtListen(s.size)}`}</div>
     </div>
     ${s.has_sum ? `<button class="abadge" data-sum="${esc(s.uid)}" title="Xem tóm tắt">${icon('fileText', 'sm')}<span>Tóm tắt</span></button>` : ''}

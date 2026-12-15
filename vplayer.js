@@ -150,13 +150,33 @@
     if (o.poster) video.poster = o.poster;
     // ---- Nạp nguồn: mp4 ⇒ src thẳng; HLS ⇒ hls.js (không có MSE, vd iPhone cũ ⇒ HLS gốc) ----
     let hls = null;
+    // Segment = ảnh PNG giả + MPEG-TS ghép sau (pornavhd, tải thẳng tiktokcdn — server chế độ 'hlsjs-seg') ⇒ cắt tới hết
+    // chunk IEND (+4 byte CRC) trước khi đưa hls.js. Segment không bắt đầu bằng chữ ký PNG ⇒ để nguyên.
+    function pngStripLoader() {
+      return class extends Hls.DefaultConfig.loader {
+        load(ctx, cfg, cbs) {
+          super.load(ctx, cfg, Object.assign({}, cbs, {
+            onSuccess(res, stats, c, net) {
+              const d = res.data;
+              const u = d instanceof ArrayBuffer && d.byteLength > 16 ? new Uint8Array(d, 0, Math.min(d.byteLength, 65536)) : null;
+              if (u && u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4e && u[3] === 0x47) {
+                for (let i = 8; i < u.length - 8; i++) {
+                  if (u[i] === 0x49 && u[i + 1] === 0x45 && u[i + 2] === 0x4e && u[i + 3] === 0x44) { res.data = d.slice(i + 8); break; }
+                }
+              }
+              cbs.onSuccess(res, stats, c, net);
+            },
+          }));
+        }
+      };
+    }
     function load(src, kind, at) {
       if (hls) { hls.destroy(); hls = null; }
       el.error.hidden = true;
       // Ưu tiên hls.js kể cả khi trình duyệt phát HLS gốc (Chrome mới, Safari): HLS gốc tự chọn mức, mở ở 240–360p, không cho chọn
       if (kind === 'hls' && window.Hls && Hls.isSupported()) {
         // abrEwmaDefaultEstimate mặc định 500 kbps ⇒ luôn mở ở 240–360p rồi leo rất chậm (qua proxy máy càng chậm) ⇒ đoán 8 Mbps
-        hls = new Hls({ maxBufferLength: 30, startPosition: at > 0 ? at : -1, abrEwmaDefaultEstimate: 8e6 });
+        hls = new Hls({ maxBufferLength: 30, startPosition: at > 0 ? at : -1, abrEwmaDefaultEstimate: 8e6, fLoader: pngStripLoader() });
         hls.on(Hls.Events.MANIFEST_PARSED, () => { const i = qIndex(); if (i >= 0) hls.currentLevel = hls.startLevel = i; });
         hls.on(Hls.Events.LEVEL_SWITCHED, () => showRes());
         hls.on(Hls.Events.ERROR, (_, d) => {
@@ -164,7 +184,7 @@
           if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
           fail(d.response && d.response.code ? 'HTTP ' + d.response.code : d.details);
         });
-        hls.loadSource(src);
+        hls.loadSource(/\/m\?s=/.test(src) ? src + '&d=1' : src); // d=1: báo server player là hls.js ⇒ nguồn DIRECT_HLS='hlsjs' tải thẳng CDN
         hls.attachMedia(video);
       } else {
         video.src = src;

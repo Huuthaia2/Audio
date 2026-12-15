@@ -167,9 +167,20 @@ const SEG_MIN = 40;
 // Chương k của phiên ⇒ { queue, html } (lưu lại: khung đọc liền mạch dựng nhiều chương, không phải tách câu lại mỗi lần)
 function chapterData(s, k) {
   if (!s._cd || s._cdFor !== s.chapters || s._cdSay !== sayKey) { s._cd = new Map(); s._cdFor = s.chapters; s._cdSay = sayKey; } // đổi cách chia chương / danh sách Đổi từ ⇒ bỏ hết
-  if (!s._cd.has(k)) s._cd.set(k, renderChapterData(s.chapters[k].content));
+  if (!s._cd.has(k)) s._cd.set(k, s.audio ? audioChapterData(s.chapters[k]) : renderChapterData(s.chapters[k].content));
   return s._cd.get(k);
 }
+
+// Truyện AUDIO (book18 — anh Thai 2026-12-15: "chuyển về tab truyện, phát giống mp3"): mỗi chương = 1 file audio
+// (tập), "đoạn" = lát AUDIO_SLICE giây ⇒ dùng chung mọi thứ của truyện chữ: lịch sử ch / i, % đã nghe, thanh tua cả
+// truyện, chọn chương, nút lùi / tới 1 đoạn (= 10 giây), đồng bộ Gist. Chỉ khâu phát khác: 1 thẻ audio phát thẳng file.
+const AUDIO_SLICE = 10;
+function audioChapterData(c) {
+  return { queue: Array(Math.max(1, Math.ceil((c.dur || 0) / AUDIO_SLICE))).fill(''), html: '' };
+}
+const fmtClock = (sec) => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = String(sec % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+// Thời lượng 1 chương: truyện audio = thời lượng thật của tập; truyện chữ = ước lượng theo số chữ
+const chapLen = (c) => (c.url ? fmtListen((c.dur || 0) / 60 * 1400 * 1.15) : fmtListen(c.content.join(' ').length * 1.4));
 function buildChapter(s) {
   const d = chapterData(s, s.ch);
   s.queue = d.queue;
@@ -227,7 +238,7 @@ function savePos(s, played = false) {
 // Tải truyện theo luồng: có đủ chương cần mở (chương đang nghe dở, chưa có thì chương 1) ⇒ trả phiên NGAY (s.loading = true),
 // phần còn lại tải tiếp ở nền rồi gộp vào (finishLoad). Truyện 4 MB không phải chờ tải hết mới thấy chương đầu.
 async function loadSession(story) {
-  const s = { story, chapters: [], ch: 0, queue: [], seg: 0, html: '', loading: false };
+  const s = { story, chapters: [], ch: 0, queue: [], seg: 0, html: '', loading: false, audio: !!story.audio };
   if (!story.has_raw) return s;
   const h = histGet(story.uid);
   const want = h ? h.ch || 0 : 0;
@@ -236,6 +247,14 @@ async function loadSession(story) {
     if (h) { s.ch = Math.min(h.ch || 0, s.chapters.length - 1); s.seg = h.i || 0; }
     buildChapter(s);
   };
+  // Truyện audio: nội dung = danh sách tập {"eps": [[tên, link, giây], ...]} (sync_book18.py)
+  if (s.audio) {
+    const d = JSON.parse(await fetchStoryText(story));
+    s.chapters = (d.eps || []).map(([title, url, dur]) => ({ title, url, dur: +dur || 0, content: [] }));
+    if (!s.chapters.length) throw new Error('Truyện audio không có tập nào');
+    init();
+    return s;
+  }
   return new Promise((resolve, reject) => {
     let ready = false, checked = 0;
     streamStoryText(story, (text, done) => {
@@ -304,7 +323,7 @@ function chapListHtml(s, hue) {
   return s.chapters.map((c, i) => `
       <div class="arow" data-ch="${i}">
         <div class="acover" style="--h:${hue}">${icon('headphones')}<span class="eq"><i></i><i></i><i></i></span></div>
-        <div class="ainfo"><div class="title">${esc(c.title)}</div><div class="sub">${fmtListen(c.content.join(' ').length * 1.4)}</div></div>
+        <div class="ainfo"><div class="title">${esc(c.title)}</div><div class="sub">${chapLen(c)}</div></div>
       </div>`).join('');
 }
 
@@ -369,7 +388,7 @@ function renderReader() {
       <div class="sd-main">
         <h1>${esc(story.title)}</h1>
         <div class="meta">
-          ${raw ? `<span id="metaChs">${icon('fileText', 'sm')} ${s.loading ? `${s.chapters.length}+` : s.chapters.length} chương</span>` : ''}
+          ${raw ? `<span id="metaChs">${icon('fileText', 'sm')} ${s.loading ? `${s.chapters.length}+` : s.chapters.length} ${s.audio ? 'tập' : 'chương'}</span>` : ''}
           <span class="meta-link" data-meta-src title="Xem truyện cùng nguồn">${icon('folder', 'sm')} ${esc(sourceOf(story))}</span>
           <span class="meta-link" data-meta-tag title="Xem truyện cùng thể loại">${icon('list', 'sm')} ${esc(story.category)}</span>
           <span>${icon('headphones', 'sm')} ${fmtListen(story.size)}</span>
@@ -383,11 +402,11 @@ function renderReader() {
         <div class="adp" id="adPlayer">
           <div class="adp-seek"><span class="adp-cur"></span><input class="seek" type="range" min="0" max="0" value="0" aria-label="Tua theo đoạn"><span class="adp-left"></span></div>
           <div class="adp-ctrls">
-            <button class="adp-btn adp-back" title="Lùi 1 đoạn">${icon('restart')}</button>
-            <button class="adp-btn adp-prev" title="Chương trước">${icon('skipBack', 'fill')}</button>
+            <button class="adp-btn adp-back" title="${s.audio ? `Lùi ${AUDIO_SLICE} giây` : 'Lùi 1 đoạn'}">${icon('restart')}</button>
+            <button class="adp-btn adp-prev" title="${s.audio ? 'Tập trước' : 'Chương trước'}">${icon('skipBack', 'fill')}</button>
             <button class="adp-btn adp-play" title="Nghe / tạm dừng"></button>
-            <button class="adp-btn adp-next" title="Chương sau">${icon('skipFwd', 'fill')}</button>
-            <button class="adp-btn adp-fwd" title="Tới 1 đoạn">${icon('rotateCw')}</button>
+            <button class="adp-btn adp-next" title="${s.audio ? 'Tập sau' : 'Chương sau'}">${icon('skipFwd', 'fill')}</button>
+            <button class="adp-btn adp-fwd" title="${s.audio ? `Tới ${AUDIO_SLICE} giây` : 'Tới 1 đoạn'}">${icon('rotateCw')}</button>
           </div>
         </div>` : ''}
         ${storyTagsHtml(story)}
@@ -407,8 +426,9 @@ function renderReader() {
     </div>` : ''}
     ${raw ? `
     <!-- Chọn chương: nút riêng (anh Thai chốt 2026-11-26: không gộp vào khung đọc) ⇒ bảng danh sách chương bật từ đáy -->
-    <button class="chap-open" id="chapOpen" title="Danh sách chương">${icon('list')}<span class="co-l">Chọn chương</span><span class="co-t" id="textTitle"></span><span class="chap-num" id="chapNum"></span>${icon('chevronUp', 'sm')}</button>
-    <section class="summary closed" id="textSec">
+    <button class="chap-open" id="chapOpen" title="Danh sách chương">${icon('list')}<span class="co-l">${s.audio ? 'Chọn tập' : 'Chọn chương'}</span><span class="co-t" id="textTitle"></span><span class="chap-num" id="chapNum"></span>${icon('chevronUp', 'sm')}</button>
+    <!-- Truyện audio không có chữ ⇒ khung đọc vẫn dựng (code cuộn / tô câu dùng chung) nhưng ẩn -->
+    <section class="summary closed" id="textSec"${s.audio ? ' hidden' : ''}>
       <!-- Tiêu đề khung: chữ "Đọc truyện" rõ ràng, bấm ⇒ gập / mở -->
       <h2 class="sum-h" role="button" tabindex="0">
         ${icon('bookOpen')} <span class="t">Đọc truyện</span>
@@ -884,6 +904,9 @@ const RATES = [0.9, 1, 1.05, 1.1, 1.15, 1.2, 1.3, 1.5, 1.75, 2];
 const DEFAULT_RATE = 1.15; // anh Thai chốt 2026-11-25
 // Tốc độ đã lưu không có trong danh sách (vd 1.32 = mặc định bản cũ, không phải tự chọn) ⇒ về mặc định
 let rate = RATES.includes(parseFloat(lsGet('ttsRate'))) ? parseFloat(lsGet('ttsRate')) : DEFAULT_RATE;
+// Truyện AUDIO (người thật đọc) có tốc độ RIÊNG, mặc định 1x — anh Thai chốt 2026-12-15
+let audioRate = RATES.includes(parseFloat(lsGet('audioRate'))) ? parseFloat(lsGet('audioRate')) : 1;
+const curRate = () => (player?.audio ? audioRate : rate);
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 // v > 0 = lần tải lại thứ v của câu ⇒ thêm &r=v cho địa chỉ khác đi (Google vẫn trả đúng câu đó). Nhật ký iPhone 2026-11-26:
 // câu kẹt ở 0s (Google gửi file không báo độ dài, iPhone thỉnh thoảng không chịu) mà tải lại ĐÚNG địa chỉ cũ thì kẹt y như cũ
@@ -1091,7 +1114,7 @@ for (const a of pool) {
   a.addEventListener('play', () => { delete a.dataset.selfPause; });
   a.addEventListener('pause', () => {
     const mine = a.dataset.selfPause; delete a.dataset.selfPause;
-    if (mine || !playing || a !== curP || a.ended) return;
+    if (mine || !playing || a !== curP || a.ended || player?.audio) return; // truyện audio: loa TTS không dùng (fileA tự canh)
     tlog('■ app khác / cuộc gọi / tai nghe dừng tiếng ⇒ DỪNG', '', a);
     pauseAudio();
   });
@@ -1150,12 +1173,12 @@ function startPlay(s) {
   if (barWasHidden) refitReadBox();
   playing = true;
   if (s === view) setFollow(true);
-  tlog('■ BẤM NGHE', `${navigator.userAgent.match(/(iPhone|iPad|Android)[^;)]*/)?.[0] || 'máy tính'} · tốc độ ${rate}`);
+  tlog('■ BẤM NGHE', `${navigator.userAgent.match(/(iPhone|iPad|Android)[^;)]*/)?.[0] || 'máy tính'} · tốc độ ${curRate()}`);
   unlockPool();
   keepAliveStart();
   playSeg(true);
 }
-function stopSegAudio() { reqId++; clearTimeout(retryTimer); pool.forEach(ourPause); curP.removeAttribute('src'); delete curP.dataset.u; }
+function stopSegAudio() { reqId++; clearTimeout(retryTimer); pool.forEach(ourPause); ourPause(fileA); curP.removeAttribute('src'); delete curP.dataset.u; }
 function pauseAudio() {
   if (playing) tlog('■ DỪNG');
   playing = false;
@@ -1163,6 +1186,7 @@ function pauseAudio() {
   reqId++;
   clearTimeout(retryTimer);
   pool.forEach(ourPause);
+  ourPause(fileA);
   keepAliveStop();
   clearTimeout(earlyT);
   paintAll();
@@ -1211,6 +1235,7 @@ function playSeg(scroll) {
   const s = player;
   savePos(s, true);
   paintAll(scroll);
+  if (s.audio) return playAudioFile(s, id);
   const vKey = s.story.uid + ':' + s.ch + ':' + s.seg;
   if (vKey !== segVariantKey) { segVariantKey = vKey; segVariant = 0; }
   const url = ttsUrl(s.queue[s.seg], segVariant);
@@ -1301,6 +1326,83 @@ function retryLater(id) {
   }, 2000 * retries);
 }
 
+// ---- Truyện AUDIO: 1 thẻ audio phát thẳng file từng tập (webm / mp3 trên trang nguồn, không cần proxy) ----
+// Vị trí = lát s.seg (AUDIO_SLICE giây): lát đổi ⇒ lưu lịch sử + vẽ lại; trong lát chỉ cập nhật số giây (paintAudioTime).
+// Tiếp tục sau khi dừng: còn đúng lát đang lưu ⇒ phát tiếp tại chỗ; tua / đổi tập / máy khác ⇒ nhảy tới đầu lát đó.
+const fileA = new Audio();
+fileA.preload = 'auto';
+let fileRetries = 0;
+function playAudioFile(s, id) {
+  const c = s.chapters[s.ch];
+  const at = s.seg * AUDIO_SLICE;
+  const jump = () => { if (Math.floor(fileA.currentTime / AUDIO_SLICE) !== s.seg) { try { fileA.currentTime = at; } catch (e) {} } };
+  if (fileA.dataset.u !== c.url) {
+    fileA.src = c.url; fileA.dataset.u = c.url;
+    fileA.addEventListener('loadedmetadata', () => { if (id === reqId) jump(); }, { once: true });
+  } else jump();
+  fileA.defaultPlaybackRate = fileA.playbackRate = audioRate;
+  updateMediaSession();
+  tlog('▶ tập', `${s.ch + 1} từ ${fmtClock(at)}`, fileA);
+  fileA.play().then(() => { fileRetries = 0; }).catch((e) => {
+    tlog('  play() LỖI', e.name, fileA);
+    if (id !== reqId || e.name === 'AbortError') return;
+    if (e.name === 'NotAllowedError') {
+      if (document.hidden) { resumeOnVisible = true; return; }
+      pauseAudio();
+      showToast('Điện thoại chặn tự phát — bấm Nghe để nghe tiếp', 'error');
+      return;
+    }
+    audioRetry(id);
+  });
+}
+// Lỗi mạng / link hỏng ⇒ thử lại 2s, 4s, 6s (tải lại file, giữ đúng lát) rồi mới dừng
+function audioRetry(id) {
+  clearTimeout(retryTimer);
+  if (++fileRetries > 3) {
+    fileRetries = 0;
+    pauseAudio();
+    showToast('Không phát được file audio — bấm Nghe để thử lại', 'error');
+    return;
+  }
+  retryTimer = setTimeout(() => {
+    if (playing && id === reqId && player?.audio) { delete fileA.dataset.u; playAudioFile(player, id); }
+  }, 2000 * fileRetries);
+}
+fileA.addEventListener('play', () => { delete fileA.dataset.selfPause; });
+fileA.addEventListener('pause', () => {
+  const mine = fileA.dataset.selfPause; delete fileA.dataset.selfPause;
+  if (mine || !playing || !player?.audio || fileA.ended) return;
+  tlog('■ app khác / cuộc gọi / tai nghe dừng tiếng ⇒ DỪNG', '', fileA);
+  pauseAudio();
+});
+fileA.addEventListener('timeupdate', () => {
+  const s = player;
+  if (!playing || !s?.audio || fileA.dataset.u !== s.chapters[s.ch].url) return;
+  const k = Math.min(s.queue.length - 1, Math.floor(fileA.currentTime / AUDIO_SLICE));
+  if (k !== s.seg) { s.seg = k; savePos(s, true); paintAll(false); updateMediaSession(); } else paintAudioTime();
+});
+fileA.addEventListener('ended', () => {
+  const s = player;
+  if (!playing || !s?.audio) return;
+  if (s.ch + 1 < s.chapters.length) { showToast('Hết tập, sang tập tiếp...'); setChapter(s, s.ch + 1); }
+  else { pauseAudio(); histSet(s.story.uid, { done: true }); showToast('Đã nghe hết truyện!', 'success'); }
+});
+fileA.addEventListener('error', () => { if (playing && player?.audio) { tlog('[error] file audio', '', fileA); audioRetry(reqId); } });
+// Số giây đang nghe (thanh chi tiết + thanh đáy) — cập nhật mỗi lần timeupdate, không vẽ lại cả màn
+function paintAudioTime() {
+  const s = player;
+  if (!s?.audio) return;
+  const c = s.chapters[s.ch], t = fileA.currentTime;
+  if (s === view && $('adPlayer')) {
+    document.querySelector('#adPlayer .adp-cur').textContent = fmtClock(t);
+    document.querySelector('#adPlayer .adp-left').textContent = '-' + fmtClock((c.dur || fileA.duration || 0) - t);
+  }
+  const sub = document.querySelector('#abar .ab-sub');
+  if (sub && !document.querySelector('#abar input').dataset.drag) sub.textContent = `${c.title} · ${fmtClock(t)} / ${fmtClock(c.dur || fileA.duration || 0)}`;
+}
+// Giây đang nghe của phiên s ở lát i (đang phát đúng tập đó ⇒ giây thật của file)
+const audioSec = (s, i) => (s === player && s.audio && fileA.dataset.u === s.chapters[s.ch].url && Math.floor(fileA.currentTime / AUDIO_SLICE) === i ? fileA.currentTime : i * AUDIO_SLICE);
+
 // Bộ canh: đang phát mà âm thanh đứng yên > 8s (Google gửi chậm / nghẽn mạng: trình duyệt chờ mãi, không báo lỗi,
 // không báo hết câu ⇒ trước đây kẹt tới khi chạm 2 lần vào câu) ⇒ tự tải lại câu đó
 // Bộ canh âm thanh (kiểm mỗi 0,2s) — đo trên Android thật 2026-11-26:
@@ -1324,7 +1426,7 @@ function watchReload(why) {
   }
 }
 setInterval(() => {
-  if (!playing || resumeOnVisible || !player || player.pendingNext) { watchStuck = 0; return; }
+  if (!playing || resumeOnVisible || !player || player.pendingNext || player.audio) { watchStuck = 0; return; } // truyện audio: thẻ audio tự báo lỗi / hết
   const key = player.ch + ':' + player.seg;
   if (key !== watchSeg) { watchSeg = key; watchReloads = 0; }
   const t = curP.currentTime;
@@ -1358,7 +1460,8 @@ function updateMediaSession() {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: player.story.title,
-      artist: `${player.chapters[player.ch].title} · Đoạn ${player.seg + 1}/${player.queue.length}`,
+      artist: player.audio ? `${player.chapters[player.ch].title} · ${fmtClock(audioSec(player, player.seg))} / ${fmtClock(player.chapters[player.ch].dur)}`
+        : `${player.chapters[player.ch].title} · Đoạn ${player.seg + 1}/${player.queue.length}`,
       album: 'Kho Truyện',
     });
     navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
@@ -1414,7 +1517,7 @@ const STORY_SEEK_MAX = 1000;
 function storyWeights(s) {
   if (s._wFor !== s.chapters) {
     s._cum = [0];
-    for (const c of s.chapters) s._cum.push(s._cum[s._cum.length - 1] + Math.max(1, c.content.reduce((a, l) => a + l.length, 0)));
+    for (const c of s.chapters) s._cum.push(s._cum[s._cum.length - 1] + Math.max(1, s.audio ? c.dur : c.content.reduce((a, l) => a + l.length, 0)));
     s._wFor = s.chapters;
   }
   return s._cum;
@@ -1473,11 +1576,17 @@ function paintView(scroll, preview = null) {
   const adIn = document.querySelector('#adPlayer input');
   if (!adIn.dataset.drag) { adIn.max = Math.max(0, n - 1); adIn.value = i; }
   adIn.style.setProperty('--p', pct + '%');
-  document.querySelector('#adPlayer .adp-cur').textContent = n ? `Đoạn ${i + 1}` : '';
-  document.querySelector('#adPlayer .adp-left').textContent = n ? `-${n - 1 - i} đoạn` : '';
+  if (s.audio) { // truyện audio: giờ:phút đang nghe / còn lại của tập
+    const t = audioSec(s, i), d = s.chapters[s.ch].dur;
+    document.querySelector('#adPlayer .adp-cur').textContent = fmtClock(t);
+    document.querySelector('#adPlayer .adp-left').textContent = '-' + fmtClock(d - t);
+  } else {
+    document.querySelector('#adPlayer .adp-cur').textContent = n ? `Đoạn ${i + 1}` : '';
+    document.querySelector('#adPlayer .adp-left').textContent = n ? `-${n - 1 - i} đoạn` : '';
+  }
   document.querySelector('#adPlayer .adp-prev').disabled = s.ch === 0;
   document.querySelector('#adPlayer .adp-next').disabled = s.ch >= s.chapters.length - 1;
-  $('metaPos').innerHTML = `${icon('list', 'sm')} Chương ${s.ch + 1}/${s.chapters.length}`;
+  $('metaPos').innerHTML = `${icon('list', 'sm')} ${s.audio ? 'Tập' : 'Chương'} ${s.ch + 1}/${s.chapters.length}`;
   const prog = document.querySelector('#chapList .arow.cur .aprog');
   if (prog) prog.style.width = Math.max(2, pct) + '%';
   // 3 vạch nhảy chỉ ở hàng chương đang nghe (truyện đang mở = truyện đang nghe)
@@ -1488,6 +1597,7 @@ function paintView(scroll, preview = null) {
 function paintBar(preview = null, previewPos = null) {
   const AB = (sel) => document.querySelector('#abar ' + sel);
   AB('.ab-play').innerHTML = icon(playing ? 'pause' : 'play', 'fill');
+  AB('.ab-rate').textContent = curRate() + 'x'; // truyện audio và TTS có tốc độ riêng ⇒ đổi truyện là đổi nhãn
   if (!player || !player.chapters.length) return;
   const s = player, i = preview ?? s.seg, n = s.queue.length;
   const pos = previewPos ?? storyPos(s, i);
@@ -1498,12 +1608,13 @@ function paintBar(preview = null, previewPos = null) {
   if (previewPos != null) {
     const t = storyAt(s, previewPos);
     AB('.ab-sub').textContent = `→ ${s.chapters[t.ch].title} · ${Math.round(t.frac * 100)}%`;
-  } else AB('.ab-sub').textContent = `${s.chapters[s.ch].title} · Đoạn ${i + 1}/${n}`;
+  } else AB('.ab-sub').textContent = s.audio ? `${s.chapters[s.ch].title} · ${fmtClock(audioSec(s, i))} / ${fmtClock(s.chapters[s.ch].dur)}`
+    : `${s.chapters[s.ch].title} · Đoạn ${i + 1}/${n}`;
   AB('.ab-time').textContent = `${Math.round(pos * 100)}%`;
   AB('.ab-cover').style.setProperty('--h', coverHue(s.story));
   AB('.ab-prev').disabled = s.ch === 0;
   AB('.ab-next').disabled = s.ch >= s.chapters.length - 1;
-  AB('.ab-parts').innerHTML = `<span class="ab-pw">Chương </span>${s.ch + 1}/${s.chapters.length}<span class="ab-pc">${icon('chevronUp', 'sm')}</span>`;
+  AB('.ab-parts').innerHTML = `<span class="ab-pw">${s.audio ? 'Tập' : 'Chương'} </span>${s.ch + 1}/${s.chapters.length}<span class="ab-pc">${icon('chevronUp', 'sm')}</span>`;
   if (!$('chapMenu').hidden) renderChapMenu(); // bảng đang mở ⇒ cập nhật chương / % đang nghe
 }
 
@@ -1515,7 +1626,7 @@ function renderChapMenu() {
   $('chapMenu').innerHTML = `<div class="ab-menu-h">${esc(s.story.title)}</div>` + s.chapters.map((c, i) => {
     const p = cp[i];
     const state = i === s.ch ? icon(playing ? 'volume' : 'play', 'sm') : p >= 100 ? icon('check', 'sm') : p ? `${p}%` : '';
-    return `<button class="${i === s.ch ? 'on' : ''}" data-ch="${i}"><span>${esc(c.title)}</span><small>${fmtListen(c.content.join(' ').length * 1.4)}</small><em>${state}</em></button>`;
+    return `<button class="${i === s.ch ? 'on' : ''}" data-ch="${i}"><span>${esc(c.title)}</span><small>${chapLen(c)}</small><em>${state}</em></button>`;
   }).join('');
   $('chapMenu').querySelector('.on')?.scrollIntoView({ block: 'center' });
 }
@@ -1524,7 +1635,7 @@ function renderRateMenu() {
   $('rateMenu').innerHTML = `<button class="ab-menu-log" data-log>${icon('list', 'sm')}<span>Nhật ký phát</span><em>${tlogBuf.length}</em></button>`
     + `<button class="ab-menu-log" data-say>${icon('languages', 'sm')}<span>Đổi từ khi đọc</span><em>${sayOn() ? sayRules().length || '' : 'tắt'}</em></button>`
     + '<div class="ab-menu-h">Tốc độ đọc</div>'
-    + RATES.map((r) => `<button class="${r === rate ? 'on' : ''}" data-rate="${r}"><span>${r}x${r === 1 ? ' (thường)' : ''}</span><em>${r === rate ? icon('check', 'sm') : ''}</em></button>`).join('');
+    + RATES.map((r) => `<button class="${r === curRate() ? 'on' : ''}" data-rate="${r}"><span>${r}x${r === 1 ? ' (thường)' : ''}</span><em>${r === curRate() ? icon('check', 'sm') : ''}</em></button>`).join('');
 }
 
 // Hộp xem nhật ký phát: khung chữ nhỏ, tự xuống dòng ⇒ chụp 1 màn hình là thấy đủ (ô nhập trên điện thoại bị ép chữ 16px
@@ -1654,7 +1765,6 @@ sayBuild();
     if (view === player && !$('readView').hidden) go();
     else { location.hash = readLink(player.story.uid); setTimeout(go, 300); }
   };
-  const paintRate = () => { AB('.ab-rate').textContent = rate + 'x'; };
   // 2 bảng chọn: bấm nút ⇒ bật / tắt; mở bảng này thì đóng bảng kia; chạm ra ngoài ⇒ đóng
   const toggleMenu = (id, render) => {
     const m = $(id), other = $(id === 'chapMenu' ? 'rateMenu' : 'chapMenu');
@@ -1676,16 +1786,22 @@ sayBuild();
     if (e.target.closest('[data-say]')) { $('rateMenu').hidden = true; openSayModal(); return; }
     const b = e.target.closest('[data-rate]');
     if (!b) return;
-    rate = +b.dataset.rate;
-    lsSet('ttsRate', rate);
-    pool.forEach((a) => { a.playbackRate = rate; });
+    if (player?.audio) {
+      audioRate = +b.dataset.rate;
+      lsSet('audioRate', audioRate);
+      fileA.playbackRate = fileA.defaultPlaybackRate = audioRate;
+    } else {
+      rate = +b.dataset.rate;
+      lsSet('ttsRate', rate);
+      pool.forEach((a) => { a.playbackRate = rate; });
+    }
+
     $('rateMenu').hidden = true;
-    paintRate();
+    paintBar();
   };
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.ab-pop')) { $('chapMenu').hidden = true; $('rateMenu').hidden = true; }
   });
-  paintRate();
   paintBar();
 })();
 

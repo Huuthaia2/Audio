@@ -75,6 +75,10 @@ def get(url):
             r = http.get(url, timeout=25)
             if r.status_code == 404:
                 return None
+            if r.status_code == 403:  # 18mh chặn IP (trang truyện / chương, 2026-12-15) ⇒ đổi IP ngay rồi thử lại
+                fs._log(f"  [Bi chan 403] {url[-50:]} (lan {lan + 1}) -> doi IP", "warn")
+                doi_ip()
+                continue
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text
@@ -92,6 +96,15 @@ def num(s):
     if not m:
         return 0
     return int(float(m.group(1)) * {"K": 1000, "W": 10000, "万": 10000}.get(m.group(2), 1))
+
+
+def cat_of(s):
+    """Link trang danh sách (https://18mh.net/novel/all/jtll/3?x=1) hoặc mã (jtll) ⇒ mã phân loại (jtll)."""
+    s = s.strip()
+    m = re.search(r"/novel/all/([^?#]+)", s)
+    if m:
+        s = m.group(1)
+    return re.sub(r"/\d+/?$", "", s).strip("/")
 
 
 def get_listing(cat, page):
@@ -153,16 +166,16 @@ def get_chapter(nid, no):
 
 
 def doi_ip():
-    """Lỗi liên tiếp: 1 luồng đổi IP qua WARP (luồng khác chờ), mở lại Google, nghỉ lâu dần."""
+    """Lỗi liên tiếp / bị chặn: 1 luồng đổi IP (VPN Gate qua alicesw/kho_net.py — anh Thai chốt 2026-12-15; máy không có
+    SoftEther ⇒ WARP), luồng khác chờ; tool / luồng khác vừa đổi < 30s thì thôi; mở lại Google, nghỉ lâu dần."""
     with LOCK:
         BLOCK["fail"] += 1
         n = BLOCK["fail"]
     if ROTATE.acquire(blocking=False):
         try:
-            fs._log("Loi lien tiep -> doi IP (WARP)...", "warn")
-            fs.rotate_ip()
-            fs._engine_disabled.clear()
-            fs._reset_translate_sessions()
+            if fs.rotate_ip():
+                http.close()  # bỏ kết nối keep-alive của mạng cũ
+                fs._engine_disabled.clear()
         finally:
             ROTATE.release()
     else:
@@ -172,10 +185,17 @@ def doi_ip():
 
 
 def dich(text):
-    """Dịch, sót chữ Hán / lỗi ⇒ đổi IP dịch lại (3 lần). Hỏng hẳn ⇒ None."""
+    """Dịch bằng cổng web Chrome (gweb, nhanh ~3-6 lần, tên riêng ra Hán Việt; lỗi ⇒ Google cũ qua fsnovel), vẫn lỗi
+    ⇒ đổi IP dịch lại (3 lần). Hỏng hẳn ⇒ None."""
     for _ in range(3):
-        out, fail = fs.translate_text(text)
-        if not fail:
+        try:
+            out = fs.kho_net.gweb_translate(text)  # mỗi đoạn 1 câu ⇒ giữ nguyên chỗ xuống dòng
+        except Exception as e:
+            fs._log_once(f"[gweb] {str(e)[:60]} -> dung Google cu", "warn")
+            out, fail = fs.translate_text(text)
+            if fail:
+                out = None
+        if out is not None:
             with LOCK:
                 BLOCK["fail"] = 0
             return fs.apply_glossary(out)
@@ -185,7 +205,7 @@ def dich(text):
 
 def dich_ten(text):
     for _ in range(3):
-        out = fs.apply_glossary(fs.translate_title(text)).strip()
+        out = fs.apply_glossary(fs.translate_title(text)).strip()  # translate_title: gweb trước rồi engine cũ
         if out and not HAN.search(out):
             return out
         doi_ip()
@@ -337,7 +357,8 @@ def write_views(state):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cat", default="jtll", help="mã phân loại trên trang, nhiều mã cách nhau dấu phẩy (jtll = 家庭乱伦)")
+    ap.add_argument("--cat", default="jtll", help="mã phân loại hoặc link trang danh sách (https://18mh.net/novel/all/jtll), "
+                                                  "nhiều cái cách nhau dấu phẩy (jtll = 家庭乱伦)")
     ap.add_argument("--threads", type=int, default=5, help="số truyện dịch cùng lúc")
     ap.add_argument("--quet-het", action="store_true", help="quét hết mọi trang danh sách (không dừng sớm)")
     a = ap.parse_args()
@@ -349,7 +370,7 @@ def main():
         fs._log("Dang co cua so khac chay tool nay - tat cua so do truoc.", "err")
         sys.exit(1)
     fs.ENGINE = "google"
-    fs.VPN_TYPE = "warp"
+    fs.VPN_TYPE = "vpngate" if fs.kho_net is not None and fs.kho_net.vpngate_ok() else "warp"  # bị chặn ⇒ VPN Gate thay WARP
     fs._load_glossary()
     TAG_CACHE.update(TAG_SEED)
     TAG_CACHE.update(load_json(TAGS_F, {}))
@@ -379,7 +400,7 @@ def main():
         pool.submit(task, nid, li)
 
     try:
-        for cat in [c.strip() for c in a.cat.split(",") if c.strip()]:
+        for cat in [cat_of(c) for c in a.cat.split(",") if cat_of(c)]:
             full_scan = a.quet_het or not state["scanned"].get(cat)
             page, last = 1, 1
             fs._log(f"Phan loai {cat}: {'quet het' if full_scan else 'chi truyen moi cap nhat'}")

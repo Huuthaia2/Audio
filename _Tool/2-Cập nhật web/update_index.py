@@ -16,7 +16,9 @@ META_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 ALICE_BASE = "Truyện/4-alicesw"
 ALICE_INDEX = os.path.join(ROOT_DIR, ALICE_BASE, "index.json")
 EXTRA_SOURCES = [("18av", "Truyện/5-18av"), ("fsnovel", "Truyện/6-fsnovel"), ("langyou", "Truyện/7-langyou"),  # sosing gộp vào langyou (2026-11-29)
-                 ("doctruyen14", "Truyện/8-doctruyen14"), ("18mh", "Truyện/9-18mh")]
+                 ("doctruyen14", "Truyện/8-doctruyen14"), ("18mh", "Truyện/9-18mh"),
+                 ("book18", "Truyện/10-book18")]  # truyện audio (sync_book18.py): <id>.txt = danh sách tập, web phát thẳng file
+AUDIO_SOURCES = {"book18"}
 # Bảng gộp file Text Mp3 (ten_1/_2/... ⇒ ten.txt), ghi bởi _Tool/3-Làm sạch text/gop_file_text_mp3.py
 MERGE_MAP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "3-Làm sạch text", "gop_file_map.json")
 
@@ -319,7 +321,7 @@ def main():
         except FileNotFoundError:
             continue
         print(f"Scanning {key} ({len(idx)} truyện)...")
-        sources[key] = [base, "", {"gz": True}]
+        sources[key] = [base, "", {"audio": True} if key in AUDIO_SOURCES else {"gz": True}]
         # Lượt đọc (fsnovel_views.py ghi views.json: {id: [lượt đọc, ngày lấy]}) ⇒ "v" để web sắp xếp "Đọc nhiều"
         try:
             with open(os.path.join(ROOT_DIR, base, "views.json"), encoding="utf-8") as f:
