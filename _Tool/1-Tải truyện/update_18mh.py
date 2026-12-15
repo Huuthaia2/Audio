@@ -41,7 +41,7 @@ CAT_VI = {
 HAN = re.compile(r"[一-鿿]")
 LOCK = threading.Lock()
 ROTATE = threading.Lock()
-BLOCK = {"fail": 0}
+BLOCK = {"fail": 0, "ok_at": 0.0}  # ok_at: lúc đổi được IP gần nhất
 BATCH = 10  # số chương dịch xong thì ghi nối vào file 1 lần
 http = requests.Session()
 http.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"})
@@ -171,17 +171,21 @@ def doi_ip():
     with LOCK:
         BLOCK["fail"] += 1
         n = BLOCK["fail"]
+    ok = False
     if ROTATE.acquire(blocking=False):
         try:
-            if fs.rotate_ip():
+            ok = fs.rotate_ip()
+            if ok:
+                BLOCK["ok_at"] = time.time()
                 http.close()  # bỏ kết nối keep-alive của mạng cũ
                 fs._engine_disabled.clear()
         finally:
             ROTATE.release()
     else:
         with ROTATE:
-            pass
-    time.sleep(min(10 * n, 120))
+            ok = time.time() - BLOCK["ok_at"] < 30  # luồng kia vừa đổi được IP
+    if not ok:  # đổi được IP (kho_net đã thử vào 18mh được) ⇒ chạy tiếp luôn
+        time.sleep(min(10 * n, 120))
 
 
 def dich(text):
@@ -274,8 +278,13 @@ def do_one(nid, li, state, stats):
             stats["loi"] += 1
         return
     rec = state["novels"].get(nid, {})
-    full = rec.get("full", 0)
-    todo = [c for c in d["chapters"] if c[0] > full]
+    # Số chương trên trang hay nhảy cóc (…1431, 1433…) ⇒ so theo SỐ CỦA TRANG (rec["no"]), không theo số chương đã lưu
+    # (cũ: so với "full" ⇒ tải lặp chương, 2026-12-15). Bản ghi cũ chưa có "no" ⇒ suy từ chương thứ "full".
+    if rec.get("full") and "no" not in rec:
+        with LOCK:
+            rec["full"] = min(rec["full"], len(d["chapters"]))
+            rec["no"] = d["chapters"][rec["full"] - 1][0]
+    todo = [c for c in d["chapters"] if c[0] > rec.get("no", 0)]
     if not todo and rec.get("file"):
         with LOCK:
             rec.update(total=len(d["chapters"]), **{k: li[k] for k in ("v", "f", "t", "ts") if li.get(k)})
@@ -297,6 +306,7 @@ def do_one(nid, li, state, stats):
     path = os.path.join(OUT_DIR, rec["file"])
     day = li.get("t") or rec.get("t") or time.strftime("%Y-%m-%d")
     buf, locked, saved = [], False, rec["full"]
+    cur_no = rec.get("no", 0)
     cur = saved  # số chương đã dịch (kể cả chưa ghi); rec["full"] chỉ tăng khi đã ghi vào file
 
     def flush():
@@ -305,13 +315,20 @@ def do_one(nid, li, state, stats):
             return
         write_file(path, header(rec["title"], nid, d, cur, day), "".join(buf))
         with LOCK:
-            rec["full"] = cur
+            rec["full"], rec["no"] = cur, cur_no
             state["failed"].pop(nid, None)
             save_json(STATE_F, state)
         buf = []
 
+    # Tải trước 1 chương trong lúc dịch chương hiện tại (vẫn chỉ 1 request tới trang cùng lúc cho mỗi truyện)
+    truoc = ThreadPoolExecutor(1)
+    nxt = truoc.submit(get_chapter, nid, todo[0][0]) if todo else None
     for k, (no, ten) in enumerate(todo):
-        r = get_chapter(nid, no)
+        print(f"@@cur {rec['title'][:60]} — chương {k + 1}/{len(todo)}", flush=True)  # dòng "đang làm" ở GUI
+        if k and k % 50 == 0:
+            fs._log(f"  {rec['title'][:40]}: da xong {k}/{len(todo)} chuong")
+        r = nxt.result()
+        nxt = truoc.submit(get_chapter, nid, todo[k + 1][0]) if k + 1 < len(todo) else None
         if r is None:
             break
         paras, locked = r
@@ -329,9 +346,10 @@ def do_one(nid, li, state, stats):
         ten_vi = ten_vi[:1].upper() + ten_vi[1:]
         mark = f"Chương {stt}" + (f": {ten_vi}" if ten_vi and len(ten_vi) < 80 else "")
         buf.append(f"==================== {mark} ====================\n\n{(parts[1] if len(parts) > 1 else '').strip()}\n\n")
-        cur = stt
+        cur, cur_no = stt, no
         if len(buf) >= BATCH:
             flush()
+    truoc.shutdown(wait=False, cancel_futures=True)
     flush()
     with LOCK:
         rec.update(total=len(d["chapters"]), locked=locked, **{k: li[k] for k in ("v", "f", "t", "ts") if li.get(k)})
@@ -371,6 +389,8 @@ def main():
         sys.exit(1)
     fs.ENGINE = "google"
     fs.VPN_TYPE = "vpngate" if fs.kho_net is not None and fs.kho_net.vpngate_ok() else "warp"  # bị chặn ⇒ VPN Gate thay WARP
+    if fs.kho_net is not None:
+        fs.kho_net.CHECK_URL = f"{BASE}/novel/detail/34320"  # trang truyện: chỗ 18mh hay chặn IP
     fs._load_glossary()
     TAG_CACHE.update(TAG_SEED)
     TAG_CACHE.update(load_json(TAGS_F, {}))
