@@ -390,6 +390,7 @@ def main():
     fs.ENGINE = "google"
     fs.VPN_TYPE = "vpngate" if fs.kho_net is not None and fs.kho_net.vpngate_ok() else "warp"  # bị chặn ⇒ VPN Gate thay WARP
     if fs.kho_net is not None:
+        fs.VPN_TYPE = fs.kho_net.chon_vpn(fs.VPN_TYPE)  # ô "Đổi IP bằng" của GUI
         fs.kho_net.CHECK_URL = f"{BASE}/novel/detail/34320"  # trang truyện: chỗ 18mh hay chặn IP
     fs._load_glossary()
     TAG_CACHE.update(TAG_SEED)

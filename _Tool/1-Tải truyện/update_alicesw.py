@@ -178,6 +178,8 @@ def tai_truyen(only_check=False, vpn="auto"):
         vpn = ("vpngate" if dl.kho_net is not None and dl.kho_net.vpngate_ok() else
                "protonvpn" if (dl.PROTON_CLI or dl.PROTON_SERVICE) else
                "warp" if os.path.exists(r"C:\Program Files\Cloudflare\Cloudflare WARP\warp-cli.exe") else "none")
+        if dl.kho_net is not None:
+            vpn = dl.kho_net.chon_vpn(vpn)  # ô "Đổi IP bằng" của GUI
     dl.VPN_TYPE = "none" if only_check else vpn
     if dl.VPN_TYPE != "none":
         print(f"[*] Bị chặn / CAPTCHA ⇒ tool tự đổi IP qua {dl.VPN_TYPE}.")

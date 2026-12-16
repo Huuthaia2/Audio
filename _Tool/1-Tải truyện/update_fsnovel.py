@@ -180,6 +180,8 @@ def main():
     fs.ENGINE = "google"
     # bị chặn ⇒ đổi IP VPN Gate (anh Thai chốt 2026-12-15: thay WARP); máy không có SoftEther ⇒ WARP như cũ
     fs.VPN_TYPE = "vpngate" if fs.kho_net is not None and fs.kho_net.vpngate_ok() else "warp"
+    if fs.kho_net is not None:
+        fs.VPN_TYPE = fs.kho_net.chon_vpn(fs.VPN_TYPE)  # ô "Đổi IP bằng" của GUI
     fs._load_glossary()
 
     start = a.start

@@ -50,6 +50,8 @@ def main():
     ap.add_argument("--delay", type=float, default=0.3)
     a = ap.parse_args()
     fs.VPN_TYPE = "warp"
+    if fs.kho_net is not None:
+        fs.VPN_TYPE = fs.kho_net.chon_vpn(fs.VPN_TYPE)  # ô "Đổi IP bằng" của GUI
     files = [os.path.join(r, n) for r, _, ns in os.walk(u.OUT) for n in ns if n.endswith(".txt")]
     fs._log(f"{len(files)} file, lay the cho file chua co 'Nhan'...")
     ok = loi = 0

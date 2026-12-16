@@ -6,8 +6,8 @@ Chạy bằng "_Tool/4. Tải và cập nhật truyện.bat".
 - Các nguồn chọn chạy LẦN LƯỢT (alicesw tải + dịch ghi chung file trạng thái ⇒ không chạy song song), mỗi bước là 1 tiến
   trình con (tool cũ giữ nguyên, vẫn chạy riêng được).
 - Xong (hoặc bấm Dừng) ⇒ luôn đồng bộ web: sync của từng nguồn đã chạy + update_index.py 1 lần (KHÔNG push).
-- Nguồn tiếng Trung (alicesw, fsnovel, 18mh) dịch bằng Google cổng web Chrome (gweb), bị chặn ⇒ tự đổi IP VPN Gate
-  (alicesw/kho_net.py).
+- Nguồn tiếng Trung (alicesw, fsnovel, 18mh) dịch bằng Google cổng web Chrome (gweb), bị chặn ⇒ tự đổi IP bằng VPN
+  chọn ở ô "Đổi IP bằng" (VeePN / VPN Gate / WARP — alicesw/kho_net.py, gửi qua biến môi trường KHO_VPN).
 - Dừng: truyencogiaothao dừng sau truyện đang tải (file cờ KHO_STOP_FILE); nguồn khác tắt ngay tiến trình (tool tự lưu
   tiến độ, chạy lại sẽ làm tiếp).
 """
@@ -29,6 +29,7 @@ ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
 WEB_DIR = os.path.join(os.path.dirname(TOOL_DIR), "2-Cập nhật web")
 SETTINGS = os.path.join(TOOL_DIR, "kho_truyen_gui.json")  # ô số luồng, link 18mh, nguồn đang chọn — nhớ cho lần sau
 STOP_FILE = os.path.join(tempfile.gettempdir(), "kho_truyen_gui.stop")
+VPNS = [("VeePN", "veepn"), ("VPN Gate", "vpngate"), ("Cloudflare WARP", "warp"), ("Không đổi IP", "none")]
 LINK_18MH = "https://18mh.net/novel/all/jtll"
 # Dòng tiến độ in đè (\r) ⇒ hiện ở dòng "đang làm", không đổ vào nhật ký
 PROGRESS = re.compile(r"\[\s*\d+/\s*\d+\]|^Progress:|Dang tai trang|Dang dich|\(da xong\)")
@@ -135,6 +136,12 @@ class App:
         ttk.Entry(opt, textvariable=self.link).grid(row=2, column=0, columnspan=2, sticky="we")
         tk.Label(opt, text=f"Mặc định: {LINK_18MH} — nhiều link cách nhau dấu phẩy", fg="#6b7280").grid(
             row=3, column=0, columnspan=2, sticky="w")
+        tk.Label(opt, text="Bị chặn thì đổi IP bằng:").grid(row=4, column=0, sticky="w", pady=(4, 0))
+        self.vpn = tk.StringVar(value=next((n for n, k in VPNS if k == st.get("vpn")), VPNS[0][0]))
+        ttk.Combobox(opt, textvariable=self.vpn, values=[n for n, _ in VPNS], state="readonly", width=16).grid(
+            row=4, column=1, sticky="w", padx=4, pady=(4, 0))
+        tk.Label(opt, text="VeePN: cần bật Settings > Connect AI apps trong app. Lỗi ⇒ VPN Gate",
+                 fg="#6b7280").grid(row=5, column=0, columnspan=2, sticky="w")
         opt.columnconfigure(0, weight=1)
 
         self.b_run = ttk.Button(left, text="Chạy (tải + cập nhật)", command=self.start)
@@ -165,7 +172,8 @@ class App:
         except ValueError:
             threads = 1
         opt = {"threads": threads, "link": self.link.get().strip()}
-        self._save({"threads": threads, "link": opt["link"], "selected": [s["key"] for s in sel]})
+        self.vpn_key = dict(VPNS)[self.vpn.get()]
+        self._save({"threads": threads, "link": opt["link"], "vpn": self.vpn_key, "selected": [s["key"] for s in sel]})
         self.stop_ev.clear()
         try:
             os.remove(STOP_FILE)
@@ -223,7 +231,8 @@ class App:
         self.q.put(("end",))
 
     def exec(self, cmd, cwd, graceful=False, indent=False):
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "KHO_STOP_FILE": STOP_FILE}
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "KHO_STOP_FILE": STOP_FILE,
+               "KHO_VPN": self.vpn_key}
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True,
                                  encoding="utf-8", errors="replace", cwd=cwd, env=env, creationflags=NOWIN)
