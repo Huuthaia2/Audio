@@ -486,7 +486,6 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .meta .new-tag { margin-left: 0; vertical-align: 0; }
 
 /* Nhật ký phát (bảng tốc độ ⇒ "Nhật ký phát") */
-.ab-menu button.ab-menu-log { color: var(--accent2); font-weight: 600; margin-bottom: 4px; }
 .log-box { max-width: 720px; }
 /* Đổi từ khi đọc (bảng tốc độ ⇒ "Đổi từ khi đọc") */
 .say-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
@@ -577,6 +576,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .hmore { position: relative; flex: none; }
 .hmenu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 200px; background: var(--bg2); border: 1px solid var(--bg3); border-radius: 12px; padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
 .hm-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; text-align: left; white-space: nowrap; }
+.hm-item em { margin-left: auto; padding-left: 12px; font-style: normal; font-size: 12px; opacity: .65; }
 @media (hover: hover) { .hm-item:hover { background: var(--bg3); } }
 
 /* Nút xoay màn hình (video + ảnh): chỉ hiện khi đang toàn màn hình, trên máy cảm ứng (PC không xoay được) */

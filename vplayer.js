@@ -580,7 +580,8 @@
     load(o.src, o.kind, 0);
 
     return {
-      video,
+      video, o, // o.src / o.kind: link đang phát (đổi khi lấy link mới) — media.js đọc trước phụ đề mở cùng link
+      pngStripLoader,
       destroy() {
         document.removeEventListener('keydown', onKey);
         document.removeEventListener('click', closeMenu);

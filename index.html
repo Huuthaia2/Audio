@@ -48,6 +48,9 @@
       <button class="icon-btn round" id="moreBtn" title="Thêm" aria-label="Thêm"><i data-i="moreH"></i></button>
       <div class="hmenu" id="hMenu" hidden>
         <button class="hm-item" id="themeToggle" title="Đổi giao diện sáng / tối"></button>
+        <!-- Chuyển từ bảng tốc độ đọc lên đây (anh Thai 2026-12-16) — reader.js gắn nút + số đếm; dùng được cả khi xem video -->
+        <button class="hm-item" id="sayBtn" title="Đổi từ trong chữ truyện, phụ đề và giọng đọc"><i data-i="languages"></i><span>Đổi từ khi đọc</span><em></em></button>
+        <button class="hm-item" id="ttsLogBtn" title="Xem nhật ký khi giọng đọc bị dừng"><i data-i="list"></i><span>Nhật ký phát</span><em></em></button>
         <!-- Dịch tiêu đề Video / Hình ảnh sang tiếng Việt (media.js mTt*) — chỉ hiện khi có server trên máy -->
         <button class="hm-item" id="ttBtn" hidden></button>
         <!-- Server điện thoại kéo link Video / Hình ảnh mới từ GitHub (media.js mUpdate) — không tắt server -->
@@ -250,8 +253,8 @@ paintThemeBtn();
 <script src="history.js?v=5"></script>
 <script src="library.js?v=4"></script>
 <script src="reader.js"></script>
-<script src="vplayer.js?v=19"></script>
-<script src="media.js?v=58"></script>
+<script src="vplayer.js?v=20"></script>
+<script src="media.js?v=60"></script>
 <script src="imt.js?v=3"></script>
 <script src="ireader.js?v=21"></script>
 <script src="reels.js?v=14"></script>

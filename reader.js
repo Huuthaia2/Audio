@@ -1081,7 +1081,7 @@ let curP = pool[0];
 // =====================================================================
 // Nhật ký phát (anh Thai 2026-11-26): iPhone dừng ở câu ngắn / khi tắt màn hình mà máy tính không tái hiện được ⇒ ghi lại
 // ~150 sự kiện gần nhất (câu nào, loa nào, phát được bao lâu, lỗi gì, màn sáng / tắt) vào localStorage 'ttsLog'.
-// Xem: nút tốc độ ở thanh đáy ⇒ "Nhật ký phát" ⇒ chụp màn hình / Sao chép gửi lại.
+// Xem: nút ⋯ ở đầu trang ⇒ "Nhật ký phát" ⇒ chụp màn hình / Sao chép gửi lại.
 // =====================================================================
 const TLOG_MAX = 150;
 let tlogBuf = (() => { try { return JSON.parse(lsGet('ttsLog') || '[]'); } catch (e) { return []; } })();
@@ -1631,10 +1631,7 @@ function renderChapMenu() {
   $('chapMenu').querySelector('.on')?.scrollIntoView({ block: 'center' });
 }
 function renderRateMenu() {
-  // "Nhật ký phát" ở ĐẦU bảng (để cuối thì trên điện thoại bị khuất, phải cuộn mới thấy)
-  $('rateMenu').innerHTML = `<button class="ab-menu-log" data-log>${icon('list', 'sm')}<span>Nhật ký phát</span><em>${tlogBuf.length}</em></button>`
-    + `<button class="ab-menu-log" data-say>${icon('languages', 'sm')}<span>Đổi từ khi đọc</span><em>${sayOn() ? sayRules().length || '' : 'tắt'}</em></button>`
-    + '<div class="ab-menu-h">Tốc độ đọc</div>'
+  $('rateMenu').innerHTML = '<div class="ab-menu-h">Tốc độ đọc</div>'
     + RATES.map((r) => `<button class="${r === curRate() ? 'on' : ''}" data-rate="${r}"><span>${r}x${r === 1 ? ' (thường)' : ''}</span><em>${r === curRate() ? icon('check', 'sm') : ''}</em></button>`).join('');
 }
 
@@ -1744,6 +1741,13 @@ function paintSayList() {
     : '<p class="say-empty">Chưa có từ nào.</p>';
 }
 sayBuild();
+// 2 mục trong menu ⋯ đầu trang (index.html); mở menu ⇒ cập nhật số đếm
+$('ttsLogBtn').onclick = openTtsLog;
+$('sayBtn').onclick = openSayModal;
+$('moreBtn').addEventListener('click', () => {
+  $('ttsLogBtn').querySelector('em').textContent = tlogBuf.length || '';
+  $('sayBtn').querySelector('em').textContent = sayOn() ? sayRules().length || '' : 'tắt';
+});
 
 // ---- Thanh phát ở đáy (luôn điều khiển truyện đang nghe) ----
 (() => {
@@ -1782,8 +1786,6 @@ sayBuild();
     if (!playing) startPlay(player);
   };
   $('rateMenu').onclick = (e) => {
-    if (e.target.closest('[data-log]')) { $('rateMenu').hidden = true; openTtsLog(); return; }
-    if (e.target.closest('[data-say]')) { $('rateMenu').hidden = true; openSayModal(); return; }
     const b = e.target.closest('[data-rate]');
     if (!b) return;
     if (player?.audio) {

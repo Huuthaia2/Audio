@@ -12,6 +12,7 @@ Trang nguồn chặn hot-link (Referer, Origin, cookie) ⇒ web không lấy th�
     GET /media/sched[/set?on=a,b&h=3 | /run] ⇒ hẹn giờ quét mục mới mỗi ngày (nguồn đã tích, giờ chạy) / quét ngay
     GET /m?s=<nguồn>&u=<url>       ⇒ lấy url với header của nguồn, chuyển Range; m3u8 ⇒ viết lại mọi link con về /m
 """
+import difflib
 import gzip
 import hashlib
 import importlib.util
@@ -891,6 +892,9 @@ def handle_post(h, path, qs):
     if path == '/media/lens/sub':  # phụ đề trực tiếp: ảnh dải đáy khung hình ⇒ Lens đọc + dịch (lens_mode.sub_text)
         import lens_mode
         return lens_mode.handle_sub(h)
+    if path == '/media/sub/ctx':   # web đọc trước (media.js mAheadSub): dịch cả đoạn thoại theo ngữ cảnh
+        sub_ctx(h)
+        return True
     if path.startswith('/media/sub/live/'):
         sub_live_save(h, path.rsplit('/', 1)[-1])
         return True
@@ -939,6 +943,53 @@ def _union(rs):
     return out
 
 
+def sub_ctx(h):
+    """POST {lines: [{zh, en}], prev: [{zh, en}]} ⇒ {vi: [...]}: dịch theo ngữ cảnh (gweb.translate_ctx). Đoạn lẫn câu chỉ có tiếng Anh
+    ⇒ mỗi câu lấy chữ Trung, thiếu thì chữ Anh; Google tự nhận tiếng (auto) khi đoạn lẫn 2 thứ."""
+    import gweb
+    try:
+        n = int(h.headers.get('Content-Length') or 0)
+        if not 0 < n <= 200_000:
+            raise ValueError('rỗng / quá lớn')
+        b = json.loads(h.rfile.read(n))
+        pick = lambda xs, k: [str(x.get('zh') or x.get('en') or '')[:300] for x in xs[-k:]]
+        lines, prev = pick(b.get('lines') or [], 60), pick(b.get('prev') or [], 8)
+        zh = [bool(x.get('zh')) for x in (b.get('lines') or []) + (b.get('prev') or [])]
+        sl = 'zh-CN' if all(zh) else 'auto' if any(zh) else 'en'
+        _send(h, 200, json.dumps({'vi': gweb.translate_ctx(lines, sl, prev)}, ensure_ascii=False).encode('utf-8'),
+              extra={'Cache-Control': 'no-store'})
+    except Exception as e:
+        print(f'[sub ctx] lỗi: {e}')
+        _json(h, {'error': str(e)}, 502)
+
+
+_SUB_HAN = re.compile(r'[\u3400-\u9fff]')
+_SUB_PUNCT = re.compile(r'[\W_]+')
+
+
+def sub_clean(segs):
+    """Bỏ chữ rác (logo trang, mẩu chữ) + gộp câu liền nhau thật ra là 1 câu bị đọc lệch vài chữ. segs đã xếp theo giờ."""
+    out = []
+    for s in segs:
+        zh, en = s.get('zh') or '', s.get('en') or ''
+        if not _SUB_HAN.search(zh):
+            # chỉ có chữ Latin: bỏ tên trang ("IA moo.is") rồi còn < 2 chữ cái ⇒ rác
+            if re.search(r'\b[\w-]+\.[a-z]{2,4}\b', en, re.I) and len(re.findall(r'[A-Za-z]{2,}', re.sub(r'\S+\.[A-Za-z]{2,4}\b', '', en))) < 2:
+                continue
+            if len(re.findall(r'[A-Za-z]', en)) < 2:
+                continue
+        p = out[-1] if out else None
+        if p and s['start'] - p['end'] < 0.6:
+            a, b = (_SUB_PUNCT.sub('', x.get('zh') or x.get('en') or '').lower() for x in (p, s))
+            if a == b or (min(len(a), len(b)) >= 4 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.75):
+                # giữ bản hiện lâu hơn (đọc đúng thường ổn định, đọc lệch chỉ thoáng qua)
+                keep = s if s['end'] - s['start'] > p['end'] - p['start'] else p
+                out[-1] = {**keep, 'start': p['start'], 'end': max(p['end'], s['end'])}
+                continue
+        out.append(s)
+    return out
+
+
 def sub_live_save(h, iid):
     if not re.fullmatch(r'[0-9A-Za-z_-]{1,64}', iid):
         _json(h, {'error': 'id'}, 400)
@@ -979,6 +1030,7 @@ def sub_merge(iid, segs, cover, dur):
         # câu cũ nằm trong đoạn vừa xem lại ⇒ thay bằng câu mới
         inside = lambda s: any(a - 0.3 <= s['start'] <= b + 0.3 for a, b in cover)
         allsegs = sorted([s for s in d.get('segs', []) if not inside(s)] + segs, key=lambda s: s['start'])
+        allsegs = sub_clean(allsegs)
         for a, b in zip(allsegs, allsegs[1:]):  # chồng giờ (2 lần xem lệch nhau) ⇒ cắt câu trước
             if a['end'] > b['start']:
                 a['end'] = max(a['start'] + 0.1, b['start'])

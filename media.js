@@ -332,7 +332,7 @@ function mCardHtml(v, showFolder, extraSub = '') {
       ${pct ? `<span class="progress" style="width:${pct}%"></span>` : ''}
     </div>
     <div class="title">${esc(v.title)}</div>
-    <div class="sub">${extraSub || (v._eps && h && !h.del ? `${icon('play', 'fill sm')} Đang xem tập ${v.ep}/${v._eps.length}` : `${showFolder ? icon('folder', 'sm') + ' ' + esc(mLast(v.f)) + ' · ' : ''}${v._eps ? v._eps.length + ' tập · ' : ''}${mDate(tNew)}`)}</div>
+    <div class="sub">${extraSub || (v._eps && h && !h.del ? `${icon('play', 'fill sm')} Đang xem tập ${v.ep}/${v._eps.length}` : `${showFolder ? icon('folder', 'sm') + ' ' + esc(mLast(v.f)) + ' · ' : ''}${v._eps ? v._eps.length + ' tập · ' : ''}${mDate(v.upd || v.at)}`)}</div>
   </a>`;
 }
 function mAlbumCardHtml(b, showFolder, extraSub = '') {
@@ -787,7 +787,7 @@ const subFix = (t) => (typeof sayShow === 'function' ? sayShow(t) : t);
 const subTtsOn = () => localStorage.getItem('m-subtts') === '1';
 // 1 bộ đọc cho mỗi video, nghe MỌI track (file + trực tiếp) (2026-12-12, sửa "khựng" trên điện thoại):
 // - câu mới tới khi câu cũ chưa đọc xong ⇒ KHÔNG cắt ngang (nghe giật cục): đọc nhanh dần câu cũ cho xong rồi đọc câu mới
-//   (chỉ giữ 1 câu chờ — câu mới hơn thay câu chờ cũ, khỏi dồn ứ)
+//   (giữ tối đa 3 câu chờ, đọc nối 1 hơi; quá hạn thì bỏ, khỏi dồn ứ)
 // - tốc độ tính theo ĐỘ DÀI THẬT của file tiếng / thời gian câu còn hiện, tối đa 1.7x (nhanh hơn nữa điện thoại méo tiếng)
 // - tải trước câu sắp tới (10s tới) của file phụ đề ⇒ tới câu là đọc ngay; cùng câu vừa đọc trong 8s ⇒ không đọc lại
 // iPhone: 1 loa chỉ được tự phát nếu đã từng play() TRONG LÚC người dùng chạm (reader.js unlockPool) ⇒ trước đây mỗi câu 1 loa
@@ -809,8 +809,9 @@ function mSubTts(vid, tracks) {
   if (M.subTts && M.subTts.vid !== vid) M.subTts.stop();
   const el = mSubSpeaker();
   const cache = new Map(), base = typeof TTS_FETCH === 'string' ? TTS_FETCH : 'https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=vi&q=';
-  let au = null, auCue = null, next = null, duck = null, tok = 0, said = '', saidAt = 0, preAt = 0, loading = false, lastT = 0;
-  const text = (c) => c.text.replace(/\s*\n\s*/g, ' ').trim();
+  let au = null, auCue = null, next = [], duck = null, tok = 0, said = '', saidAt = 0, preAt = 0, loading = false, lastT = 0;
+  const clean = (c) => c.text.replace(/\s*\n\s*/g, ' ').trim();
+  const text = (c) => c.say || clean(c);
   // v > 0: tải lại câu bị kẹt bằng địa chỉ khác (&r=v) — iPhone thỉnh thoảng kẹt file tiếng ở 0s, tải lại đúng địa chỉ cũ kẹt y vậy
   // (reader.js ttsUrl). Tải hỏng ⇒ 10s sau mới thử lại (tải trước mỗi giây ⇒ khỏi gọi dồn khi trạm / Google đang lỗi).
   const bad = new Map();
@@ -830,13 +831,36 @@ function mSubTts(vid, tracks) {
   };
   const unduck = () => { if (duck && Math.abs(vid.volume - duck.set) < 0.02) vid.volume = duck.v; duck = null; };
   const stop = () => {
-    tok++; next = null; auCue = null; loading = false;
+    tok++; next = []; auCue = null; loading = false; doneTo = 0;
     if (au) { au.onended = au.onerror = null; au.pause(); au = null; }
     delete el.dataset.busy;
     unduck();
   };
   const live = (c) => c.endTime - c.startTime > 20;   // câu trực tiếp: chưa biết lúc hết (đặt 30s, hết câu thì bị gỡ)
-  const stale = (c) => !c.track || (!live(c) && c.endTime < vid.currentTime - 0.3);
+  // Câu ngắn liền nhau ⇒ đọc GỘP 1 hơi (2026-12-16: 46% câu dài hơn 20 ký tự / giây, đọc rời từng câu không kịp, nghe giật cục):
+  // câu sau bắt đầu ≤ 0,35s sau câu trước, và (câu trước hiện < 1,6s hoặc chưa hết ý: không có dấu . ? ! …) ⇒ cùng nhóm,
+  // tối đa 120 ký tự / 6 giây. Nhóm = { say, startTime, endTime, t0, live }.
+  const JOIN = /[.?!…]["”']?$/;
+  function group(c) {
+    if (live(c)) return { say: clean(c), startTime: c.startTime, endTime: Infinity, live: true, src: c, t0: Date.now() };
+    const cs = [...(c.track ? c.track.cues : [])].filter((x) => !live(x)), i = cs.indexOf(c);
+    const tie = (p, q) => q.startTime - p.endTime <= 0.35 && (p.endTime - p.startTime < 1.6 || !JOIN.test(clean(p)));
+    // dựng nhóm từ đầu chuỗi câu dính nhau ⇒ câu nào trong nhóm cũng ra CÙNG một nhóm
+    let s = i;
+    while (s > 0 && cs[s - 1].startTime >= doneTo - 0.05 && tie(cs[s - 1], cs[s])) s--;   // câu đã đọc rồi ⇒ không gộp lại
+    for (;;) {
+      let e = s, say = clean(cs[s]);
+      while (e + 1 < cs.length && tie(cs[e], cs[e + 1]) && say.length + clean(cs[e + 1]).length < 120 && cs[e + 1].endTime - cs[s].startTime <= 6) say += ' ' + clean(cs[++e]);
+      if (i <= e || i < 0) {
+        const nx = cs[e + 1];   // còn khoảng lặng phía sau ⇒ cho đọc tràn tối đa 1,5s, khỏi phải đọc nhanh
+        return { say, startTime: cs[s].startTime, last: cs[e].endTime, endTime: Math.min(cs[e].endTime + 1.5, nx ? Math.max(nx.startTime, cs[e].endTime) : Infinity), t0: Date.now() };
+      }
+      s = e + 1;
+    }
+  }
+  let doneTo = 0;   // đã đọc (hoặc đang chờ đọc) tới giây này ⇒ câu 2, 3 trong nhóm tới thì thôi; dừng / tua ⇒ về 0
+  // quá hạn: câu trực tiếp > 4s từ lúc hiện; câu có giờ: trễ quá 2,5s so với lúc hết
+  const stale = (g) => (g.live ? Date.now() - g.t0 > 4000 : g.endTime < vid.currentTime - 2.5);
   async function play(c, v = 0) {
     const my = ++tok, t = text(c);
     loading = true;
@@ -850,7 +874,7 @@ function mSubTts(vid, tracks) {
     await new Promise((r) => { a.onloadedmetadata = r; setTimeout(r, 400); });
     a.onloadedmetadata = null;
     if (my !== tok || vid.paused || stale(c)) return done(my);
-    const left = live(c) ? 2.5 : c.endTime - vid.currentTime + 0.4;   // câu còn hiện bao lâu (+ chút cho đọc tràn)
+    const left = (c.live ? 2.5 : c.endTime - vid.currentTime + 0.4) / (next.length ? 1.25 : 1);   // câu còn hiện bao lâu; còn câu chờ ⇒ nhanh hơn
     a.playbackRate = isFinite(a.duration) && a.duration > 0 ? Math.min(1.7, Math.max(1.05, a.duration / Math.max(0.8, left))) : 1.2;
     a.onended = () => done(my);
     a.onerror = () => done(my);
@@ -878,16 +902,25 @@ function mSubTts(vid, tracks) {
     if (my !== tok) return;
     delete el.dataset.busy;
     au = null; auCue = null; loading = false;
-    const n = next;
-    next = null;
-    if (n && !stale(n) && !vid.paused) play(n); else unduck();
+    // câu đang chờ (tối đa 3) còn hạn ⇒ đọc nối 1 hơi
+    const q = next.filter((g) => !stale(g));
+    next = [];
+    if (!q.length || vid.paused) { unduck(); return; }
+    let n = q.shift();
+    while (q.length && n.say.length + q[0].say.length < 160) { const m = q.shift(); n = { ...m, say: n.say + ' ' + m.say, startTime: n.startTime }; }
+    next = q;
+    play(n);
   }
-  function onCue(c) {
+  function onCue(cue) {
+    if (!live(cue) && cue.startTime < doneTo - 0.05) return;
+    const c = group(cue);
+    if (!c.live) doneTo = c.last;
     const k = text(c).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     if (!k || (k === said && Date.now() - saidAt < 8000)) return;
     said = k; saidAt = Date.now();
     if (loading || (au && !au.ended)) {   // đang đọc / đang tải câu trước ⇒ KHÔNG cắt: đọc nhanh lên cho xong, câu này chờ
-      next = c;
+      next.push(c);
+      if (next.length > 3) next.shift();
       if (au) au.playbackRate = Math.min(1.7, au.playbackRate * 1.25);
       get(text(c)).catch(() => {});
     } else play(c);
@@ -911,7 +944,7 @@ function mSubTts(vid, tracks) {
     let n = 0;
     for (const tr of tracks) for (const c of tr.cues || []) {
       if (c.startTime > t + 10) break;
-      if (c.startTime >= t - 0.2 && !live(c) && n++ < 6) get(text(c)).catch(() => {});
+      if (c.startTime >= t - 0.2 && !live(c) && n++ < 6) get(group(c).say).catch(() => {});
     }
   });
   // Chỉ dừng đọc khi người xem DỪNG / TUA THẬT: trình phát HLS tự nhảy qua chỗ hở vài phần giây (seeking nhỏ) hoặc tạm dừng
@@ -920,8 +953,8 @@ function mSubTts(vid, tracks) {
   vid.addEventListener('seeking', () => { if (Math.abs(vid.currentTime - lastT) > 2) { said = ''; stop(); } });
   vid.addEventListener('pause', () => setTimeout(() => { if (vid.paused && M.vid === vid) { said = ''; stop(); } }, 600));
   // trạng thái để dò lỗi (console: M.subTts.dbg())
-  const dbg = () => ({ au: !!au, auT: au && +au.currentTime.toFixed(1), auP: au && au.paused, auE: au && au.ended, loading, next: next && next.text, tok,
-    cue: auCue && auCue.text, vol: +vid.volume.toFixed(2) });
+  const dbg = () => ({ au: !!au, auT: au && +au.currentTime.toFixed(1), auP: au && au.paused, auE: au && au.ended, loading, next: next.map((g) => g.say), tok,
+    cue: auCue && auCue.say, vol: +vid.volume.toFixed(2) });
   return (M.subTts = { stop, vid, dbg });
 }
 
@@ -991,8 +1024,24 @@ async function mLoadSub(id, vid) {
     if (M.lensOk) {
       const lt = vid.addTextTrack('subtitles', 'Tiếng Việt (trực tiếp)', 'vi');
       tracks.push(lt);
-      live = mLiveSub(vid, lt, id, covered, (s) => { note = s; sync(); });
+      live = mLiveSub(vid, lt, id, covered, (s) => { note = s; sync(); }, () => startAhead());
     }
+    // Đọc trước trên máy xem (mAheadSub): server không tự đọc trước được (điện thoại) + phim đã thấy có phụ đề
+    let srvAhead = null, seen = !!(f && f.cues.length), mine = null;
+    const startAhead = () => {
+      seen = true;
+      if (srvAhead !== false || !M.lensOk || full || M.vid !== vid) return;
+      mine ||= mAheadSub(vid, id, covered, (list, cv) => {
+        cov.push(cv);
+        for (const s of list) {
+          const q = new VTTCue(s.start, s.end, subFix(s.vi));
+          subPlace(q, s.y != null ? s.y * 100 : null);
+          ft.addCue(q);
+        }
+      }, (s) => { ahead = s; sync(); });
+      M.subAhead = mine;
+      mine.go();
+    };
     // Dịch trước (sub_ahead.py trên PC): cứ ~3s báo chỗ đang xem; file đổi ⇒ nạp lại câu. Server không làm được ⇒ thôi hỏi.
     let made = -1, busyA = false;
     const tick = async () => {
@@ -1001,7 +1050,8 @@ async function mLoadSub(id, vid) {
       busyA = true;
       try {
         const j = await (await fetch(mU(`/media/sub/ahead/${id}?t=${vid.currentTime.toFixed(1)}`), { cache: 'no-store' })).json();
-        if (!j.ok) { clearInterval(iv); vid.removeEventListener('seeked', tick); ahead = ''; sync(); return; }
+        if (!j.ok) { clearInterval(iv); vid.removeEventListener('seeked', tick); ahead = ''; srvAhead = false; if (seen) startAhead(); sync(); return; }
+        srvAhead = true;
         ahead = j.err ? '' : 'trước ' + mDur(j.pos);
         if (j.made !== made) {
           made = j.made;
@@ -1052,9 +1102,220 @@ async function mLoadSub(id, vid) {
   sync();
 }
 
+// Chụp dải phụ đề của 1 video ⇒ { mask: bản đồ điểm chữ trắng (lấy thưa 1/4), n: số điểm sáng }. Khung bị chặn đọc ⇒ ném lỗi.
+function mSubGrab(v, cv, cx) {
+  const W = v.videoWidth, H = v.videoHeight, sx = W * SUB_X0, sw = W * (SUB_X1 - SUB_X0), sy = H * SUB_Y0, sh = H - sy;
+  cv.width = SUB_W; cv.height = Math.round(SUB_W * sh / sw);
+  cx.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  const px = cx.getImageData(0, 0, cv.width, cv.height).data;
+  const mask = new Uint8Array(Math.ceil(cv.width / 4) * Math.ceil(cv.height / 4));
+  let n = 0, k = 0;
+  for (let y = 0; y < cv.height; y += 4) for (let x = 0; x < cv.width; x += 4, k++) {
+    const i = (y * cv.width + x) * 4;
+    if (px[i] > 200 && px[i + 1] > 200 && px[i + 2] > 200) { mask[k] = 1; n++; }
+  }
+  return { mask, n };
+}
+function mSubSame(a, b) {
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d += a[i] ^ b[i];
+  return d <= Math.max(20, a.length * 0.002);
+}
+async function mSubLens(cv) {
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8));
+  // text/plain ⇒ request "đơn giản", không preflight CORS (server khác cổng / tunnel)
+  const r = await fetch(mU('/media/lens/sub'), { method: 'POST', body: new Blob([blob], { type: 'text/plain' }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+
+// ---- Đọc trước phụ đề NGAY TRÊN MÁY ĐANG XEM (2026-12-16) ----
+// Server là điện thoại A10: RAM trống ~300 MB, chạy ffmpeg là Android tắt luôn server ⇒ máy xem tự lo: mở ngầm bản thứ 2 của phim
+// (tắt tiếng, 2 điểm ảnh, mức hình thấp) chạy TRƯỚC chỗ đang xem, chụp chữ ⇒ Lens ⇒ gom ~8 câu dịch 1 lần theo ngữ cảnh
+// (/media/sub/ctx) ⇒ câu + giọng đọc có sẵn trước khi xem tới. Đoạn chưa kịp / máy không cho chạy ngầm ⇒ dịch trực tiếp như cũ.
+// - phim chính sắp hết đệm ⇒ bản ngầm nhường mạng; chỉ chạy trước AH_MAX giây rồi nghỉ, còn < AH_MIN mới chạy tiếp
+// - chỉ bật khi phim thật sự CÓ phụ đề cứng (go() gọi khi đã có ít nhất 1 câu) ⇒ phim không chữ khỏi tốn gấp đôi dung lượng
+const AH_LEAD = 3, AH_MAX = 60, AH_MIN = 30, AH_TICK = 150, AH_RATE = 2, AH_LENS = 3;
+function mAheadSub(vid, id, covered, add, status) {
+  let av = null, hls = null, timer = 0, dead = false, fails = 0;
+  let last = null, inflight = 0, chain = Promise.resolve(), gen = 0, moveAt = 0, lastPos = -1;
+  let cur = null, segs = [], prev = [], a = 0, edge = true, seeking = false;   // a: đầu đoạn chưa gửi; edge: câu đầu bị cắt ngang
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const nk = (s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  // 2 lần đọc cùng 1 câu hay lệch 1–2 chữ ⇒ so theo cặp chữ liền nhau
+  const alike = (x, y) => {
+    x = nk(x); y = nk(y);
+    if (!x || !y) return false;
+    if (x === y) return true;
+    if (Math.min(x.length, y.length) < 4) return false;
+    const g = (s) => { const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i + 2)); return o; };
+    const p = g(x), q = g(y);
+    let n = 0;
+    for (const k of p) if (q.has(k)) n++;
+    return 2 * n / (p.size + q.size) >= 0.7;
+  };
+  function kill() {
+    clearInterval(timer); timer = 0; gen++;
+    if (hls) { hls.destroy(); hls = null; }
+    if (av) { av.pause(); av.removeAttribute('src'); av.load(); av.remove(); av = null; }
+  }
+  function fail(why) {   // thử lại 1 lần, vẫn hỏng ⇒ thôi, để dịch trực tiếp lo
+    kill();
+    if (++fails > 1 || M.vid !== vid) { dead = true; status(''); console.warn('[đọc trước phụ đề] dừng:', why); return; }
+    setTimeout(() => { if (M.vid === vid) open(); }, 4000);
+  }
+  // giây đầu tiên ≥ t chưa có phụ đề
+  const gap = (t) => { while (t < vid.duration && covered(t + 0.3)) t += 0.5; return t; };
+  function jump(t) {
+    gen++;
+    last = null; cur = null; segs = []; prev = []; a = t; edge = true; seeking = true; moveAt = Date.now(); lastPos = -1;
+    chain = Promise.resolve();
+    av.currentTime = t;
+  }
+  // Chốt các câu đã xong [a, b] ⇒ dịch theo ngữ cảnh ⇒ đưa lên màn + lưu server
+  function commit(b) {
+    if (b - a < 0.3) return;
+    const list = segs, from = a, ctx = prev.slice(-6), my = gen;
+    segs = []; a = b; prev = [...prev, ...list].slice(-8);
+    const slim = (x) => ({ zh: x.zh, en: x.en });
+    (async () => {
+      if (list.length) {
+        try {
+          const r = await fetch(mU('/media/sub/ctx'), { method: 'POST', body: new Blob([JSON.stringify({ lines: list.map(slim), prev: ctx.map(slim) })], { type: 'text/plain' }) });
+          const j = await r.json();
+          if (r.ok && j.vi && j.vi.length === list.length) list.forEach((s, i) => { s.vi = j.vi[i] || s.vi; });
+        } catch (e) {}   // lỗi ⇒ giữ bản dịch rời của Lens
+      }
+      const ok = list.filter((s) => s.vi);
+      fetch(mU(`/media/sub/live/${id}`), { method: 'POST', body: new Blob([JSON.stringify({ segs: ok, cover: [[from, b]], dur: vid.duration || 0 })], { type: 'text/plain' }), keepalive: true }).catch(() => {});
+      if (M.vid === vid && !dead) { add(ok, [from, b]); if (my === gen) status('trước ' + mDur(b)); }
+    })();
+  }
+  const close = (t) => {
+    if (cur) {
+      // câu đầu tiên sau khi nhảy tới: chữ có sẵn từ trước ⇒ không biết lúc bắt đầu ⇒ để dịch trực tiếp lo, đoạn tính từ cuối câu đó
+      if (cur.cut) a = t; else if (t - cur.start >= 0.3 && cur.vi) segs.push({ ...cur, end: t });
+    }
+    cur = null;
+  };
+  // kết quả Lens xử lý ĐÚNG THỨ TỰ khung hình (ảnh sau về trước thì chờ)
+  function onText(t, j, first) {
+    const s = j && (j.zh || j.en);
+    if (!s || !j.vi) { close(t); return; }
+    if (cur && (alike(cur.zh || cur.en, s) || j.vi === cur.vi)) return;
+    close(t);
+    if (segs.length) {   // hết câu ⇒ đủ 8 câu, hoặc câu đầu sắp tới lượt hiện ⇒ gửi dịch
+      const wait = segs[0].start - vid.currentTime;
+      if (segs.length >= 8 || wait < 8) commit(t);
+    }
+    cur = { start: t, zh: j.zh, en: j.en, vi: j.vi, y: j.y != null ? Math.max(0, SUB_Y0 + j.y * (1 - SUB_Y0) - 0.01) : null, cut: first };
+  }
+  function tick() {
+    if (M.vid !== vid) { kill(); dead = true; return; }
+    if (!av) return;
+    const now = vid.currentTime, t = av.currentTime;
+    if (!subOn()) { av.pause(); return; }
+    if (vid.seeking || av.readyState < 1) { if (Date.now() - moveAt > 30e3 && av.readyState < 1) fail('không mở được video'); return; }
+    if (seeking) {
+      if (av.seeking || av.readyState < 2) { if (Date.now() - moveAt > 20e3) fail('tua quá lâu'); return; }
+      seeking = false;
+    }
+    // người xem tua đi chỗ khác / đã vượt bản ngầm / tới đoạn đã có ⇒ nhảy tới chỗ trống kế tiếp
+    if (t < now + 0.5 || t > now + AH_MAX + 20) {
+      const g = gap(now + AH_LEAD);
+      if (g < (vid.duration || 0) - 2 && g < now + AH_MAX && Math.abs(g - t) > 1) { flushNow(t); jump(g); return; }
+      if (g >= now + AH_MAX) { av.pause(); return; }
+    } else if (covered(t + 0.3) && t > a + 0.5) {
+      const g = gap(t);
+      if (g >= (vid.duration || 0) - 2) { flushNow(t); av.pause(); return; }
+      if (g - t > 1) { flushNow(t); jump(g); return; }
+    }
+    // nhường mạng cho phim chính: đệm còn < 6s mà chưa tải xong phim ⇒ dừng bản ngầm
+    let buf = 0;
+    for (let i = 0; i < vid.buffered.length; i++) if (vid.buffered.start(i) <= now + 0.3 && vid.buffered.end(i) > now) buf = vid.buffered.end(i) - now;
+    const poor = buf < 6 && now + buf < (vid.duration || 0) - 1;
+    const lead = t - now;
+    if (poor || inflight >= AH_LENS || lead > AH_MAX || av.ended) {
+      if (!av.paused) av.pause();
+      if (av.ended || lead > AH_MAX) flushWhenIdle(t);
+      moveAt = Date.now();
+      if (av.ended || lead > AH_MAX) { rest = true; return; }
+    } else if (av.paused && (!rest || lead < AH_MIN)) {
+      rest = false; moveAt = Date.now();
+      av.play().catch((e) => { if (e && e.name === 'NotAllowedError') { dead = true; kill(); status(''); } });
+    }
+    // câu chờ dịch mà sắp tới lượt hiện ⇒ gửi luôn, khỏi đợi đủ 8 câu
+    if (segs.length && !cur && segs[0].start - now < 8) { const my = gen; chain = chain.then(() => { if (my === gen && !cur && segs.length) commit(segs[segs.length - 1].end); }); }
+    if (av.paused) return;
+    if (t === lastPos) { if (Date.now() - moveAt > 20e3) fail('đứng hình'); return; }
+    lastPos = t; moveAt = Date.now();
+    let g;
+    try { g = mSubGrab(av, cv, cx); } catch (e) { dead = true; kill(); status(''); return; }
+    const first = edge, my = gen;
+    edge = false;
+    if (g.n < 15) {   // không có chữ ⇒ hết câu
+      if (last && last !== 1) chain = chain.then(() => { if (my === gen) close(t); });
+      last = 1; return;
+    }
+    if (last && last !== 1 && mSubSame(g.mask, last)) return;
+    last = g.mask;
+    inflight++;
+    const p = mSubLens(cv).catch(() => null).finally(() => { inflight--; });
+    chain = chain.then(() => p).then((j) => {
+      if (my !== gen) return;
+      if (!j) { flushNow(t); a = t; cur = null; return; }   // Lens lỗi ⇒ đoạn này không tính là đã có
+      onText(t, j, first);
+    });
+  }
+  let rest = false;
+  function flushNow() { if (segs.length) commit(segs[segs.length - 1].end); }
+  // đã chạy trước đủ xa ⇒ đợi Lens trả hết rồi chốt luôn phần đã đọc
+  let idleGen = -1;
+  function flushWhenIdle(t) {
+    if (inflight || idleGen === gen + t) return;
+    idleGen = gen + t;
+    const my = gen;
+    chain = chain.then(() => { if (my === gen) commit(cur ? cur.start : t); });
+  }
+  function open() {
+    if (dead || av || M.vid !== vid || !M.hp) return;
+    const o = M.hp.o;
+    av = document.createElement('video');
+    av.muted = av.defaultMuted = true; av.playsInline = true; av.preload = 'auto';
+    av.setAttribute('muted', ''); av.setAttribute('playsinline', ''); av.setAttribute('aria-hidden', 'true');
+    av.disablePictureInPicture = true; av.disableRemotePlayback = true;
+    if (vid.crossOrigin != null) av.crossOrigin = vid.crossOrigin;
+    // vẫn phải "nhìn thấy" (không display:none) thì iPhone mới giải mã khung hình
+    av.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+    document.body.appendChild(av);
+    av.defaultPlaybackRate = av.playbackRate = AH_RATE;
+    const at = gap(vid.currentTime + AH_LEAD);
+    if (o.kind === 'hls' && window.Hls && Hls.isSupported()) {
+      hls = new Hls({ maxBufferLength: 12, maxMaxBufferLength: 20, backBufferLength: 0, startPosition: at, fLoader: M.hp.pngStripLoader() });
+      // mức hình nhỏ nhất mà chữ vẫn đọc được (≥ 480p) ⇒ nhẹ mạng
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        const ls = hls.levels.map((l, i) => [l.height || 0, i]).filter((x) => x[0] >= 480).sort((x, y) => x[0] - y[0]);
+        if (ls.length) hls.currentLevel = hls.startLevel = ls[0][1];
+      });
+      hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) fail(d.details); });
+      hls.loadSource(/\/m\?s=/.test(o.src) ? o.src + '&d=1' : o.src);
+      hls.attachMedia(av);
+    } else {
+      av.addEventListener('error', () => { if (av) fail('lỗi tải'); });
+      av.src = o.src;
+    }
+    const me = av;
+    av.addEventListener('loadedmetadata', () => { if (av === me) { av.playbackRate = AH_RATE; jump(at); } }, { once: true });
+    moveAt = Date.now();
+    timer = setInterval(tick, AH_TICK);
+  }
+  return { go: () => { if (!timer && !dead && !av) open(); }, dbg: () => ({ dead, fails, t: av && +av.currentTime.toFixed(1), paused: av && av.paused, inflight, wait: segs.length, a }) };
+}
+
 // covered(t): đoạn đã có trong file lưu ⇒ không chụp (file track lo); null = chụp cả phim.
 // Câu hiện xong ⇒ ghi vào `saved` + đoạn đã chạy dịch liên tục ⇒ gửi /media/sub/live/<id> mỗi 20s, khi dừng, khi rời trang.
-function mLiveSub(vid, track, id, covered, status) {
+function mLiveSub(vid, track, id, covered, status, onText) {
   if (vid._liveSub) return vid._liveSub;   // trang dựng lại 2 lần ⇒ chỉ 1 vòng chụp cho mỗi video
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   let last = null, busy = 0, seq = 0, shownSeq = 0, cue = null, lastZh = '', dead = false;
@@ -1108,35 +1369,15 @@ function mLiveSub(vid, track, id, covered, status) {
     } else closeCov();
     lastT = t;
     if (busy >= SUB_PAR) return;
-    const W = vid.videoWidth, H = vid.videoHeight, sx = W * SUB_X0, sw = W * (SUB_X1 - SUB_X0), sy = H * SUB_Y0, sh = H - sy;
-    cv.width = SUB_W; cv.height = Math.round(SUB_W * sh / sw);
-    let px;
-    try {
-      cx.drawImage(vid, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
-      px = cx.getImageData(0, 0, cv.width, cv.height).data;
-    } catch (e) { dead = true; status('nguồn này chặn đọc khung hình'); return; }
-    // Chữ phụ đề trắng ⇒ bản đồ điểm sáng (lấy thưa 1/4); giống khung trước ⇒ câu chưa đổi, khỏi gửi
-    const mask = new Uint8Array(Math.ceil(cv.width / 4) * Math.ceil(cv.height / 4));
-    let n = 0, k = 0;
-    for (let y = 0; y < cv.height; y += 4) for (let x = 0; x < cv.width; x += 4, k++) {
-      const i = (y * cv.width + x) * 4;
-      if (px[i] > 200 && px[i + 1] > 200 && px[i + 2] > 200) { mask[k] = 1; n++; }
-    }
-    if (n < 15) { if (cue || rec) endCue(); last = mask; return; }   // không có chữ
-    if (last) {
-      let d = 0;
-      for (let i = 0; i < mask.length; i++) d += mask[i] ^ last[i];
-      if (d <= Math.max(20, mask.length * 0.002)) return;
-    }
-    last = mask;
+    let g;
+    try { g = mSubGrab(vid, cv, cx); } catch (e) { dead = true; status('nguồn này chặn đọc khung hình'); return; }
+    if (g.n < 15) { if (cue || rec) endCue(); last = g.mask; return; }   // không có chữ
+    if (last && mSubSame(g.mask, last)) return;   // giống khung trước ⇒ câu chưa đổi, khỏi gửi
+    last = g.mask;
     busy++;
     const t0 = vid.currentTime, my = ++seq;
     try {
-      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8));
-      // text/plain ⇒ request "đơn giản", không preflight CORS (server khác cổng / tunnel)
-      const r = await fetch(mU('/media/lens/sub'), { method: 'POST', body: new Blob([blob], { type: 'text/plain' }) });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      const j = await mSubLens(cv);
       status('');
       if (M.vid !== vid || vid.seeking || Math.abs(vid.currentTime - t0) > 8) return;  // đã tua đi chỗ khác
       if (my < shownSeq || (covered && covered(vid.currentTime))) return;   // ảnh chụp sau đã về trước / file đã có đoạn này
@@ -1151,6 +1392,7 @@ function mLiveSub(vid, track, id, covered, status) {
       cue = new VTTCue(now, now + 30, subFix(j.vi));   // hết câu ⇒ endCue gỡ
       subPlace(cue, line != null ? line * 100 : null);
       track.addCue(cue);
+      if (onText) onText();   // phim có phụ đề cứng thật ⇒ bật đọc trước
       rec = { start: now, zh: j.zh, en: j.en, vi: j.vi, y: line };   // lưu bản Việt GỐC (đổi từ áp lúc hiện)
     } catch (e) {
       status('Lens lỗi, thử lại…');
