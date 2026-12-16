@@ -785,6 +785,20 @@ const subFix = (t) => (typeof sayShow === 'function' ? sayShow(t) : t);
 // (reader.js TTS_FETCH: server /tts hoặc trạm Cloudflare — có CORS) ⇒ blob ⇒ <audio> giữ cao độ khi đọc nhanh.
 // Câu dài hơn thời gian hiện ⇒ tự đọc nhanh lên (≤ 2x); câu mới tới ⇒ cắt câu cũ; đang đọc ⇒ phim nhỏ tiếng 30%.
 const subTtsOn = () => localStorage.getItem('m-subtts') === '1';
+// Tốc độ nền người dùng chọn ở menu ⋯ (2026-12-16): câu nào cũng đọc ít nhất chừng này, câu dài tự nhanh thêm tới SUB_RATE_MAX
+const SUB_RATES = [1, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7], SUB_RATE_DEF = 1.05, SUB_RATE_MAX = 1.7;
+const subRate = () => { const r = +localStorage.getItem('m-subrate'); return SUB_RATES.includes(r) ? r : SUB_RATE_DEF; };
+(() => {
+  const sel = document.getElementById('subRateSel');
+  if (!sel) return;
+  sel.innerHTML = SUB_RATES.map((r) => `<option value="${r}">${r}x</option>`).join('');
+  sel.value = subRate();
+  document.getElementById('subRateRow').addEventListener('click', (e) => e.stopPropagation());   // đang chọn ⇒ menu đừng đóng
+  sel.onchange = () => {
+    localStorage.setItem('m-subrate', sel.value);
+    if (M.subEl && M.subEl.dataset.busy) M.subEl.playbackRate = subRate();   // câu đang đọc đổi luôn cho dễ so
+  };
+})();
 // 1 bộ đọc cho mỗi video, nghe MỌI track (file + trực tiếp) (2026-12-12, sửa "khựng" trên điện thoại):
 // - câu mới tới khi câu cũ chưa đọc xong ⇒ KHÔNG cắt ngang (nghe giật cục): đọc nhanh dần câu cũ cho xong rồi đọc câu mới
 //   (giữ tối đa 3 câu chờ, đọc nối 1 hơi; quá hạn thì bỏ, khỏi dồn ứ)
@@ -875,7 +889,7 @@ function mSubTts(vid, tracks) {
     a.onloadedmetadata = null;
     if (my !== tok || vid.paused || stale(c)) return done(my);
     const left = (c.live ? 2.5 : c.endTime - vid.currentTime + 0.4) / (next.length ? 1.25 : 1);   // câu còn hiện bao lâu; còn câu chờ ⇒ nhanh hơn
-    a.playbackRate = isFinite(a.duration) && a.duration > 0 ? Math.min(1.7, Math.max(1.05, a.duration / Math.max(0.8, left))) : 1.2;
+    a.playbackRate = isFinite(a.duration) && a.duration > 0 ? Math.min(SUB_RATE_MAX, Math.max(subRate(), a.duration / Math.max(0.8, left))) : Math.max(1.2, subRate());
     a.onended = () => done(my);
     a.onerror = () => done(my);
     loading = false;
@@ -921,7 +935,7 @@ function mSubTts(vid, tracks) {
     if (loading || (au && !au.ended)) {   // đang đọc / đang tải câu trước ⇒ KHÔNG cắt: đọc nhanh lên cho xong, câu này chờ
       next.push(c);
       if (next.length > 3) next.shift();
-      if (au) au.playbackRate = Math.min(1.7, au.playbackRate * 1.25);
+      if (au) au.playbackRate = Math.min(SUB_RATE_MAX, au.playbackRate * 1.25);
       get(text(c)).catch(() => {});
     } else play(c);
   }
@@ -1215,9 +1229,12 @@ function mAheadSub(vid, id, covered, add, status) {
     if (M.vid !== vid) { kill(); dead = true; return; }
     if (!av) return;
     const now = vid.currentTime, t = av.currentTime;
-    if (!subOn()) { av.pause(); return; }
-    if (vid.seeking || av.readyState < 1) { if (Date.now() - moveAt > 30e3 && av.readyState < 1) fail('không mở được video'); return; }
+    if (!subOn()) { hold(true); return; }
+    // phim chính đang tua / đang chờ tải ⇒ bản ngầm ngừng tải hẳn, nhường hết mạng (trình duyệt chỉ mở 6 đường tới server)
+    if (vid.seeking || (vid.readyState < 3 && !vid.ended)) { hold(true); moveAt = Date.now(); return; }
+    if (av.readyState < 1) { hold(false); if (Date.now() - moveAt > 30e3 && av.readyState < 1) fail('không mở được video'); return; }
     if (seeking) {
+      hold(false);
       if (av.seeking || av.readyState < 2) { if (Date.now() - moveAt > 20e3) fail('tua quá lâu'); return; }
       seeking = false;
     }
@@ -1237,12 +1254,12 @@ function mAheadSub(vid, id, covered, add, status) {
     const poor = buf < 6 && now + buf < (vid.duration || 0) - 1;
     const lead = t - now;
     if (poor || inflight >= AH_LENS || lead > AH_MAX || av.ended) {
-      if (!av.paused) av.pause();
+      if (poor) hold(true); else if (!av.paused) av.pause();
       if (av.ended || lead > AH_MAX) flushWhenIdle(t);
       moveAt = Date.now();
       if (av.ended || lead > AH_MAX) { rest = true; return; }
     } else if (av.paused && (!rest || lead < AH_MIN)) {
-      rest = false; moveAt = Date.now();
+      rest = false; moveAt = Date.now(); hold(false);
       av.play().catch((e) => { if (e && e.name === 'NotAllowedError') { dead = true; kill(); status(''); } });
     }
     // câu chờ dịch mà sắp tới lượt hiện ⇒ gửi luôn, khỏi đợi đủ 8 câu
@@ -1268,7 +1285,13 @@ function mAheadSub(vid, id, covered, add, status) {
       onText(t, j, first);
     });
   }
-  let rest = false;
+  let rest = false, held = false;
+  function hold(on) {
+    if (on && !av.paused) av.pause();
+    if (!hls || !hls.levels.length || held === on) return;   // chưa có danh sách đoạn phim mà ngừng ⇒ không bao giờ tải lại
+    held = on;
+    if (on) hls.stopLoad(); else hls.startLoad();
+  }
   function flushNow() { if (segs.length) commit(segs[segs.length - 1].end); }
   // đã chạy trước đủ xa ⇒ đợi Lens trả hết rồi chốt luôn phần đã đọc
   let idleGen = -1;
@@ -1291,6 +1314,7 @@ function mAheadSub(vid, id, covered, add, status) {
     document.body.appendChild(av);
     av.defaultPlaybackRate = av.playbackRate = AH_RATE;
     const at = gap(vid.currentTime + AH_LEAD);
+    held = false;
     if (o.kind === 'hls' && window.Hls && Hls.isSupported()) {
       hls = new Hls({ maxBufferLength: 12, maxMaxBufferLength: 20, backBufferLength: 0, startPosition: at, fLoader: M.hp.pngStripLoader() });
       // mức hình nhỏ nhất mà chữ vẫn đọc được (≥ 480p) ⇒ nhẹ mạng
@@ -1310,7 +1334,9 @@ function mAheadSub(vid, id, covered, add, status) {
     moveAt = Date.now();
     timer = setInterval(tick, AH_TICK);
   }
-  return { go: () => { if (!timer && !dead && !av) open(); }, dbg: () => ({ dead, fails, t: av && +av.currentTime.toFixed(1), paused: av && av.paused, inflight, wait: segs.length, a }) };
+  // TẠM TẮT (2026-12-16): có bản ngầm thì phim chính có lúc mất SourceBuffer sau khi tua (hls.js bufferAppendError) ⇒ đứng hẳn.
+  // Bật lại để dò lỗi: localStorage 'm-ahead' = '1'
+  return { go: () => { if (localStorage.getItem('m-ahead') === '1' && !timer && !dead && !av) open(); }, dbg: () => ({ dead, fails, t: av && +av.currentTime.toFixed(1), paused: av && av.paused, inflight, wait: segs.length, a }) };
 }
 
 // covered(t): đoạn đã có trong file lưu ⇒ không chụp (file track lo); null = chụp cả phim.
