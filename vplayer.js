@@ -170,6 +170,23 @@
         }
       };
     }
+    // Danh sách mức có thể trộn nhiều kiểu nén (nguồn pat: H.264 = TS, tiếng + hình 2 bộ đệm; AV1 / H.265 = mp4, chung 1 bộ đệm).
+    // hls.js nhảy từ kiểu này sang kiểu kia ⇒ "audio SourceBuffer does not exist" ⇒ phim đứng ⇒ chỉ giữ 1 kiểu, ưu tiên H.264.
+    // Gọi trong MANIFEST_PARSED (chưa tải đoạn nào), TRƯỚC khi chọn mức.
+    function oneCodec(h) {
+      const fam = (l) => { const c = (l.videoCodec || '').slice(0, 4); return c === 'avc3' ? 'avc1' : c === 'hev1' ? 'hvc1' : c; };
+      const all = h.levels.map(fam), keep = all.includes('avc1') ? 'avc1' : all.find(Boolean);
+      for (let i = all.length - 1; i >= 0; i--) if (all[i] && all[i] !== keep) h.removeLevel(i);
+    }
+    // Lỗi giải mã / bộ đệm ⇒ mở lại đúng giây đang xem (recoverMediaError() của hls.js đưa phim về 0 giây). Quá 3 lần / phút ⇒ báo lỗi.
+    let mediaErrs = [];
+    function reopen(msg) {
+      const now = Date.now(), at = video.currentTime || lastGoodTime, paused = video.paused;
+      mediaErrs = [...mediaErrs.filter((t) => now - t < 60e3), now];
+      if (mediaErrs.length > 3) { fail(msg); return; }
+      load(o.src, o.kind, at);
+      if (paused) video.pause();
+    }
     function load(src, kind, at) {
       if (hls) { hls.destroy(); hls = null; }
       el.error.hidden = true;
@@ -177,11 +194,11 @@
       if (kind === 'hls' && window.Hls && Hls.isSupported()) {
         // abrEwmaDefaultEstimate mặc định 500 kbps ⇒ luôn mở ở 240–360p rồi leo rất chậm (qua proxy máy càng chậm) ⇒ đoán 8 Mbps
         hls = new Hls({ maxBufferLength: 30, startPosition: at > 0 ? at : -1, abrEwmaDefaultEstimate: 8e6, fLoader: pngStripLoader() });
-        hls.on(Hls.Events.MANIFEST_PARSED, () => { const i = qIndex(); if (i >= 0) hls.currentLevel = hls.startLevel = i; });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => { oneCodec(hls); const i = qIndex(); if (i >= 0) hls.currentLevel = hls.startLevel = i; });
         hls.on(Hls.Events.LEVEL_SWITCHED, () => showRes());
         hls.on(Hls.Events.ERROR, (_, d) => {
           if (!d.fatal) return;
-          if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
+          if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { reopen(d.details); return; }
           fail(d.response && d.response.code ? 'HTTP ' + d.response.code : d.details);
         });
         hls.loadSource(/\/m\?s=/.test(src) ? src + '&d=1' : src); // d=1: báo server player là hls.js ⇒ nguồn DIRECT_HLS='hlsjs' tải thẳng CDN
@@ -581,7 +598,7 @@
 
     return {
       video, o, // o.src / o.kind: link đang phát (đổi khi lấy link mới) — media.js đọc trước phụ đề mở cùng link
-      pngStripLoader,
+      pngStripLoader, oneCodec,
       destroy() {
         document.removeEventListener('keydown', onKey);
         document.removeEventListener('click', closeMenu);

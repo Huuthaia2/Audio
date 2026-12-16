@@ -1319,6 +1319,7 @@ function mAheadSub(vid, id, covered, add, status) {
       hls = new Hls({ maxBufferLength: 12, maxMaxBufferLength: 20, backBufferLength: 0, startPosition: at, fLoader: M.hp.pngStripLoader() });
       // mức hình nhỏ nhất mà chữ vẫn đọc được (≥ 480p) ⇒ nhẹ mạng
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        M.hp.oneCodec(hls);
         const ls = hls.levels.map((l, i) => [l.height || 0, i]).filter((x) => x[0] >= 480).sort((x, y) => x[0] - y[0]);
         if (ls.length) hls.currentLevel = hls.startLevel = ls[0][1];
       });
@@ -1334,9 +1335,8 @@ function mAheadSub(vid, id, covered, add, status) {
     moveAt = Date.now();
     timer = setInterval(tick, AH_TICK);
   }
-  // TẠM TẮT (2026-12-16): có bản ngầm thì phim chính có lúc mất SourceBuffer sau khi tua (hls.js bufferAppendError) ⇒ đứng hẳn.
-  // Bật lại để dò lỗi: localStorage 'm-ahead' = '1'
-  return { go: () => { if (localStorage.getItem('m-ahead') === '1' && !timer && !dead && !av) open(); }, dbg: () => ({ dead, fails, t: av && +av.currentTime.toFixed(1), paused: av && av.paused, inflight, wait: segs.length, a }) };
+  // Tắt riêng trên 1 máy để dò lỗi: localStorage 'm-ahead' = '0'
+  return { go: () => { if (localStorage.getItem('m-ahead') !== '0' && !timer && !dead && !av) open(); }, dbg: () => ({ dead, fails, t: av && +av.currentTime.toFixed(1), paused: av && av.paused, inflight, wait: segs.length, a }) };
 }
 
 // covered(t): đoạn đã có trong file lưu ⇒ không chụp (file track lo); null = chụp cả phim.
