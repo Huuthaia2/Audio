@@ -1,0 +1,391 @@
+{
+"id": "f91f40f567a0",
+"title": "Bí mật của mẹ bạn cùng lớp - Tập 01",
+"live": true,
+"dur": 242.858,
+"cover": [
+[
+0.04,
+15.0
+],
+[
+17.88,
+20.39
+],
+[
+26.54,
+27.78
+],
+[
+32.98,
+39.23
+],
+[
+44.5,
+45.75
+],
+[
+50.9,
+62.4
+],
+[
+70.67,
+242.86
+]
+],
+"made": 1797532165,
+"segs": [
+{
+"start": 0.77,
+"end": 1.76,
+"zh": "行你,",
+"en": "Okay, you go.",
+"vi": "Được rồi bạn,",
+"y": 0.7602312760055064
+},
+{
+"start": 1.76,
+"end": 3.01,
+"zh": "终于有人管了,",
+"en": "Finally, someone is taking care of",
+"vi": "Cuối cùng cũng có người quan tâm đến vấn đề này.",
+"y": 0.759584222137928
+},
+{
+"start": 3.01,
+"end": 6.01,
+"zh": "去你的妈,",
+"en": "Go to hell,",
+"vi": "Chết tiệt,",
+"y": 0.7595519015192985
+},
+{
+"start": 6.52,
+"end": 7.26,
+"zh": "你来了,",
+"en": "You've come.",
+"vi": "bạn đang ở đây,",
+"y": 0.760191666483879
+},
+{
+"start": 17.88,
+"end": 19.14,
+"zh": "正好在楼下吃饭,",
+"en": "I was having dinner right downstairs.",
+"vi": "Tôi tình cờ đang ăn ở tầng dưới.",
+"y": 0.7584481747448444
+},
+{
+"start": 19.14,
+"end": 20.39,
+"zh": "过来看看你们陈岚。",
+"en": "Come and take a look at your Chen Lan.",
+"vi": "Tôi đến gặp cô, Chen Lan.",
+"y": 0.760128571987152
+},
+{
+"start": 25.55,
+"end": 27.54,
+"zh": "这就是我以前跟你提过的陆",
+"en": "This is the aunt who was my roommate at",
+"vi": "Đây chính là Lu mà tôi đã nhắc đến với bạn trước đó.",
+"y": 0.7601518446207046
+},
+{
+"start": 27.54,
+"end": 28.28,
+"zh": "川大学室友阿姨好,",
+"en": "",
+"vi": "Chào bạn cùng phòng của mình ở Đại học Tứ Xuyên!",
+"y": 0.759528405368328
+},
+{
+"start": 32.98,
+"end": 33.72,
+"zh": "你怎么突然这么拘谨啊,",
+"en": "Why are you suddenly so reserved?",
+"vi": "Sao tự nhiên bạn lại trở nên kín đáo thế?",
+"y": 0.7588598670065403
+},
+{
+"start": 34.22,
+"end": 35.72,
+"zh": "没有见长辈嘛,",
+"en": "I didn' t meet any elders.",
+"vi": "Bạn chưa từng gặp người lớn tuổi nào sao?",
+"y": 0.7601406016945839
+},
+{
+"start": 36.23,
+"end": 37.22,
+"zh": "你们年轻人聊,",
+"en": "You young people talk among",
+"vi": "Các bạn trẻ đang nói chuyện đấy.",
+"y": 0.759550871104002
+},
+{
+"start": 37.22,
+"end": 38.22,
+"zh": "我就不多坐了。",
+"en": "I won't sit any longer.",
+"vi": "Tôi sẽ không ở lại lâu hơn nữa.",
+"y": 0.7608185032010077
+},
+{
+"start": 44.5,
+"end": 45.75,
+"zh": "你的衣服别忘了谢了,",
+"en": "",
+"vi": "Đừng quên cảm ơn tôi về quần áo nhé.",
+"y": 0.7594908522069453
+},
+{
+"start": 50.9,
+"end": 51.66,
+"zh": "吓到了,",
+"en": "I was scared.",
+"vi": "sợ sệt,",
+"y": 0.7621627727150917
+},
+{
+"start": 51.91,
+"end": 52.9,
+"zh": "来我家吧,",
+"en": "Come to my house.",
+"vi": "Hãy đến nhà tôi,",
+"y": 0.7602222548425197
+},
+{
+"start": 52.9,
+"end": 53.9,
+"zh": "我们聊聊。",
+"en": "Let's talk.",
+"vi": "Hãy trò chuyện.",
+"y": 0.7615160496532917
+},
+{
+"start": 54.4,
+"end": 55.4,
+"zh": "嗯,",
+"en": "Well,",
+"vi": "Ừm,",
+"y": 0.763499159887433
+},
+{
+"start": 55.4,
+"end": 58.9,
+"zh": "等你进来吧,",
+"en": "Wait for you to come in.",
+"vi": "Đang chờ bạn vào,",
+"y": 0.7595415928959846
+},
+{
+"start": 58.9,
+"end": 59.66,
+"zh": "别在门口站着,",
+"en": "Don't stand at the door.",
+"vi": "Đừng đứng ở cửa.",
+"y": 0.76015388533473
+},
+{
+"start": 60.4,
+"end": 61.9,
+"zh": "认识你三个多月了，",
+"en": "I have known you for over three months",
+"y": 0.7545833333333333,
+"vi": "Tôi quen biết bạn hơn ba tháng rồi."
+},
+{
+"start": 61.9,
+"end": 62.4,
+"zh": "你儿子居然是方浩，",
+"en": "Your son is actually Fang Hao.",
+"y": 0.7545833333333333,
+"vi": "Con trai của ông thực chất là Fang Hao."
+},
+{
+"start": 69.92,
+"end": 70.42,
+"zh": "我有话跟你说,",
+"en": "I have something to say to you.",
+"vi": "Tôi có chuyện muốn nói với bạn.",
+"y": 0.760152535289526
+},
+{
+"start": 72.92,
+"end": 74.17,
+"zh": "方浩马上结婚了,",
+"en": "Fang Hao is getting married soon,",
+"vi": "Fang Hao sắp kết hôn.",
+"y": 0.7601643101871013
+},
+{
+"start": 74.42,
+"end": 75.92,
+"zh": "我不想这时候让他分心,",
+"en": "I don't want to distract him at this",
+"vi": "Tôi không muốn làm anh ấy mất tập trung vào lúc này.",
+"y": 0.7601989375054836
+},
+{
+"start": 76.67,
+"end": 77.92,
+"zh": "那就等婚礼结束,",
+"en": "Then wait until the wedding is",
+"vi": "Sau đó hãy đợi cho đến khi lễ cưới kết thúc.",
+"y": 0.7588108004629611
+},
+{
+"start": 77.92,
+"end": 78.92,
+"zh": "我们一起跟他说,",
+"en": "We all spoke to him together.",
+"vi": "Chúng ta hãy cùng nhau nói với anh ấy nhé.",
+"y": 0.7608301395177841
+},
+{
+"start": 80.17,
+"end": 81.17,
+"zh": "知道我是他妈,",
+"en": "They know I' m a bitch.",
+"vi": "Hãy biết rằng tôi là mẹ của cậu ấy.",
+"y": 0.7608244174718857
+},
+{
+"start": 81.17,
+"end": 82.42,
+"zh": "你就没想过跟我分开,",
+"en": "Have you never thought about being apart",
+"vi": "Anh/Chị chưa bao giờ nghĩ đến chuyện chia tay với em/anh sao?",
+"y": 0.7601601348817348
+},
+{
+"start": 83.42,
+"end": 84.42,
+"zh": "我喜欢。",
+"en": "I like it.",
+"vi": "Tôi thích.",
+"y": 0.7608148039877414
+},
+{
+"start": 84.42,
+"end": 85.17,
+"zh": "的是你都忍不住,",
+"en": "It's that you just can' t help it.",
+"vi": "Vấn đề là bạn không thể làm khác được.",
+"y": 0.759508458673954
+},
+{
+"start": 87.9,
+"end": 88.9,
+"zh": "那就别忍了，",
+"en": "",
+"y": 0.7545833333333333,
+"vi": "Vậy thì đừng ngần ngại nữa."
+},
+{
+"start": 104.9,
+"end": 105.9,
+"zh": "慢一点。",
+"en": "Slow down.",
+"y": 0.7530208333333334,
+"vi": "Hãy chậm lại."
+},
+{
+"start": 192.4,
+"end": 193.4,
+"zh": "别停。",
+"en": "Don't stop.",
+"y": 0.7525,
+"vi": "Đừng dừng lại."
+},
+{
+"start": 214.9,
+"end": 215.4,
+"zh": "妈，",
+"en": "Mom,",
+"y": 0.7504166666666666,
+"vi": "mẹ,"
+},
+{
+"start": 215.4,
+"end": 216.9,
+"zh": "我把婚宴名单拿过来了。",
+"en": "",
+"y": 0.7551041666666666,
+"vi": "Tôi đã mang danh sách khách mời dự tiệc cưới đến rồi."
+},
+{
+"start": 219.4,
+"end": 219.9,
+"zh": "嗯，",
+"en": "Well,",
+"y": 0.7514583333333333,
+"vi": "Ừm,"
+},
+{
+"start": 222.4,
+"end": 223.9,
+"zh": "这不是陆川的衣服吗？",
+"en": "",
+"y": 0.7561458333333333,
+"vi": "Đây chẳng phải là trang phục của Lữ Xuyên sao?"
+},
+{
+"start": 226.4,
+"end": 227.4,
+"zh": "兰姐，",
+"en": "Lan,",
+"y": 0.7519791666666665,
+"vi": "Chị Lan,"
+},
+{
+"start": 227.4,
+"end": 229.4,
+"zh": "我先回妈家里有客人啊。",
+"en": "I'm going back to my mom' s house first;",
+"y": 0.7545833333333333,
+"vi": "Tôi sẽ đến nhà mẹ tôi trước; nhà mình có khách."
+},
+{
+"start": 235.4,
+"end": 236.4,
+"zh": "方浩，",
+"en": "Fang Hao,",
+"y": 0.7535416666666667,
+"vi": "Phương Hạo,"
+},
+{
+"start": 236.9,
+"end": 237.9,
+"zh": "你怎么来了？",
+"en": "Hnoo  ou come here?",
+"y": 0.7535416666666666,
+"vi": "Bạn đến đây vì lý do gì?"
+},
+{
+"start": 238.9,
+"end": 239.9,
+"zh": "陆川，",
+"en": "Luchuan,",
+"y": 0.7525,
+"vi": "Lục Xuyên"
+},
+{
+"start": 240.4,
+"end": 241.4,
+"zh": "不是，",
+"en": "No,",
+"y": 0.7519791666666666,
+"vi": "KHÔNG,"
+},
+{
+"start": 241.4,
+"end": 242.4,
+"zh": "你怎么会在我妈家？",
+"en": "How are you at my mom' s house?",
+"y": 0.7540625,
+"vi": "Bạn đang làm gì ở nhà mẹ tôi vậy?"
+}
+]
+}

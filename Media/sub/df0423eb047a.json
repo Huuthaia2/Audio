@@ -1,0 +1,335 @@
+{
+"id": "df0423eb047a",
+"title": "Sự thật đằng sau - Tập 01",
+"live": true,
+"dur": 198.292,
+"cover": [
+[
+0.17,
+1.67
+],
+[
+24.27,
+26.28
+],
+[
+56.19,
+64.4
+],
+[
+72.75,
+75.18
+],
+[
+80.38,
+198.29
+]
+],
+"made": 1797531626,
+"segs": [
+{
+"start": 12.35,
+"end": 13.33,
+"zh": "三年前的那场火,",
+"en": "The fire from three years ago,",
+"vi": "Vụ cháy ba năm trước,",
+"y": 0.7601664023101329
+},
+{
+"start": 18.72,
+"end": 24.27,
+"zh": "今晚是他们最后一次见面,",
+"en": "Tonight is their last meeting.",
+"vi": "Tối nay là lần cuối cùng họ gặp nhau.",
+"y": 0.7602144652605056
+},
+{
+"start": 24.27,
+"end": 25.27,
+"zh": "今晚不谈过去。",
+"en": "Let's not talk about the past tonight.",
+"vi": "Tối nay chúng ta đừng nói về chuyện quá khứ nữa.",
+"y": 0.760826257020235
+},
+{
+"start": 41.43,
+"end": 41.94,
+"zh": "你是清醒的吗?",
+"en": "Are you sober?",
+"vi": "Bạn có tỉnh táo không?",
+"y": 0.7601432526111602
+},
+{
+"start": 67.23,
+"end": 67.72,
+"zh": "婉婉,",
+"en": "Wanwan,",
+"vi": "Vạn Loan,",
+"y": 0.7609923282265663
+},
+{
+"start": 72.75,
+"end": 73.43,
+"zh": "别太深了。",
+"en": "Don't go too deep.",
+"vi": "Đừng đào sâu quá.",
+"y": 0.7621816208213568
+},
+{
+"start": 74.68,
+"end": 75.18,
+"zh": "顾晨,",
+"en": "Gu Chen,",
+"vi": "Cố Thần",
+"y": 0.7614969679713248
+},
+{
+"start": 80.38,
+"end": 86.6,
+"zh": "不慢叫出来用力。",
+"en": "Don't hold back-scream and push with",
+"vi": "Đừng chậm lại, hãy hét lên thật to.",
+"y": 0.7608232551813126
+},
+{
+"start": 87.34,
+"end": 88.34,
+"zh": "顾晨,",
+"en": "Gu Chen,",
+"vi": "Cố Thần",
+"y": 0.7621637897193432
+},
+{
+"start": 88.84,
+"end": 89.84,
+"zh": "换个地方,",
+"en": "Let's change the place,",
+"vi": "Chúng ta hãy đổi địa điểm.",
+"y": 0.7603375697135925
+},
+{
+"start": 96.4,
+"end": 97.9,
+"zh": "刚才差一点就到了，",
+"en": "I was so close just now,",
+"y": 0.7545833333333333,
+"vi": "Chúng ta sắp đến nơi rồi!"
+},
+{
+"start": 98.4,
+"end": 99.4,
+"zh": "对不对？",
+"en": "",
+"y": 0.7519791666666665,
+"vi": "Có đúng vậy không?"
+},
+{
+"start": 108.9,
+"end": 109.9,
+"zh": "顾晨，",
+"en": "Gu Chen,",
+"y": 0.7540625,
+"vi": "Cố Thần,"
+},
+{
+"start": 109.9,
+"end": 110.9,
+"zh": "太快了，",
+"en": "Too fast,",
+"y": 0.7530208333333334,
+"vi": "Quá nhanh."
+},
+{
+"start": 110.9,
+"end": 111.9,
+"zh": "我真的，",
+"en": "I really,",
+"y": 0.7525,
+"vi": "Tôi thực sự,"
+},
+{
+"start": 112.4,
+"end": 113.4,
+"zh": "那就到，",
+"en": "Then,",
+"y": 0.7535416666666666,
+"vi": "Rồi chúng ta sẽ đến đó."
+},
+{
+"start": 118.4,
+"end": 119.4,
+"zh": "婉婉，",
+"en": "Wanwan,",
+"y": 0.7525,
+"vi": "Vạn Loan,"
+},
+{
+"start": 119.4,
+"end": 120.4,
+"zh": "我要射了。",
+"en": "I'm gonna shoot.",
+"y": 0.7535416666666667,
+"vi": "Tôi sắp xuất tinh rồi."
+},
+{
+"start": 123.9,
+"end": 124.9,
+"zh": "射，",
+"en": "Shoot,",
+"y": 0.7530208333333333,
+"vi": "bắn,"
+},
+{
+"start": 124.9,
+"end": 125.9,
+"zh": "射进来，",
+"en": "Shoot in,",
+"y": 0.7535416666666666,
+"vi": "Được quay tại,"
+},
+{
+"start": 136.9,
+"end": 138.4,
+"zh": "这是那场火留下的，",
+"en": "This was left behind by that fire,",
+"y": 0.7545833333333333,
+"vi": "Đây là những gì còn sót lại sau vụ cháy."
+},
+{
+"start": 139.4,
+"end": 141.9,
+"zh": "别问苏婉，",
+"en": "Don't ask Suwan,",
+"y": 0.7530208333333333,
+"vi": "Đừng hỏi Su Wan,"
+},
+{
+"start": 142.4,
+"end": 143.4,
+"zh": "回答我。",
+"en": "Answer me.",
+"y": 0.7530208333333333,
+"vi": "Hãy trả lời tôi."
+},
+{
+"start": 149.4,
+"end": 153.4,
+"zh": "冲进火场救我的人是你，",
+"en": "",
+"y": 0.7483333333333333,
+"vi": "Chính bạn là người đã lao vào đám cháy để cứu tôi."
+},
+{
+"start": 153.4,
+"end": 154.9,
+"zh": "是。",
+"en": "Yes.",
+"y": 0.7504166666666666,
+"vi": "Đúng."
+},
+{
+"start": 157.4,
+"end": 158.9,
+"zh": "所有人都说是我哥，",
+"en": "Everyone says it's my brother.",
+"y": 0.7551041666666666,
+"vi": "Ai cũng nói anh ấy là anh trai tôi."
+},
+{
+"start": 159.4,
+"end": 160.9,
+"zh": "他只是在门口接住了你。",
+"en": "He just caught you at the door.",
+"y": 0.7545833333333333,
+"vi": "Anh ấy chỉ đơn giản là ra đón bạn ở cửa."
+},
+{
+"start": 164.9,
+"end": 166.4,
+"zh": "你为什么不告诉我？",
+"en": "",
+"y": 0.7540625,
+"vi": "Sao cậu không nói cho tớ biết?"
+},
+{
+"start": 169.9,
+"end": 170.9,
+"zh": "因为我醒来以后，",
+"en": "",
+"y": 0.7545833333333334,
+"vi": "Vì sau khi tôi tỉnh dậy,"
+},
+{
+"start": 171.9,
+"end": 172.9,
+"zh": "他来找过我，",
+"en": "He came to see me,",
+"y": 0.7540624999999999,
+"vi": "Anh ấy đến thăm tôi."
+},
+{
+"start": 173.9,
+"end": 175.4,
+"zh": "他威胁你，",
+"en": "He threatens you.",
+"y": 0.7545833333333333,
+"vi": "Hắn đã đe dọa bạn."
+},
+{
+"start": 175.4,
+"end": 177.9,
+"zh": "是因为想抢走救人的功劳。",
+"en": "It's because they want to steal the",
+"y": 0.7545833333333333,
+"vi": "Lý do là vì họ muốn giành lấy công lao cứu sống người khác."
+},
+{
+"start": 178.9,
+"end": 181.9,
+"zh": "不是因为放火的人，",
+"en": "It's not because of the arsonist,",
+"y": 0.7535416666666666,
+"vi": "Không phải do kẻ phóng hỏa."
+},
+{
+"start": 182.4,
+"end": 182.9,
+"zh": "就是他，",
+"en": "It's him,",
+"y": 0.7519791666666665,
+"vi": "Chính là anh ấy."
+},
+{
+"start": 186.4,
+"end": 187.4,
+"zh": "你亲眼看见了，",
+"en": "You saw with your own eyes,",
+"y": 0.7545833333333334,
+"vi": "Bạn đã tận mắt chứng kiến."
+},
+{
+"start": 187.9,
+"end": 188.4,
+"zh": "看见了，",
+"en": "I saw,",
+"y": 0.7525,
+"vi": "Tôi đã nhìn thấy nó."
+},
+{
+"start": 188.9,
+"end": 194.9,
+"zh": "所以我才不能留下天亮以前",
+"en": "That's why I can't stay—don 't leave",
+"y": 0.755625,
+"vi": "Đó là lý do tại sao tôi không thể ở lại đến rạng sáng."
+},
+{
+"start": 194.9,
+"end": 196.9,
+"zh": "别走。",
+"en": "before dawn.",
+"y": 0.7530208333333334,
+"vi": "Đừng đi."
+}
+]
+}
