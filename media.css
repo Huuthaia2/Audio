@@ -253,6 +253,17 @@ a.rd-btn { color: #fff; }
 .mv .mwait { height: 100%; display: grid; place-content: center; text-align: center; color: #aaa; font-size: 13px; }
 /* Đang đọc ảnh toàn màn hình ⇒ ẩn thanh nghe truyện (vẫn phát tiếp) cho khỏi đè ảnh */
 html.reading #abar, html.reading .fold-btn { display: none !important; }
+/* Xoay ngang bằng CSS (ireader.js irRotate, iPhone / máy tính không khoá xoay được): cả khung .rd quay 90° phủ màn hình,
+   cuộn trong #rdBody. Thanh trên / dải trang (position: fixed) bám theo khung đã xoay. Máy tự nằm ngang ⇒ không xoay nữa. */
+#rdRot.on { color: var(--accent); }
+@media (orientation: portrait) {
+  html.rd-land, html.rd-land body { overflow: hidden; }
+  html.rd-land .rd { position: fixed; top: 0; left: 0; z-index: 50; width: 100vh; width: 100dvh; height: 100vw; min-height: 0; overflow: hidden;
+    background: #000; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+  html.rd-land.reading .rd-body { position: absolute; inset: 0; height: auto; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; touch-action: manipulation; }
+  html.rd-land .rd-stage .rd-vid video { max-height: 100vw; }
+}
 /* Điện thoại: thêm 2 nút Video / Hình ảnh ⇒ header rớt 2 dòng ⇒ nút nhỏ hơn + logo co / cắt chữ (playbook: header 1 dòng) */
 @media (max-width: 700px) {
   .bar:has(#vidBtn:not([hidden])) { gap: 10px 6px; }

@@ -124,15 +124,31 @@ def _engine():
     return _ocr
 
 
-def _read(img):
+def _read(img, st=None, t=0.0):
     """Các dòng chữ nằm giữa khung (phụ đề căn giữa; logo / chữ góc bị bỏ): [(chữ, y_giữa/cao, cao/cao)]."""
     r = _engine()(img)
     if r is None or r.boxes is None:
         return []
+    import sub_wm
     h, w = img.shape[:2]
     out = []
-    for box, txt, sc in zip(r.boxes, r.txts, r.scores):
-        txt = WM_EN.sub('', WM_ZH.sub('', txt)).strip()
+    # Khối là logo / mảnh logo sát bên ⇒ bỏ cả khối (sub_wm, 2026-12-18), còn lại xoá mẩu logo dính trong câu như cũ
+    boxes = [{'t': t, 'x0': min(p[0] for p in b), 'x1': max(p[0] for p in b), 'y0': min(p[1] for p in b), 'y1': max(p[1] for p in b)}
+             for b, t in zip(r.boxes, r.txts)]
+    # chữ mờ / tối (logo chìm "COMATOZZE": điểm sáng nhất khối vẫn < sub_wm.FAINT) + chữ đứng yên cả phim (st: sub_wm.Static)
+    g = img[:, :, 1] if img.ndim == 3 else img
+    extra = set()
+    for k, b in enumerate(boxes):
+        cut = g[max(0, int(b['y0'])):int(b['y1']) + 1, max(0, int(b['x0'])):int(b['x1']) + 1]
+        if cut.size >= 20 and float(np.percentile(cut, 98)) < sub_wm.FAINT:
+            extra.add(k)
+    if st is not None:
+        extra |= st.check([b['t'] for b in boxes], t)
+    bad = sub_wm.drop(boxes, extra)
+    for k, (box, txt, sc) in enumerate(zip(r.boxes, r.txts, r.scores)):
+        if k in bad:
+            continue
+        txt = sub_wm.strip_bits(txt)
         if sc < 0.6 or not txt.strip():
             continue
         xs, ys = [p[0] for p in box], [p[1] for p in box]
@@ -172,8 +188,10 @@ class Reader:
 
     def __init__(self, band, lock=None):
         self.band, self.lock, self.prev_m, self.prev_r = band, lock, None, ('', '', None)
+        import sub_wm
+        self.st = sub_wm.Static()  # chữ đứng yên suốt phim ⇒ logo (học dần trong lúc đọc)
 
-    def row(self, img):
+    def row(self, img, t=0.0):
         band = self.band
         m = _mask(img)
         if np.count_nonzero(m) < 15:  # không có điểm trắng nào ra hình chữ ⇒ không có phụ đề, khỏi OCR
@@ -183,9 +201,9 @@ class Reader:
         else:
             if self.lock:
                 with self.lock:
-                    lines = _read(img)
+                    lines = _read(img, self.st, t)
             else:
-                lines = _read(img)
+                lines = _read(img, self.st, t)
             zh, en = [], []
             for x in lines:
                 mm = CJK_END.match(x[0]) if CJK.search(x[0]) else None
@@ -205,7 +223,7 @@ class Reader:
 def ocr_video(url, hdr, W, H, dur, band, log=print):
     rows, rd, t0 = [], Reader(band), time.time()
     for t, img in _frames(url, hdr, W, H, band):
-        rows.append((t, *rd.row(img)))
+        rows.append((t, *rd.row(img, t)))
         if len(rows) % (FPS * 30) == 0:
             log(f'    OCR {t:6.0f}s / {dur:.0f}s  ({time.time() - t0:.0f}s)')
     return rows

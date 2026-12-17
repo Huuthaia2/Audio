@@ -1,0 +1,55 @@
+{
+"id": "82232d3995bf",
+"title": "Mẹ cùng con trai thi đại học - Tập 01",
+"live": true,
+"dur": 396.167,
+"cover": [
+[
+4.0,
+12.0
+]
+],
+"made": 1797526639,
+"segs": [
+{
+"start": 5.5,
+"end": 6.5,
+"zh": "对不起。",
+"en": "sorry,",
+"y": 0.8239805825242718,
+"vi": "Xin lỗi."
+},
+{
+"start": 6.5,
+"end": 7.5,
+"zh": "妈，",
+"en": "mom,",
+"y": 0.8268932038834951,
+"vi": "mẹ,"
+},
+{
+"start": 7.5,
+"end": 8.5,
+"zh": "我下次一定仔细一点。",
+"en": "I will be more careful next time.",
+"y": 0.8385436893203884,
+"vi": "Lần sau tôi sẽ cẩn thận hơn."
+},
+{
+"start": 9.0,
+"end": 9.5,
+"zh": "没事，",
+"en": "fine,",
+"y": 0.8268932038834951,
+"vi": "khỏe,"
+},
+{
+"start": 9.5,
+"end": 10.5,
+"zh": "我们继续下一题。",
+"en": "Let's move on to the next question.",
+"y": 0.84,
+"vi": "Chúng ta hãy chuyển sang câu hỏi tiếp theo."
+}
+]
+}

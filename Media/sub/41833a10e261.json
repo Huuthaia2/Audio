@@ -1,0 +1,787 @@
+{
+"id": "41833a10e261",
+"title": "Mẹ là vũ nữ thoát y - Tập 03",
+"live": true,
+"dur": 434.392333,
+"cover": [
+[
+0.0,
+3.14
+],
+[
+9.76,
+11.75
+],
+[
+14.06,
+16.05
+],
+[
+29.76,
+53.36
+],
+[
+54.49,
+58.23
+],
+[
+64.14,
+100.6
+],
+[
+103.95,
+216.07
+],
+[
+221.61,
+256.9
+],
+[
+261.25,
+262.5
+],
+[
+267.81,
+270.06
+],
+[
+293.6,
+298.6
+],
+[
+309.05,
+318.05
+],
+[
+319.95,
+324.64
+],
+[
+334.79,
+337.79
+],
+[
+343.01,
+352.75
+],
+[
+363.81,
+365.31
+],
+[
+382.89,
+391.13
+],
+[
+417.76,
+430.51
+]
+],
+"made": 1797444190,
+"segs": [
+{
+"start": 14.55,
+"end": 15.3,
+"zh": "",
+"en": "comμπουάθηοs hoa 56 Leon",
+"vi": "comμπουάθηοs hoa 56 Leon",
+"y": null
+},
+{
+"start": 15.3,
+"end": 15.8,
+"zh": "IA豉",
+"en": "mos.isoupens",
+"vi": "Quả đậu nành đen màu vàng",
+"y": 0.689968901462853
+},
+{
+"start": 38.11,
+"end": 38.85,
+"zh": "发什么呆",
+"en": "What are you in a daze for?",
+"vi": "Bạn đang làm gì thế?",
+"y": 0.8167673939466475
+},
+{
+"start": 39.1,
+"end": 40.35,
+"zh": "快去洗漱吃饭",
+"en": "Go wash and eat",
+"vi": "Đi tắm rửa và ăn nhanh đi",
+"y": 0.8146601030230521
+},
+{
+"start": 41.61,
+"end": 42.36,
+"zh": "呦",
+"en": "Yo",
+"vi": "yo",
+"y": 0.818903804719448
+},
+{
+"start": 42.61,
+"end": 44.36,
+"zh": "大早上就生龙活虎的",
+"en": "It's alive and kicking in the morning",
+"vi": "Nó vẫn hoạt động mạnh mẽ vào buổi sáng.",
+"y": 0.81676542699337
+},
+{
+"start": 44.86,
+"end": 46.11,
+"zh": "年轻人就是不一样",
+"en": "Young people are just different.",
+"vi": "Người trẻ thật khác biệt",
+"y": 0.8145094545185566
+},
+{
+"start": 55.74,
+"end": 57.74,
+"zh": "妈早上好",
+"en": "Good morning, Mom.",
+"vi": "chào buổi sáng mẹ",
+"y": 0.8168825367093085
+},
+{
+"start": 67.39,
+"end": 68.39,
+"zh": "好好吃饭",
+"en": "Eat well",
+"vi": "Ăn ngon",
+"y": 0.8167709389328957
+},
+{
+"start": 68.39,
+"end": 69.64,
+"zh": "动手动脚的",
+"en": "hands and feet",
+"vi": "tay và chân",
+"y": 0.8146212914586067
+},
+{
+"start": 75.39,
+"end": 76.39,
+"zh": "今晚我有个应酬",
+"en": "I have an entertainment tonight",
+"vi": "Tối nay tôi có một bữa tiệc",
+"y": 0.8146388956904411
+},
+{
+"start": 77.64,
+"end": 78.89,
+"zh": "解酒药我放你口袋了",
+"en": "I put the antidote in your pocket",
+"vi": "Tôi đã bỏ thuốc giải rượu vào túi bạn rồi đấy.",
+"y": 0.8146128492057323
+},
+{
+"start": 78.89,
+"end": 80.14,
+"zh": "晚上下班要不要我去接你",
+"en": "you want me to pick you up after get off work in evening?",
+"vi": "Tối nay sau khi tan làm, em có muốn anh đến đón em không?",
+"y": 0.8146022097766399
+},
+{
+"start": 80.14,
+"end": 81.64,
+"zh": "豉果我爸又出去搞小姑娘吧",
+"en": "mos.inoupрімні My dad is going out to fuck the little girl again",
+"vi": "Quả đậu nành đen Bố tôi lại đi tán tỉnh mấy cô gái trẻ nữa rồi, phải không?",
+"y": 0.7194661939144134
+},
+{
+"start": 81.64,
+"end": 82.39,
+"zh": "果你懂个屁",
+"en": "What the hell do you know?",
+"vi": "hoa quả Bạn biết đấy",
+"y": 0.723687637746334
+},
+{
+"start": 82.39,
+"end": 83.14,
+"zh": "果那叫应酬",
+"en": "It's called socializing.",
+"vi": "hoa quả Cái đó gọi là giải trí",
+"y": 0.7258185745775699
+},
+{
+"start": 83.39,
+"end": 84.39,
+"zh": "妈你也不管管",
+"en": "Mom, you don't care",
+"vi": "Mẹ ơi, mẹ không quan tâm đâu.",
+"y": 0.8167136827111243
+},
+{
+"start": 84.39,
+"end": 85.89,
+"zh": "我爸天天这么花天酒地的",
+"en": "My dad spends so much time every day",
+"vi": "Bố tôi dành toàn bộ thời gian để hưởng thụ những thú vui xa hoa.",
+"y": 0.8125591376423835
+},
+{
+"start": 85.89,
+"end": 87.14,
+"zh": "你们俩没一个好东西",
+"en": "You two don't have a good thing",
+"vi": "Cả hai người đều chẳng ra gì.",
+"y": 0.8167641440033913
+},
+{
+"start": 91.1,
+"end": 91.85,
+"zh": "",
+"en": "hgal5",
+"vi": "hgal5",
+"y": null
+},
+{
+"start": 93.9,
+"end": 94.4,
+"zh": "店",
+"en": "D hg",
+"y": 0.69,
+"vi": "cửa hàng"
+},
+{
+"start": 95.85,
+"end": 97.6,
+"zh": "刘洛今天来的这么早",
+"en": "Liu Luo came so early today",
+"vi": "Lưu Lạc hôm nay đến sớm như vậy",
+"y": 0.8166902290284633
+},
+{
+"start": 97.6,
+"end": 99.6,
+"zh": "嗯吃过了",
+"en": "Yes, I've eaten.",
+"vi": "Vâng, tôi đã ăn rồi",
+"y": 0.8188652703166007
+},
+{
+"start": 99.6,
+"end": 101.1,
+"zh": "叔叔阿姨早上好",
+"en": "Good morning uncle and aunt",
+"vi": "Chào buổi sáng chú và dì",
+"y": 0.8146465936303139
+},
+{
+"start": 111.99,
+"end": 113.24,
+"zh": "我听我家人说",
+"en": "I heard from my family",
+"vi": "Tôi nghe gia đình tôi nói",
+"y": 0.8167496421933174
+},
+{
+"start": 113.49,
+"end": 115.25,
+"zh": "你和陆阿姨昨天乱伦了",
+"en": "You and Aunt Lu had incest yesterday",
+"vi": "Hôm qua, cháu và dì Lu đã phạm tội loạn luân.",
+"y": 0.8146577337384223
+},
+{
+"start": 116.49,
+"end": 117.74,
+"zh": "这事传的这么快",
+"en": "It's spreading so fast",
+"vi": "Nó lan truyền nhanh quá",
+"y": 0.8146557734906673
+},
+{
+"start": 118.25,
+"end": 118.99,
+"zh": "当然了",
+"en": "Of course, yeah.",
+"vi": "Tất nhiên rồi",
+"y": 0.8169013077020645
+},
+{
+"start": 119.75,
+"end": 121.74,
+"zh": "陆阿姨可是咱小区的顶级美女",
+"en": "Lu is the most beautiful woman in our community",
+"vi": "Dì Lu là người phụ nữ xinh đẹp nhất khu phố chúng tôi.",
+"y": 0.8167540767788887
+},
+{
+"start": 121.74,
+"end": 123.24,
+"zh": "多少人关注着呢",
+"en": "How many people are watching?",
+"vi": "Có bao nhiêu người đang chú ý?",
+"y": 0.8146927879750728
+},
+{
+"start": 123.49,
+"end": 125.24,
+"zh": "你昨晚抱着阿姨边",
+"en": "You hugged your aunt last night",
+"vi": "Tối qua bạn đã ôm dì của mình.",
+"y": 0.8167597451806068
+},
+{
+"start": 125.24,
+"end": 126.99,
+"zh": "走边操上楼的视频",
+"en": "Video of walking upstairs",
+"vi": "Video vừa đi lên lầu vừa tập thể dục",
+"y": 0.8167908185720443
+},
+{
+"start": 126.99,
+"end": 128.5,
+"zh": "在小区业主群都炸开了",
+"en": "In the community, the owner group exploded",
+"vi": "Nhóm WeChat của cư dân khu phố đang náo loạn.",
+"y": 0.8167609611153602
+},
+{
+"start": 128.5,
+"end": 130.0,
+"zh": "都说刺激的不行",
+"en": "They all say it's not exciting",
+"y": 0.8035514018691587,
+"vi": "Ai cũng nói điều đó vô cùng thú vị."
+},
+{
+"start": 130.0,
+"end": 131.5,
+"zh": "就怪你那么招摇",
+"en": "It's your fault for being so ostentatious",
+"y": 0.8049532710280373,
+"vi": "Tất cả là lỗi của bạn vì quá phô trương."
+},
+{
+"start": 132.0,
+"end": 132.5,
+"zh": "",
+"en": "moo.isouppneud",
+"y": 0.6914018691588784,
+"vi": "moo.isouppneud"
+},
+{
+"start": 141.74,
+"end": 144.24,
+"zh": "咱这性交跟喝凉水一样的地方",
+"en": "This place where sex is like drinking cold water",
+"vi": "Nơi chúng tôi ở giống như uống nước lạnh khi quan hệ tình dục vậy.",
+"y": 0.8146425859630108
+},
+{
+"start": 144.24,
+"end": 145.74,
+"zh": "还有你这样的处男",
+"en": "And virgins like you",
+"vi": "Và một trinh nữ như em",
+"y": 0.8144725473225116
+},
+{
+"start": 145.99,
+"end": 147.74,
+"zh": "那是相当炸裂的事了",
+"en": "That's a pretty explosive thing.",
+"vi": "Điều đó hoàn toàn quá đáng.",
+"y": 0.816700135320425
+},
+{
+"start": 148.25,
+"end": 148.99,
+"zh": "我靠",
+"en": "Shit",
+"vi": "Chết tiệt",
+"y": 0.8167713636159897
+},
+{
+"start": 149.5,
+"end": 150.5,
+"zh": "遇上狗仔队了吧",
+"en": "Did you meet the paparazzi?",
+"y": 0.8035514018691587,
+"vi": "Bạn có gặp phải tay săn ảnh không?"
+},
+{
+"start": 152.24,
+"end": 155.0,
+"zh": "小区里信息大队那些奶奶拍的",
+"en": "taken by those grandmothers in the information brigade in the community",
+"vi": "Bức ảnh này được chụp bởi các bà trong đội thông tin của cộng đồng.",
+"y": 0.8145848245918751
+},
+{
+"start": 155.75,
+"end": 156.99,
+"zh": "听说一会要有不少",
+"en": "I heard there will be a lot in a while",
+"vi": "Tôi nghe nói sẽ có khá nhiều trong thời gian tới.",
+"y": 0.8167634600400924
+},
+{
+"start": 156.99,
+"end": 158.75,
+"zh": "邻居都来登门祝贺呢",
+"en": "Neighbors came to congratulate",
+"vi": "Tất cả hàng xóm đều đến chúc mừng chúng tôi.",
+"y": 0.8146459208428859
+},
+{
+"start": 159.0,
+"end": 159.74,
+"zh": "我的个妈",
+"en": "My mother",
+"vi": "mẹ tôi",
+"y": 0.8166322508454322
+},
+{
+"start": 159.74,
+"end": 160.5,
+"zh": "我吃完了",
+"en": "I'm finished.",
+"vi": "Tôi ăn xong rồi.",
+"y": 0.8167904609441756
+},
+{
+"start": 160.5,
+"end": 161.49,
+"zh": "我去武社上课了",
+"en": "I went to the martial arts club for a class",
+"vi": "Tôi đến câu lạc bộ võ thuật để tham gia các lớp học.",
+"y": 0.8167627447843551
+},
+{
+"start": 161.49,
+"end": 162.5,
+"zh": "你们吃你们吃",
+"en": "You eat, you eat",
+"vi": "Bạn ăn, bạn ăn",
+"y": 0.8145609931647777
+},
+{
+"start": 162.74,
+"end": 163.5,
+"zh": "我也去",
+"en": "I'll go, too.",
+"vi": "tôi cũng sẽ đi",
+"y": 0.8146389336884021
+},
+{
+"start": 163.74,
+"end": 164.49,
+"zh": "哎",
+"en": "Hey",
+"vi": "Tại sao",
+"y": 0.816588711887598
+},
+{
+"start": 164.49,
+"end": 165.25,
+"zh": "嘿",
+"en": "Hey!",
+"vi": "Chào",
+"y": 0.8103555643558502
+},
+{
+"start": 165.74,
+"end": 167.24,
+"zh": "小伙子明天来家里玩",
+"en": "The boy will come to the house tomorrow to play",
+"vi": "Cậu thanh niên đó sẽ đến nhà tôi chơi vào ngày mai.",
+"y": 0.8166906112432479
+},
+{
+"start": 167.24,
+"end": 168.24,
+"zh": "我也出去躲躲",
+"en": "I also go out to hide",
+"vi": "Tôi cũng ra ngoài để trốn",
+"y": 0.8166466453671455
+},
+{
+"start": 168.49,
+"end": 169.5,
+"zh": "哎躲躲",
+"en": "Hey hide",
+"vi": "Này trốn đi",
+"y": 0.8166728058457374
+},
+{
+"start": 180.75,
+"end": 181.25,
+"zh": "缸",
+"en": "",
+"y": 0.69,
+"vi": "xi lanh"
+},
+{
+"start": 181.25,
+"end": 181.75,
+"zh": "康民",
+"en": "",
+"y": 0.69,
+"vi": "Bumrungrad"
+},
+{
+"start": 182.75,
+"end": 183.25,
+"zh": "",
+"en": "mangguoaticom",
+"y": 0.69,
+"vi": "mangguoaticom"
+},
+{
+"start": 183.25,
+"end": 183.75,
+"zh": "",
+"en": "urggucicom",
+"y": 0.69,
+"vi": "urggucicom"
+},
+{
+"start": 205.5,
+"end": 206.5,
+"zh": "带好道具",
+"en": "Bring your props",
+"y": 0.8049532710280373,
+"vi": "Mang theo đạo cụ của bạn"
+},
+{
+"start": 206.5,
+"end": 208.0,
+"zh": "我们开始上课了",
+"en": "We're starting class.",
+"y": 0.8049532710280373,
+"vi": "Chúng ta đã bắt đầu giờ học rồi."
+},
+{
+"start": 216.07,
+"end": 216.57,
+"zh": "豆到",
+"en": "",
+"vi": "Hoàng Quốc ngắn",
+"y": 0.7875149810314178
+},
+{
+"start": 221.61,
+"end": 224.1,
+"zh": "好接下来大家站直身体",
+"en": "All right, everybody stand up straight.",
+"vi": "Được rồi, mọi người hãy đứng thẳng người để xem vở kịch ngắn.",
+"y": 0.8127785713970661
+},
+{
+"start": 224.1,
+"end": 225.34,
+"zh": "双脚分开",
+"en": "Feet apart",
+"vi": "cách nhau đôi chân",
+"y": 0.8188955837488174
+},
+{
+"start": 225.34,
+"end": 227.6,
+"zh": "我们来跟着节奏做10个蹲起",
+"en": "Let's do 10 squats to the rhythm",
+"vi": "Cùng thực hiện 10 động tác squat theo nhịp điệu nhé.",
+"y": 0.814646906554699
+},
+{
+"start": 230.85,
+"end": 231.34,
+"zh": "居",
+"en": "",
+"vi": "sống",
+"y": 0.74177144408226
+},
+{
+"start": 235.1,
+"end": 239.6,
+"zh": "那么好大家跟着我的节奏123",
+"en": "So all right, everyone follow my rhythm 123",
+"vi": "Được rồi mọi người, hãy theo nhịp điệu của tôi: 1, 2, 3",
+"y": 0.8125320495665073
+},
+{
+"start": 244.1,
+"end": 247.35,
+"zh": "老老师请问您是怎么做到的",
+"en": "Old teacher, how did you do it?",
+"vi": "Thưa thầy/cô, làm sao thầy/cô làm được điều đó vậy ạ?",
+"y": 0.8167721906304359
+},
+{
+"start": 251.6,
+"end": 253.1,
+"zh": "回家没有练习吧",
+"en": "You didn't practice at home, did you?",
+"vi": "Bạn không luyện tập ở nhà sao?",
+"y": 0.81679633051157
+},
+{
+"start": 253.85,
+"end": 255.6,
+"zh": "作业都没有按时交",
+"en": "Homework was not handed in on time",
+"vi": "Bài tập về nhà không được nộp đúng hạn.",
+"y": 0.8146085867285728
+},
+{
+"start": 256.4,
+"end": 256.9,
+"zh": "来站直身体",
+"en": "Come stand up straight",
+"y": 0.8035514018691589,
+"vi": "Đứng thẳng"
+},
+{
+"start": 261.25,
+"end": 261.75,
+"zh": "对",
+"en": "Right",
+"vi": "Phải",
+"y": 0.8167772689461708
+},
+{
+"start": 267.81,
+"end": 269.56,
+"zh": "老师这里可以了",
+"en": "Teacher, it's okay here.",
+"vi": "Thưa thầy, mọi thứ đều ở đây rồi ạ.",
+"y": 0.8168136173486709
+},
+{
+"start": 293.6,
+"end": 294.1,
+"zh": "你们每个人都是最好的舞蹈家",
+"en": "Each of you is the best dancer",
+"y": 0.8035514018691589,
+"vi": "Mỗi người trong số các bạn đều là vũ công giỏi nhất."
+},
+{
+"start": 295.6,
+"end": 296.1,
+"zh": "hangtuo豆居",
+"en": "d",
+"y": 0.69,
+"vi": "hangtuo Douju"
+},
+{
+"start": 296.1,
+"end": 297.1,
+"zh": "果豆居",
+"en": "",
+"y": 0.69,
+"vi": "Guodouju"
+},
+{
+"start": 309.56,
+"end": 310.06,
+"zh": "",
+"en": "IA cou the paste",
+"vi": "dán vào",
+"y": null
+},
+{
+"start": 311.56,
+"end": 311.8,
+"zh": "",
+"en": "mos.isougos",
+"vi": "mos.isougos",
+"y": null
+},
+{
+"start": 311.8,
+"end": 312.56,
+"zh": "",
+"en": "mos.inougenud",
+"vi": "mos.inougenud",
+"y": null
+},
+{
+"start": 317.31,
+"end": 318.05,
+"zh": "",
+"en": "mos.isoup",
+"vi": "mos.isoup",
+"y": null
+},
+{
+"start": 343.5,
+"end": 344.26,
+"zh": "我操了老婆子我一大把年纪了",
+"en": "I fucked my wife. I'm a long time old",
+"vi": "Tôi đã ngủ với bà già này từ rất lâu rồi.",
+"y": 0.8146520183980465
+},
+{
+"start": 344.26,
+"end": 345.5,
+"zh": "没白活啊",
+"en": "You didn't live in vain.",
+"vi": "Cuộc sống không phải là vô ích",
+"y": 0.816766450703144
+},
+{
+"start": 345.76,
+"end": 347.26,
+"zh": "真是活久见啊",
+"en": "Long time.",
+"vi": "Đã lâu rồi chúng ta chưa gặp nhau.",
+"y": 0.8146071740984916
+},
+{
+"start": 386.7,
+"end": 387.2,
+"zh": "我刚才就看到了",
+"en": "I saw it just now.",
+"y": 0.8035514018691589,
+"vi": "Tôi vừa mới thấy."
+},
+{
+"start": 387.2,
+"end": 388.63,
+"zh": "我在直购上买的你看",
+"en": "I bought it on  Direct Shopping, you see.",
+"y": 0.8049532710280374,
+"vi": "Tôi mua nó từ một nền tảng bán hàng trực tiếp. Thấy chưa?"
+},
+{
+"start": 388.63,
+"end": 389.39,
+"zh": "超酷款式",
+"en": "Cool style",
+"vi": "Phong cách siêu ngầu",
+"y": 0.8146441975235938
+},
+{
+"start": 389.39,
+"end": 390.39,
+"zh": "咦这个带刺怎么没用哦",
+"en": "Hey, why is this thorn useless?",
+"vi": "Ừm, sao cái thứ gai góc này lại không hoạt động nhỉ?",
+"y": 0.816754631102085
+},
+{
+"start": 390.64,
+"end": 391.13,
+"zh": "还有马的呢",
+"en": "And what about horses?",
+"vi": "Còn ngựa thì sao?",
+"y": 0.8145614781975746
+},
+{
+"start": 409.72,
+"end": 410.23,
+"zh": "天啊这要是男人的肉棒插进去",
+"en": "God, what if a man's meat stick was stuck in it?",
+"vi": "Ôi trời ơi, nếu dương vật của một người đàn ông được đưa vào...",
+"y": 0.8145121367275715
+}
+]
+}

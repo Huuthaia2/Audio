@@ -1,0 +1,295 @@
+{
+"id": "e021cb070d4d",
+"title": "Huyền thoại vĩ đại của Doraemon - Tập 02",
+"live": true,
+"dur": 240.734,
+"cover": [
+[
+0.1,
+25.1
+],
+[
+56.77,
+69.4
+],
+[
+95.38,
+97.38
+],
+[
+100.24,
+104.49
+],
+[
+113.94,
+115.2
+],
+[
+120.39,
+127.39
+],
+[
+134.73,
+241.0
+]
+],
+"made": 1797436335,
+"segs": [
+{
+"start": 3.8,
+"end": 5.8,
+"zh": "爸爸是这样吗",
+"en": "Dad, is that it?",
+"vi": "Điều này có đúng với bố không?",
+"y": 0.757471707612276
+},
+{
+"start": 6.8,
+"end": 12.23,
+"zh": "是的太舒服了哆啦碧梦",
+"en": "Yes, it's so comfy, Doraemon",
+"vi": "Đúng vậy, nó thoải mái lắm, Doraemon!",
+"y": 0.7581506484746933
+},
+{
+"start": 14.6,
+"end": 15.6,
+"zh": "带祖下班了",
+"en": "Take Joe off duty.",
+"y": 0.7525,
+"vi": "Đưa ông nội về nhà sau khi tan làm."
+},
+{
+"start": 15.6,
+"end": 17.1,
+"zh": "对啊 刚刚下班",
+"en": "Yeah, I just got off work.",
+"y": 0.7525,
+"vi": "Vâng, tôi vừa tan làm."
+},
+{
+"start": 49.25,
+"end": 49.98,
+"zh": "不知道还没有回来",
+"en": "don't know. I haven't returned yet.",
+"vi": "Tôi không biết mình đã quay lại chưa.",
+"y": 0.7588155367970466
+},
+{
+"start": 60.37,
+"end": 61.38,
+"zh": "不不累",
+"en": "IANo, I'm not tired.",
+"vi": "Không mệt",
+"y": 0.7601019197702408
+},
+{
+"start": 61.38,
+"end": 63.62,
+"zh": "我我先去洗个澡",
+"en": "I'm... I'm gonna take take a a s shower mos.isourgasud",
+"vi": "Tôi sẽ đi tắm trước đã.",
+"y": 0.7588193432986736
+},
+{
+"start": 71.55,
+"end": 77.02,
+"zh": "哆啦碧梦",
+"en": "Doraemon.",
+"vi": "doraemon",
+"y": 0.7581558564305305
+},
+{
+"start": 89.11,
+"end": 94.55,
+"zh": "怎么了爸爸",
+"en": "What's wrong, Dad?",
+"vi": "Bố ơi, có chuyện gì vậy?",
+"y": 0.7588249468803405
+},
+{
+"start": 94.55,
+"end": 97.38,
+"zh": "要我帮什么忙",
+"en": "What can I do for you?",
+"vi": "Bạn cần tôi giúp gì?",
+"y": 0.7588161067664623
+},
+{
+"start": 99.74,
+"end": 101.49,
+"zh": "回来了",
+"en": "He's back.",
+"vi": "mặt sau",
+"y": 0.7594568149745464
+},
+{
+"start": 101.49,
+"end": 104.49,
+"zh": "是这样吗",
+"en": "Is that so?",
+"vi": "Có phải vậy không?",
+"y": 0.7581513682007789
+},
+{
+"start": 108.04,
+"end": 108.77,
+"zh": "是这样吗",
+"en": "Is that so?",
+"vi": "Có phải vậy không?",
+"y": 0.758144841492176
+},
+{
+"start": 143.0,
+"end": 144.5,
+"zh": "大助先生打扰",
+"en": "Mr. Osuke, excuse me.ur",
+"y": 0.7454687499999999,
+"vi": "Ông Daisuke đã làm phiền"
+},
+{
+"start": 144.5,
+"end": 146.0,
+"zh": "我家灯泡坏了",
+"en": "unguaanogicow My light bulb's broken.",
+"y": 0.72984375,
+"vi": "Bóng đèn của tôi bị hỏng rồi."
+},
+{
+"start": 146.0,
+"end": 147.0,
+"zh": "老公出差",
+"en": "Honey's on business.",
+"y": 0.7525,
+"vi": "Chồng đi công tác"
+},
+{
+"start": 147.0,
+"end": 148.5,
+"zh": "我一个人晚上有点怕黑",
+"en": "I'm a little afraid of the dark at night.",
+"y": 0.7525,
+"vi": "Tôi hơi sợ bóng tối khi ở một mình vào ban đêm."
+},
+{
+"start": 148.5,
+"end": 149.5,
+"zh": "能帮我换一下吗",
+"en": "Can you change it for me?",
+"y": 0.75328125,
+"vi": "Bạn có thể giúp tôi thay đổi nó không?"
+},
+{
+"start": 149.5,
+"end": 176.0,
+"zh": "好别装了",
+"en": "Okay, stop pretending.",
+"y": 0.75171875,
+"vi": "Được rồi, đừng giả vờ nữa."
+},
+{
+"start": 176.0,
+"end": 177.5,
+"zh": "傍晚的时候",
+"en": "In the evening.",
+"y": 0.75171875,
+"vi": "Vào buổi tối"
+},
+{
+"start": 177.5,
+"end": 179.5,
+"zh": "我看到你已经受不了了",
+"en": "I can't stand seeing you anymore.",
+"y": 0.7525,
+"vi": "Tôi thấy bạn không thể chịu đựng thêm nữa."
+},
+{
+"start": 185.5,
+"end": 186.5,
+"zh": "大朱先生",
+"en": "Mr. Dae-joo",
+"y": 0.75171875,
+"vi": "Ông Chu"
+},
+{
+"start": 186.5,
+"end": 187.0,
+"zh": "你",
+"en": "You.",
+"y": 0.75015625,
+"vi": "Bạn"
+},
+{
+"start": 187.0,
+"end": 189.0,
+"zh": "你不可以这么无礼",
+"en": "You can't be so rude.",
+"y": 0.7509374999999999,
+"vi": "Bạn không thể cư xử thô lỗ như vậy."
+},
+{
+"start": 190.0,
+"end": 190.5,
+"zh": "不行了",
+"en": "I can't.",
+"y": 0.75015625,
+"vi": "Không được rồi."
+},
+{
+"start": 190.5,
+"end": 191.5,
+"zh": "田中小姐",
+"en": "Miss Tanaka.",
+"y": 0.7525,
+"vi": "Cô Tanaka"
+},
+{
+"start": 191.5,
+"end": 193.0,
+"zh": "我受不了了",
+"en": "I can't take it anymore.",
+"y": 0.75171875,
+"vi": "Tôi không thể chịu đựng thêm nữa."
+},
+{
+"start": 194.0,
+"end": 195.0,
+"zh": "大朱先生",
+"en": "Mr. Dae-joo",
+"y": 0.7525,
+"vi": "Ông Chu"
+},
+{
+"start": 195.0,
+"end": 195.5,
+"zh": "请",
+"en": "Please.",
+"y": 0.74859375,
+"vi": "Xin vui lòng"
+},
+{
+"start": 233.5,
+"end": 234.5,
+"zh": "要洗澡吗",
+"en": "You want a bath?",
+"y": 0.7525,
+"vi": "Bạn có cần tắm không?"
+},
+{
+"start": 234.5,
+"end": 236.0,
+"zh": "水我重新放了",
+"en": "I'll release the water again.",
+"y": 0.75328125,
+"vi": "Tôi đã đổ thêm nước."
+},
+{
+"start": 239.5,
+"end": 240.5,
+"zh": "我先去睡觉了",
+"en": "I'm going to bed.",
+"y": 0.75328125,
+"vi": "Tôi đi ngủ đây."
+}
+]
+}

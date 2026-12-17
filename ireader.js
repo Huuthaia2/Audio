@@ -21,6 +21,50 @@ function irDetail(id) {
   return irAlbum.get(id);
 }
 const irQ = (s) => document.getElementById(s);
+
+// ---- Xoay ngang / dọc (anh Thai 2026-12-18): nút trên thanh trình xem; thoát trình xem ⇒ tự về dọc ----
+// Android: toàn màn hình + khoá xoay thật (screen.orientation.lock). iPhone / máy tính không khoá được ⇒ xoay cả khung .rd
+// 90° bằng CSS (html.rd-land), khi đó #rdBody là khung cuộn (không cuộn window) ⇒ observer / cuộn / vuốt tính theo khung đó.
+let irLand = '';          // '' dọc | 'native' khoá xoay thật | 'css' xoay khung bằng CSS
+let irFsByRot = false;    // toàn màn hình do nút xoay bật ⇒ về dọc thì thoát luôn
+const irPortraitMq = matchMedia('(orientation: portrait)');
+const irCssLand = () => irLand === 'css' && irPortraitMq.matches; // máy đã tự nằm ngang ⇒ khỏi xoay CSS nữa
+const irScroller = () => (irCssLand() ? irQ('rdBody') : null);
+function irApplyLand() {
+  document.documentElement.classList.toggle('rd-land', irLand === 'css');
+  const b = irQ('rdRot');
+  if (b) { b.classList.toggle('on', !!irLand); b.title = irLand ? 'Xoay dọc' : 'Xoay ngang'; }
+}
+async function irRotate() {
+  if (irLand) { irUnland(); if (ir) irBuild(); return; }
+  const o = screen.orientation;
+  if (matchMedia('(hover: none)').matches && o?.lock) {
+    try {
+      if (!document.fullscreenElement) {
+        const de = document.documentElement;
+        await (de.requestFullscreen || de.webkitRequestFullscreen).call(de);
+        irFsByRot = true;
+      }
+      await o.lock('landscape');
+      irLand = 'native'; irApplyLand();
+      return;
+    } catch (e) {   // iPhone: không có toàn màn hình / khoá xoay ⇒ xoay CSS
+      if (irFsByRot && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      irFsByRot = false;
+    }
+  }
+  irLand = 'css'; irApplyLand();
+  if (ir) irBuild();
+}
+function irUnland() {
+  if (irLand === 'native') {
+    if (irFsByRot && document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); // thoát toàn màn hình = nhả khoá
+    else screen.orientation?.lock?.('portrait').catch(() => {});
+  }
+  irFsByRot = false; irLand = ''; irApplyLand();
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && irLand === 'native') { irFsByRot = false; irLand = ''; irApplyLand(); } });
+irPortraitMq.addEventListener?.('change', () => { if (irLand === 'css' && ir) irBuild(); });
 const irFileIdx = (i) => ir.off + i;
 // Chương web (web.js): ảnh qua /media/web/img (server tải hộ kèm Referer); luôn có '?' để onerror nối thêm &r=1
 const irSrc = (i) => (ir.web ? mU(`/media/web/img/${ir.b.id}/${i}?v=1`) : mP(ir.b.src, ir.files[i]));
@@ -150,7 +194,7 @@ async function irOpen(data, id, params, root, web = null) {
   // Cùng bộ + cùng chương ⇒ chỉ nhảy trang (đổi ?p) không dựng lại
   const ck = params.get('c') || '';
   if (ir && ir.b === b && ir.ck === ck && root.contains(irQ('rd'))) { if (params.get('p')) irGo(Math.max(0, +params.get('p') - 1)); return; }
-  irLeave();
+  irLeave(true); // đổi bộ / chương trong trình xem ⇒ giữ nguyên ngang / dọc
   document.documentElement.classList.add('reading');
   if (window.visualViewport && !window.irZoomWatch) {
     window.irZoomWatch = true;
@@ -201,7 +245,7 @@ async function irOpen(data, id, params, root, web = null) {
           <button class="rd-pageno" id="rdPageNo" title="Nhảy tới trang"></button>
           ${vidN ? `<a class="rd-pageno rd-sw" id="rdReels" href="#/img/reels/${id}" title="Lướt video">${icon('film', 'sm')} ${vidN}</a>` : ''}
           ${mFavBtn(web ? b.favKey : b.id, 'rd-btn')}
-          <button class="rd-btn fs-rot" id="rdRot" title="Xoay màn hình">${icon('rotateCw')}</button>
+          <button class="rd-btn" id="rdRot" title="Xoay ngang">${icon('rotateCw')}</button>
           <button class="rd-btn rd-morebtn" id="rdMoreBtn" title="Thêm" aria-label="Thêm">${icon('moreH')}</button>
           <div class="rd-more" id="rdMore">
             <button class="rd-btn" id="rdMode" title="Đổi kiểu đọc"></button>
@@ -233,8 +277,8 @@ async function irOpen(data, id, params, root, web = null) {
   irQ('rdPageNo').onclick = () => (irQ('rdStrip').hidden ? irStripOpen() : irStripClose());
   irQ('rdMode').onclick = () => { ir.mode = ir.mode === 'scroll' ? 'page' : 'scroll'; irLs.set('mv-rmode', ir.mode); irBuild(); };
   irQ('rdFs').onclick = () => { const de = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (de.requestFullscreen || de.webkitRequestFullscreen)?.call(de); };
-  // Xoay màn hình khi toàn màn hình: đang dọc ⇒ khoá ngang, đang ngang ⇒ khoá dọc
-  irQ('rdRot').onclick = () => { const o = screen.orientation; if (o?.lock) o.lock(o.type.startsWith('landscape') ? 'portrait' : 'landscape').catch(() => { }); };
+  irQ('rdRot').onclick = irRotate;
+  irApplyLand();
   irQ('rdMoreBtn').onclick = (e) => { e.stopPropagation(); irQ('rdMore').classList.toggle('open'); };
   irQ('rdMore').addEventListener('click', () => irQ('rdMore').classList.remove('open'));
   irQ('rd').addEventListener('click', (e) => { if (!e.target.closest('#rdMore, #rdMoreBtn')) irQ('rdMore').classList.remove('open'); });
@@ -263,7 +307,7 @@ async function irOpen(data, id, params, root, web = null) {
   const hide = () => { if (canHide()) { clearTimeout(ir?.hideT); R.classList.add('rd-idle'); } };
   bar.addEventListener('mouseenter', () => { barHover = true; show(false); });
   bar.addEventListener('mouseleave', () => { barHover = false; show(); });
-  R.addEventListener('mousemove', (e) => { if (e.clientY < 110) show(); });
+  R.addEventListener('mousemove', (e) => { if (irCssLand() ? e.clientX > innerWidth - 110 : e.clientY < 110) show(); });
   irQ('rdBody').addEventListener('click', (e) => {
     if (e.target.closest('a, button, video, .rd-nav')) return;
     if (Date.now() - mLastScroll < 350) return; // chạm để dừng trang đang trôi
@@ -272,13 +316,14 @@ async function irOpen(data, id, params, root, web = null) {
   });
   ir.onScroll = () => {
     if (!ir || ir.mode !== 'scroll') return;
-    const y = scrollY, dy = y - lastY;
+    const sc = irScroller(), y = sc ? sc.scrollTop : scrollY, dy = y - lastY;
     lastY = y;
-    if (innerHeight + y >= document.documentElement.scrollHeight - 160) return show(false);
+    if ((sc ? sc.clientHeight : innerHeight) + y >= (sc ? sc.scrollHeight : document.documentElement.scrollHeight) - 160) return show(false);
     if (dy < -8) show();
     else if (dy > 8 && y > 80) hide();
   };
   addEventListener('scroll', ir.onScroll, { passive: true });
+  irQ('rdBody').addEventListener('scroll', ir.onScroll, { passive: true }); // xoay ngang CSS: cuộn trong khung
   R.style.setProperty('--rdbar', bar.offsetHeight + 'px');
   show();
   irBuild();
@@ -301,7 +346,10 @@ function irMedia(i) {
     const fill = bar.firstChild;
     const showT = () => { if (v.duration) fill.style.width = v.currentTime / v.duration * 100 + '%'; };
     v.ontimeupdate = showT;
-    const seek = (e) => { const r = bar.getBoundingClientRect(); if (v.duration) { v.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * v.duration; showT(); } };
+    const seek = (e) => {
+      const r = bar.getBoundingClientRect(), f = irCssLand() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; // xoay ngang: thanh nằm dọc trên màn
+      if (v.duration) { v.currentTime = Math.min(1, Math.max(0, f)) * v.duration; showT(); }
+    };
     bar.onpointerdown = (e) => { e.stopPropagation(); e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('drag'); seek(e); };
     bar.onpointermove = (e) => { if (bar.hasPointerCapture(e.pointerId)) seek(e); };
     bar.onpointerup = bar.onpointercancel = () => bar.classList.remove('drag');
@@ -327,7 +375,8 @@ function irBuild() {
   for (const o of ir.obs) o.disconnect();
   ir.obs = [];
   ir.fillChunk = null;
-  const body = irQ('rdBody');
+  const body = irQ('rdBody'), root = irScroller(); // xoay ngang CSS ⇒ observer đo theo khung cuộn (toạ độ trong khung đã xoay)
+  body.ontouchstart = body.ontouchend = null;
   irQ('rdMode').innerHTML = icon(ir.mode === 'scroll' ? 'square' : 'alignJustify') + `<span class="rd-ml">${ir.mode === 'scroll' ? 'Lật từng trang' : 'Cuộn dọc'}</span>`;
   irQ('rdMode').title = ir.mode === 'scroll' ? 'Chuyển sang lật từng trang' : 'Chuyển sang cuộn dọc';
   body.className = 'rd-body ' + (ir.mode === 'scroll' ? 'rd-scroll' : 'rd-paged');
@@ -359,9 +408,9 @@ function irBuild() {
           el.replaceChildren();
         }
       }
-    }, { rootMargin: '200% 0px' });
-    const curObs = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) irSetCur(+e.target.dataset.i); }, { rootMargin: '-40% 0px -59% 0px' });
-    const vidObs = new IntersectionObserver((ents) => { for (const e of ents) { const v = e.target.querySelector('video'); if (v) e.isIntersecting ? v.play().catch(() => {}) : v.pause(); } }, { threshold: 0.3 });
+    }, { root, rootMargin: '200% 0px' });
+    const curObs = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) irSetCur(+e.target.dataset.i); }, { root, rootMargin: '-40% 0px -59% 0px' });
+    const vidObs = new IntersectionObserver((ents) => { for (const e of ents) { const v = e.target.querySelector('video'); if (v) e.isIntersecting ? v.play().catch(() => {}) : v.pause(); } }, { root, threshold: 0.3 });
     const hasVid = ir.files.some(irIsVid);
     const watch = (el) => { load.observe(el); curObs.observe(el); if (hasVid && irIsVid(ir.files[+el.dataset.i])) vidObs.observe(el); };
     const unwatch = (el) => { load.unobserve(el); curObs.unobserve(el); vidObs.unobserve(el); };
@@ -399,7 +448,7 @@ function irBuild() {
           ch.classList.remove('on');
           ch.style.height = m.h + 'px';
         }
-      }, { rootMargin: '300% 0px' });
+      }, { root, rootMargin: '300% 0px' });
       body.querySelectorAll('.rd-chunk').forEach((ch) => chunkObs.observe(ch));
       ir.obs.push(chunkObs);
     }
@@ -411,15 +460,18 @@ function irBuild() {
     body.querySelector('.rd-nav.prev').onclick = () => irStep(-1);
     body.querySelector('.rd-nav.next').onclick = () => irStep(1);
     let sw = null;
-    body.addEventListener('touchstart', (e) => { const t = e.touches[0]; sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
-    body.addEventListener('touchend', (e) => {
+    // gán thuộc tính (không addEventListener) ⇒ dựng lại (đổi kiểu đọc / xoay) không chồng thêm bộ nghe ⇒ 1 lần vuốt 1 trang
+    body.ontouchstart = (e) => { const t = e.touches[0]; sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; };
+    body.ontouchend = (e) => {
       if (!sw) return;
-      const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.at;
+      const t = e.changedTouches[0], dt = Date.now() - sw.at;
+      let dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+      if (irCssLand()) [dx, dy] = [dy, -dx]; // khung xoay 90°: ngang của ảnh = dọc của màn
       sw = null;
       if (Math.abs(dx) >= 80 && Math.abs(dx) > 2 * Math.abs(dy) && dt < 600) irStep(dx < 0 ? 1 : -1);
-    });
+    };
     irShowPage(ir.cur);
-    scrollTo(0, 0);
+    scrollTo(0, 0); body.scrollTop = 0;
   }
 }
 function irShowPage(i) {
@@ -556,7 +608,8 @@ function irThumbStrip(list, n, cur, srcOf, onPick, alive) {
 }
 
 // Rời trình đọc ⇒ lưu trang, dừng mp4, gỡ observer
-function irLeave() {
+function irLeave(keep = false) {
+  if (!keep && irLand) irUnland(); // thoát trình xem ⇒ tự về dọc
   if (!ir) { document.documentElement.classList.remove('reading'); return; }
   clearTimeout(ir.saveT);
   if (ir.cur > 0) irSave();
@@ -565,7 +618,7 @@ function irLeave() {
   for (const im of ir.pre?.values() || []) im.src = '';
   document.querySelectorAll('#rdBody video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
   clearTimeout(ir.hideT);
-  if (ir.onScroll) removeEventListener('scroll', ir.onScroll);
+  if (ir.onScroll) { removeEventListener('scroll', ir.onScroll); irQ('rdBody')?.removeEventListener('scroll', ir.onScroll); }
   ir = null;
   document.documentElement.classList.remove('reading', 'rd-zoom');
 }

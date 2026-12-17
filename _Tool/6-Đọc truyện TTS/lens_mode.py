@@ -254,6 +254,7 @@ _WM_ZH = re.compile(r'[黄黃果短剧劇]{2,}')
 _WM_EN = re.compile(r'\S*(?:huang|guoai|hgai|gai\d)\S*|\b[\w-]+\.(?:com?|net|cc|tv)\b|^(?:AI|ai)\b|\bAI$', re.I)
 _HAN = re.compile(r'[㐀-鿿]')
 _tcache = OrderedDict()
+_static = OrderedDict()  # id video ⇒ sub_wm.Static (chữ đứng yên cả phim = logo), giữ 20 phim gần nhất
 
 
 def _gt_cached(text, sl):
@@ -270,13 +271,16 @@ def _gt_cached(text, sl):
     return out
 
 
-def sub_text(data):
+def sub_text(data, vid=''):
     _start()
     r = asyncio.run_coroutine_threadsafe(_api.process_image(data, output_format='lines', target_translation_language=TARGET),
                                          _loop).result(30)
+    import sub_wm
     lines = []  # gom chữ theo dòng (tâm dọc gần nhau), chỉ lấy chữ nằm khúc giữa (phụ đề căn giữa)
     for w in r.get('word_data') or []:
-        g = w.get('geometry') or {}
+        g = w.get('geometry')
+        if not g:
+            continue
         cy, hh, cx = g.get('center_y', 0), g.get('height', 0), g.get('center_x', .5)
         if abs(cx - .5) > .42:
             continue
@@ -286,10 +290,57 @@ def sub_text(data):
                 break
         else:
             lines.append({'cy': cy, 'h': hh, 'w': [w]})
+    # Mỗi dòng tách thành cụm theo khoảng trống ngang (logo góc nằm cùng hàng với phụ đề ⇒ cụm riêng) ⇒ bỏ cụm là logo
+    # + cụm ngắn sát logo (sub_wm, 2026-12-18: trước chỉ xoá mẩu khớp regex ⇒ mảnh logo đọc lệch vẫn lọt vào câu)
+    chunks = []
+    for ln in lines:
+        ws = sorted(ln['w'], key=lambda w: w['geometry']['center_x'])
+        cur = None
+        for w in ws:
+            g = w['geometry']
+            x0, x1 = g['center_x'] - g.get('width', 0) / 2, g['center_x'] + g.get('width', 0) / 2
+            if cur and x0 - cur['x1'] > max(ln['h'], g.get('height', 0)) * 1.5:
+                chunks.append(cur)
+                cur = None
+            if cur is None:
+                cur = {'ws': [], 'x0': x0, 'x1': x1, 'y0': ln['cy'] - ln['h'] / 2, 'y1': ln['cy'] + ln['h'] / 2, 'cy': ln['cy'], 'h': ln['h']}
+            cur['ws'].append(w)
+            cur['x1'] = max(cur['x1'], x1)
+        if cur:
+            chunks.append(cur)
+    for c in chunks:
+        c['t'] = ''.join(w['word'] + (w.get('separator') or '') for w in c['ws']).strip()
+    # chữ mờ / tối (logo chìm) + chữ đứng yên suốt phim (nhớ theo video) ⇒ cũng là logo
+    extra = set()
+    try:
+        gray = Image.open(io.BytesIO(data)).convert('L')
+        W, H = gray.size
+        for i, c in enumerate(chunks):
+            box = (max(0, int(c['x0'] * W)), max(0, int(c['y0'] * H)), min(W, int(c['x1'] * W) + 1), min(H, int(c['y1'] * H) + 1))
+            if box[2] > box[0] and box[3] > box[1] and sub_wm.faint_hist(gray.crop(box).histogram()):
+                extra.add(i)
+    except Exception as e:
+        print(f'[Lens sub] đo độ sáng lỗi: {e}')
+    if vid:
+        with _clock:
+            st = _static.pop(vid, None) or sub_wm.Static()
+            _static[vid] = st
+            while len(_static) > 20:
+                _static.popitem(last=False)
+            extra |= st.check([c['t'] for c in chunks], time.time())  # trong khoá: web gửi 2 ảnh song song
+    bad = sub_wm.drop(chunks, extra)
+    had_wm = bool(bad)
+    lines = {}
+    for i, c in enumerate(chunks):
+        if i not in bad:
+            ln = lines.setdefault(round(c['cy'], 3), {'cy': c['cy'], 'h': c['h'], 'ts': []})
+            ln['ts'].append((c['x0'], c['t']))
     zh, en, y = [], [], None
-    for ln in sorted(lines, key=lambda l: l['cy']):
-        t = ''.join(w['word'] + (w.get('separator') or '') for w in sorted(ln['w'], key=lambda w: w['geometry']['center_x']))
-        t = _WM_EN.sub('', _WM_ZH.sub('', t)).strip()
+    for ln in sorted(lines.values(), key=lambda l: l['cy']):
+        t = ' '.join(s for _, s in sorted(ln['ts']))
+        t0 = t
+        t = sub_wm.strip_bits(t)
+        had_wm = had_wm or t != t0.strip()
         if not t:
             continue
         if _HAN.search(t):
@@ -307,9 +358,10 @@ def sub_text(data):
         vi = _tcache.get(key)
     if vi is None:
         src = 'zh' if zh else 'en'
-        tl = [d.get('translation', '').strip() for d in r.get('translation_render_data') or []
-              if (d.get('source_language') or '').startswith(src) and d.get('translation')]
-        tl = [t for t in tl if not re.search(r'huang|hgai|\.com|Hoàng Quả|Huang Guo', t, re.I)]
+        # khung có logo ⇒ bản dịch Lens (dịch cả đoạn kèm logo ⇒ "(Phim ngắn)", "vở kịch táo") không dùng, dịch câu đã lọc
+        tl = [] if had_wm else [d.get('translation', '').strip() for d in r.get('translation_render_data') or []
+                                if (d.get('source_language') or '').startswith(src) and d.get('translation')]
+        tl = [t for t in tl if not re.search(r'huang|hgai|\.com|Hoàng Quả|Huang Guo|phim ngắn', t, re.I)]
         vi = ' '.join(tl).strip()
         if not vi:
             try:
@@ -335,7 +387,9 @@ def handle_sub(h):
             raise ValueError('ảnh rỗng / quá lớn')
         data = h.rfile.read(n)
         t0 = time.time()
-        res = sub_text(data)
+        from urllib.parse import parse_qs, urlparse
+        vid = (parse_qs(urlparse(h.path).query).get('v') or [''])[0][:64]
+        res = sub_text(data, vid)
         res['ms'] = int((time.time() - t0) * 1000)
     except Exception as e:
         print(f'[Lens sub] lỗi: {e}')

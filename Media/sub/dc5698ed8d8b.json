@@ -1,0 +1,771 @@
+{
+"id": "dc5698ed8d8b",
+"title": "Mùa đông mèo: loạn luân gia đình - Tập 01",
+"live": true,
+"dur": 311.367,
+"cover": [
+[
+0.1,
+22.29
+],
+[
+27.45,
+30.21
+],
+[
+47.0,
+58.26
+],
+[
+82.13,
+90.38
+],
+[
+95.58,
+106.67
+],
+[
+111.5,
+113.5
+],
+[
+123.03,
+126.47
+],
+[
+131.65,
+134.65
+],
+[
+139.83,
+140.83
+],
+[
+151.98,
+311.37
+]
+],
+"made": 1797436602,
+"segs": [
+{
+"start": 0.53,
+"end": 1.54,
+"zh": "大王来抓我呀",
+"en": "The king is coming to catch me",
+"vi": "\"Thưa bệ hạ, hãy đến đón thần!\"",
+"y": 0.7843193189799785
+},
+{
+"start": 1.54,
+"end": 2.29,
+"zh": "你给我站住",
+"en": "You stop for me",
+"vi": "Dừng lại cho tôi",
+"y": 0.7814976719766855
+},
+{
+"start": 6.79,
+"end": 8.29,
+"zh": "看我不抓住你",
+"en": "See if I don't catch you",
+"vi": "Xem thử tôi có bắt được bạn không nhé.",
+"y": 0.7835420025140046
+},
+{
+"start": 10.04,
+"end": 12.53,
+"zh": "抓住了...我现在要干死你",
+"en": "it... I'm going to kill you now",
+"vi": "Hiểu rồi... Giờ tôi sẽ giết anh.",
+"y": 0.7795273838192224
+},
+{
+"start": 13.54,
+"end": 16.04,
+"zh": "妈的...做个梦也能硬",
+"en": "Damn... a dream can be hard",
+"vi": "Chết tiệt... Mình có thể cương cứng ngay cả trong giấc mơ.",
+"y": 0.7795309869199991
+},
+{
+"start": 16.04,
+"end": 17.03,
+"zh": "梦的还是我姐",
+"en": "Lisoweensurd The dream is still my sister",
+"vi": "Quả đậu nành đen màu vàng Đó là chị tôi đã mơ",
+"y": 0.7822133211046457
+},
+{
+"start": 17.03,
+"end": 18.29,
+"zh": "怎么感觉这么烫",
+"en": "Why does it feel so hot?",
+"vi": "Quả đậu nành đen màu vàng Sao lại thấy nóng thế?",
+"y": 0.7816618969291448
+},
+{
+"start": 27.45,
+"end": 29.71,
+"zh": "晚上的不睡觉瞎叫唤什么",
+"en": "are you yelling about when you don't sleep at night",
+"vi": "Sao giữa đêm khuya mà con lại làm ồn ào thế?",
+"y": 0.7821849947422742
+},
+{
+"start": 35.44,
+"end": 36.14,
+"zh": "你先看看我的炕啊",
+"en": "Take a look at my kang first.",
+"vi": "Bạn hãy nhìn vào kang của tôi trước đã.",
+"y": 0.7822152657061815
+},
+{
+"start": 41.32,
+"end": 41.82,
+"zh": "小汉災有如Al",
+"en": "Are you not hot?",
+"vi": "Sẽ ra sao nếu có những bộ phim ngắn về thảm họa Tiểu Hán?",
+"y": 0.6894662281125783
+},
+{
+"start": 41.82,
+"end": 47.25,
+"zh": "",
+"en": "Are you not hot?",
+"vi": "Bạn không nóng à?",
+"y": null
+},
+{
+"start": 47.51,
+"end": 48.25,
+"zh": "行吧",
+"en": "Fine",
+"vi": "ĐƯỢC RỒI Hoàng Quốc ngắn",
+"y": 0.6898224573209881
+},
+{
+"start": 48.5,
+"end": 50.25,
+"zh": "",
+"en": "can either go and squeeze your dad's room with me",
+"vi": "Con có thể vào phòng bố con và ở cùng mẹ.",
+"y": null
+},
+{
+"start": 50.25,
+"end": 51.25,
+"zh": "",
+"en": "Or go to your sister",
+"vi": "Hoặc đi đến chỗ chị gái của bạn",
+"y": null
+},
+{
+"start": 51.25,
+"end": 52.75,
+"zh": "",
+"en": "Your sister's room should still warm",
+"vi": "Phòng của em gái bạn chắc vẫn còn ấm.",
+"y": null
+},
+{
+"start": 52.75,
+"end": 55.01,
+"zh": "刚刚做梦还和姐姐光溜溜",
+"en": "dreamed of being naked my sister",
+"vi": "Tôi vừa mơ thấy tôi và em gái mình hoàn toàn khỏa thân.",
+"y": 0.7828699817508459
+},
+{
+"start": 55.01,
+"end": 56.76,
+"zh": "现在过去太尴尬了吧",
+"en": "It was so embarrassing now",
+"vi": "Giờ xấu hổ quá",
+"y": 0.7828902078419924
+},
+{
+"start": 57.01,
+"end": 58.26,
+"zh": "刚",
+"en": "I'd better go to your house",
+"vi": "Chỉ",
+"y": 0.6900019412487745
+},
+{
+"start": 58.26,
+"end": 58.76,
+"zh": "",
+"en": "I'd better go to your house",
+"vi": "Tôi nên đến nhà bạn thì hơn.",
+"y": null
+},
+{
+"start": 69.12,
+"end": 69.87,
+"zh": "还是爸爸妈妈的被窝暖和",
+"en": "Mom and Dad's quilt is still warm",
+"vi": "Ở giường của bố mẹ vẫn ấm hơn.",
+"y": 0.7835671236366033
+},
+{
+"start": 69.87,
+"end": 75.06,
+"zh": "那可不",
+"en": "That's not",
+"vi": "Đó không phải là trường hợp",
+"y": 0.7855454796552658
+},
+{
+"start": 75.06,
+"end": 80.51,
+"zh": "我要关灯了",
+"en": "I'm going to turn off the lights",
+"vi": "Tôi sẽ tắt đèn.",
+"y": 0.7842093037068844
+},
+{
+"start": 82.13,
+"end": 82.88,
+"zh": "老婆我刚刚看了",
+"en": "Honey, I just watched the skit",
+"vi": "Em yêu, anh vừa xem xong phim ngắn của Hoàng Quá.",
+"y": 0.7828786475211381
+},
+{
+"start": 83.13,
+"end": 85.38,
+"zh": "你这死鬼天天看那玩意",
+"en": "You look at that shit every day",
+"vi": "Đồ ranh mãnh, suốt ngày xem mấy thứ đó đấy.",
+"y": 0.7822139916568994
+},
+{
+"start": 85.38,
+"end": 86.63,
+"zh": "我都要被你操死了",
+"en": "going to be fucked to death you",
+"vi": "Tôi sẽ bị bạn cưỡng hiếp đến chết.",
+"y": 0.7828786475211381
+},
+{
+"start": 86.63,
+"end": 88.38,
+"zh": "让我喘口气行不行",
+"en": "Let me catch my breath, okay",
+"vi": "Bạn có thể cho tôi nghỉ ngơi một chút được không?",
+"y": 0.7835555297881365
+},
+{
+"start": 95.58,
+"end": 97.3,
+"zh": "怕什么...他早睡着了",
+"en": "What are you afraid of... he fell asleep early",
+"vi": "Có gì mà phải sợ... anh ấy đã ngủ rồi.",
+"y": 0.7802001712471246
+},
+{
+"start": 97.55,
+"end": 98.8,
+"zh": "还不是你身材太好",
+"en": "not that you're in good shape",
+"vi": "Không phải vì bạn có vóc dáng đẹp.",
+"y": 0.7822004532068967
+},
+{
+"start": 98.8,
+"end": 100.3,
+"zh": "我现在硬的难受",
+"en": "I'm so hard now",
+"vi": "Bây giờ tôi cảm thấy rất khó khăn",
+"y": 0.7835106474906206
+},
+{
+"start": 100.55,
+"end": 103.1,
+"zh": "我怕孩子他醒了多尴尬",
+"en": "I'm afraid how embarrassing the child will be when he wakes up.",
+"y": 0.7775,
+"vi": "Tôi e rằng sẽ rất khó xử nếu đứa trẻ thức dậy."
+},
+{
+"start": 103.1,
+"end": 104.67,
+"zh": "醒就醒了",
+"en": "Wake up",
+"vi": "Chỉ cần thức dậy",
+"y": 0.7843449743092059
+},
+{
+"start": 104.67,
+"end": 106.42,
+"zh": "小时候我们都抱着他操呢",
+"en": "all held him when we were",
+"vi": "Chúng tôi thường ôm ấp và chơi đùa với cậu ấy khi cậu ấy còn nhỏ.",
+"y": 0.7828874921053648
+},
+{
+"start": 113.0,
+"end": 113.5,
+"zh": "老婆你这奶子太美了",
+"en": "Honey, your tits are so beautiful",
+"y": 0.7759375,
+"vi": "Em yêu, ngực em đẹp quá!"
+},
+{
+"start": 123.22,
+"end": 125.72,
+"zh": "去你的少给我贫嘴",
+"en": "Fuck you, don't give me a pussy тоз.Іворень mouth",
+"vi": "Đừng nói nhảm nữa!",
+"y": 0.782234032228589
+},
+{
+"start": 131.65,
+"end": 132.41,
+"zh": "竟然当着我的面做爱",
+"en": "Having sex in front of me",
+"vi": "Họ đã quan hệ tình dục ngay trước mặt tôi.",
+"y": 0.7829039251059293
+},
+{
+"start": 132.41,
+"end": 133.91,
+"zh": "叫声还这么大",
+"en": "The cry is still so loud",
+"vi": "Tiếng hét vẫn lớn như vậy",
+"y": 0.784922250509262
+},
+{
+"start": 151.98,
+"end": 152.95,
+"zh": "大半夜还在舔妈妈的逼",
+"en": "licking my mother's pussy the middle of the night",
+"vi": "Hắn vẫn còn liếm âm đạo của mẹ mình giữa đêm khuya.",
+"y": 0.7828821925073861
+},
+{
+"start": 153.2,
+"end": 154.19,
+"zh": "看的我都硬了",
+"en": "Look at me hard",
+"vi": "Nó làm tôi khó khăn.",
+"y": 0.7842479129880666
+},
+{
+"start": 155.45,
+"end": 156.7,
+"zh": "好难受啊",
+"en": "It's so uncomfortable.",
+"vi": "Thật khó chịu",
+"y": 0.784209250062704
+},
+{
+"start": 165.06,
+"end": 166.05,
+"zh": "老公你好粗啊",
+"en": "Husband, you are so rough",
+"vi": "Chồng ơi anh mập quá",
+"y": 0.7829432976990938
+},
+{
+"start": 167.5,
+"end": 168.5,
+"zh": "老婆你的骚逼",
+"en": "Wife your pussy",
+"y": 0.7769791666666667,
+"vi": "Vợ ơi, đồ đĩ"
+},
+{
+"start": 168.5,
+"end": 170.5,
+"zh": "还是和你年轻的时候一样",
+"en": "Same as when you were young",
+"y": 0.7780208333333334,
+"vi": "Giống như hồi bạn còn trẻ."
+},
+{
+"start": 170.5,
+"end": 171.5,
+"zh": "太会夹了",
+"en": "So good at clipping",
+"y": 0.7743749999999999,
+"vi": "Kẹp rất chắc."
+},
+{
+"start": 173.0,
+"end": 176.0,
+"zh": "我也好爽啊",
+"en": "I'm so cool too",
+"y": 0.7769791666666667,
+"vi": "Tôi cảm thấy rất tuyệt!"
+},
+{
+"start": 176.5,
+"end": 178.0,
+"zh": "老婆再用力点再快点",
+"en": "Wife, push harder and hurry up",
+"y": 0.7764583333333334,
+"vi": "Vợ ơi, mạnh hơn, nhanh hơn nữa!"
+},
+{
+"start": 178.0,
+"end": 179.5,
+"zh": "好好伺候一下你老公",
+"en": "Take good care of your husband.",
+"y": 0.7780208333333334,
+"vi": "Hãy chăm sóc tốt cho chồng của bạn."
+},
+{
+"start": 179.5,
+"end": 180.5,
+"zh": "人家好累啊",
+"en": "I'm so tired",
+"y": 0.7764583333333334,
+"vi": "Tôi mệt quá."
+},
+{
+"start": 180.5,
+"end": 181.5,
+"zh": "感觉好满啊",
+"en": "It feels so full!",
+"y": 0.7769791666666666,
+"vi": "Cảm giác no quá!"
+},
+{
+"start": 182.5,
+"end": 183.5,
+"zh": "宝贝乖",
+"en": "Baby be good",
+"y": 0.7764583333333334,
+"vi": "Em bé ngọt ngào của tôi"
+},
+{
+"start": 183.5,
+"end": 185.0,
+"zh": "一会就换我伺候你了",
+"en": "I'll take care of you in a while",
+"y": 0.7759375,
+"vi": "Lát nữa sẽ đến lượt tôi phục vụ quý khách."
+},
+{
+"start": 185.0,
+"end": 186.0,
+"zh": "啊受不了了",
+"en": "Ah, I can't take it anymore.",
+"y": 0.7785416666666667,
+"vi": "Tôi không thể chịu đựng thêm nữa!"
+},
+{
+"start": 187.0,
+"end": 188.0,
+"zh": "不行了",
+"en": "That's all.",
+"y": 0.7738541666666666,
+"vi": "Không được rồi."
+},
+{
+"start": 188.0,
+"end": 190.5,
+"zh": "听着老妈的叫声我也受不了了",
+"en": "can't stand listening to my mothe s screams",
+"y": 0.7764583333333334,
+"vi": "Tôi không thể chịu nổi tiếng la hét của mẹ nữa."
+},
+{
+"start": 190.5,
+"end": 192.5,
+"zh": "我得自己解决一下",
+"en": "I have to figure it out myself",
+"y": 0.7769791666666667,
+"vi": "Tôi cần tự mình tìm ra câu trả lời cho việc này."
+},
+{
+"start": 194.0,
+"end": 195.5,
+"zh": "好不公平啊",
+"en": "So unfair",
+"y": 0.7769791666666667,
+"vi": "Thật không công bằng!"
+},
+{
+"start": 196.0,
+"end": 198.0,
+"zh": "爸爸就在旁边干妈妈",
+"en": "Dad is next to mom",
+"y": 0.7780208333333334,
+"vi": "Bố đang làm việc của mẹ ngay bên cạnh anh ấy."
+},
+{
+"start": 198.0,
+"end": 200.0,
+"zh": "我却要自己打飞机",
+"en": "I have to jerk off by myself",
+"y": 0.7769791666666667,
+"vi": "Nhưng tôi muốn tự thỏa mãn bản thân."
+},
+{
+"start": 200.0,
+"end": 201.5,
+"zh": "我也想干妈妈",
+"en": "I want to be a mom too",
+"y": 0.7769791666666667,
+"vi": "Tôi cũng muốn làm mẹ."
+},
+{
+"start": 208.5,
+"end": 210.5,
+"zh": "阔彭老婆现在换我伺候你了",
+"en": "IA Wife, now it's my turn to serve you",
+"y": 0.7222916666666666,
+"vi": "Vợ của Kuo Peng, giờ đến lượt tôi phục vụ bà."
+},
+{
+"start": 210.5,
+"end": 212.5,
+"zh": "老公你好猛啊",
+"en": "Husband, you are so fierce",
+"y": 0.7769791666666666,
+"vi": "Em yêu, em thật tuyệt vời!"
+},
+{
+"start": 212.5,
+"end": 215.0,
+"zh": "我快要被你操死了",
+"en": "'m about to be fucked to death by you",
+"y": 0.7769791666666667,
+"vi": "Tôi sắp bị anh/chị cưỡng hiếp đến chết rồi."
+},
+{
+"start": 215.0,
+"end": 216.5,
+"zh": "你不喜欢吗",
+"en": "Don't you like it?",
+"y": 0.7769791666666667,
+"vi": "Bạn không thích nó sao?"
+},
+{
+"start": 216.5,
+"end": 220.5,
+"zh": "黄里短刷喜欢当然喜欢啊",
+"en": "If you like it, of course you like it.",
+"y": 0.7608333333333333,
+"vi": "Tôi thích chiếc cọ ngắn màu vàng, dĩ nhiên là tôi thích rồi!"
+},
+{
+"start": 220.5,
+"end": 223.5,
+"zh": "年轻的时候就是喜欢你这根屌",
+"en": "When I was young, I liked your dicl",
+"y": 0.7790625,
+"vi": "Hồi còn trẻ, tôi chỉ thích \"của quý\" của anh thôi."
+},
+{
+"start": 223.5,
+"end": 225.5,
+"zh": "老了还是这么中用",
+"en": "It's still useful when you're old",
+"y": 0.7748958333333333,
+"vi": "Ngay cả khi đã già, ông ấy vẫn rất hữu ích."
+},
+{
+"start": 226.0,
+"end": 227.5,
+"zh": "黄不然怎么伺候你",
+"en": "Otherwise, how can I serve you?",
+"y": 0.7623958333333333,
+"vi": "Huang Buran sẽ phục vụ bạn như thế nào?"
+},
+{
+"start": 228.0,
+"end": 230.0,
+"zh": "今天看到儿子的鸡鸡了",
+"en": "I saw my son's penis today",
+"y": 0.7764583333333334,
+"vi": "Hôm nay tôi đã nhìn thấy dương vật của con trai mình."
+},
+{
+"start": 230.0,
+"end": 231.5,
+"zh": "好大呀",
+"en": "So big",
+"y": 0.7754166666666666,
+"vi": "Nó to quá!"
+},
+{
+"start": 231.5,
+"end": 232.5,
+"zh": "你这个贱货",
+"en": "You bitch",
+"y": 0.7759375000000001,
+"vi": "Đồ đĩ"
+},
+{
+"start": 232.5,
+"end": 234.5,
+"zh": "不会也想被儿子干吧",
+"en": "You don't want to be fucked by your son, do you?",
+"y": 0.7769791666666666,
+"vi": "Bạn sẽ không muốn bị con trai mình cưỡng hiếp, đúng không?"
+},
+{
+"start": 235.0,
+"end": 236.0,
+"zh": "也不是不行",
+"en": "It's not impossible",
+"y": 0.7738541666666666,
+"vi": "Điều đó không phải là không thể."
+},
+{
+"start": 247.5,
+"end": 250.0,
+"zh": "啊好涨啊",
+"en": "Ah, it's so high.",
+"y": 0.7769791666666667,
+"vi": "Ôi, nó sưng quá!"
+},
+{
+"start": 250.0,
+"end": 251.5,
+"zh": "你又不是处女了还会涨",
+"en": "You're not a virgin anymore, it's going up",
+"y": 0.7769791666666666,
+"vi": "Bạn không còn trinh nữa, vì vậy [sự trinh tiết] của bạn sẽ tăng lên."
+},
+{
+"start": 252.0,
+"end": 254.5,
+"zh": "那人家下面就是很涨不行吗",
+"en": "Then people are very high below, okay?",
+"y": 0.7780208333333334,
+"vi": "Vậy, việc phần thân dưới bị sưng phù quá mức có phải là điều bất thường không?"
+},
+{
+"start": 254.5,
+"end": 256.0,
+"zh": "行行行我的小骚逼",
+"en": "Okay, okay, my little pussy",
+"y": 0.7769791666666667,
+"vi": "Được rồi, được rồi, con điếm nhỏ của ta."
+},
+{
+"start": 256.0,
+"end": 257.0,
+"zh": "知道你下面紧",
+"en": "I know you're tight",
+"y": 0.7754166666666666,
+"vi": "Tôi biết là chỗ đó của bạn khá chật chội."
+},
+{
+"start": 258.0,
+"end": 259.5,
+"zh": "咱闺女也20出头了",
+"en": "Our daughter is also in her early 20 S",
+"y": 0.7743749999999999,
+"vi": "Con gái chúng tôi đang ở độ tuổi đầu hai mươi."
+},
+{
+"start": 259.5,
+"end": 261.5,
+"zh": "你说她还是不是处女",
+"en": "Are you saying she's still a virgin?",
+"y": 0.7775,
+"vi": "Bạn nghĩ cô ấy vẫn còn trinh không?"
+},
+{
+"start": 261.5,
+"end": 263.0,
+"zh": "这我哪里知道",
+"en": "How do I know that?",
+"y": 0.7764583333333333,
+"vi": "Làm sao tôi biết được?"
+},
+{
+"start": 263.0,
+"end": 265.0,
+"zh": "要是交男朋友了肯定不是呗",
+"en": "If you have a boyfriend, definitely not",
+"y": 0.7790625,
+"vi": "Nếu cô ấy có bạn trai, thì chắc chắn đó không phải là anh ta."
+},
+{
+"start": 265.5,
+"end": 267.5,
+"zh": "看你说的这么可惜",
+"en": "It's a pity to see what you say.",
+"y": 0.7769791666666667,
+"vi": "Thật đáng tiếc, theo như cách bạn nói."
+},
+{
+"start": 267.5,
+"end": 270.0,
+"zh": "怎么你还想给闺女开苞啊",
+"en": "Why do you still want to open bud for your daughter?",
+"y": 0.7785416666666667,
+"vi": "Sao, ông vẫn muốn làm mất trinh tiết con gái mình à?"
+},
+{
+"start": 270.0,
+"end": 271.0,
+"zh": "也不是不行啊",
+"en": "It's not impossible.",
+"y": 0.7769791666666667,
+"vi": "Điều đó không phải là không thể."
+},
+{
+"start": 271.5,
+"end": 272.5,
+"zh": "去你的",
+"en": "Screw you",
+"y": 0.7754166666666666,
+"vi": "đồ khốn nạn!"
+},
+{
+"start": 279.0,
+"end": 280.0,
+"zh": "不行了老婆",
+"en": "No more wife",
+"y": 0.7759375000000001,
+"vi": "Anh không thể chịu đựng thêm nữa, vợ yêu."
+},
+{
+"start": 280.0,
+"end": 282.0,
+"zh": "我有点受不了了",
+"en": "I can't take it anymore",
+"y": 0.7759375,
+"vi": "Tôi không thể chịu đựng thêm nữa."
+},
+{
+"start": 287.0,
+"end": 289.5,
+"zh": "卧槽爸爸都射了",
+"en": "Damn dad cum",
+"y": 0.7764583333333334,
+"vi": "Trời ơi, cả bố cũng đến!"
+},
+{
+"start": 289.5,
+"end": 291.0,
+"zh": "那我也不能一直撸啊",
+"en": "Then I can't keep rubbing it.",
+"y": 0.7759375000000001,
+"vi": "Tôi không thể cứ thủ dâm mãi được."
+},
+{
+"start": 291.0,
+"end": 291.5,
+"zh": "我也得射",
+"en": "I have to shoot too",
+"y": 0.7748958333333332,
+"vi": "Tôi cũng phải bắn"
+},
+{
+"start": 307.5,
+"end": 309.5,
+"zh": "射出来真舒服啊",
+"en": "It's so comfortable to ejaculate",
+"y": 0.7775,
+"vi": "Cảm giác xuất tinh thật tuyệt vời."
+}
+]
+}

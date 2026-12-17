@@ -1,0 +1,863 @@
+{
+"id": "00bc817929e8",
+"title": "Mẹ kế của tôi lại là giáo viên đại học - Tập 01",
+"live": true,
+"dur": 325.404443,
+"cover": [
+[
+0.03,
+44.9
+],
+[
+50.9,
+65.14
+],
+[
+75.77,
+77.27
+],
+[
+82.55,
+299.0
+],
+[
+300.14,
+325.6
+]
+],
+"made": 1797441439,
+"segs": [
+{
+"start": 8.69,
+"end": 9.19,
+"zh": "林屿",
+"en": "Linyu",
+"vi": "Lâm Ngọc Lâm Ngọc",
+"y": 0.8315230080485343
+},
+{
+"start": 12.19,
+"end": 13.19,
+"zh": "我刚才讲的重点",
+"en": "the key points I just mentioned.",
+"vi": "Điểm mấu chốt mà tôi vừa đề cập đến là...",
+"y": 0.835836328715086
+},
+{
+"start": 13.44,
+"end": 14.19,
+"zh": "你重复一遍",
+"en": "You repeat it.",
+"vi": "Bạn lặp lại nó.",
+"y": 0.8357753531634807
+},
+{
+"start": 14.66,
+"end": 16.94,
+"zh": "我我没听清田",
+"en": "I didn't hear you clearly.",
+"vi": "Tôi không nghe rõ cánh đồng",
+"y": 0.8357767434418202
+},
+{
+"start": 18.44,
+"end": 19.94,
+"zh": "下课后来我办公室",
+"en": "Come to my office after class.",
+"y": 0.6941666666666666,
+"vi": "Hãy đến văn phòng của tôi sau giờ học."
+},
+{
+"start": 20.58,
+"end": 21.08,
+"zh": "豆",
+"en": "",
+"vi": "đậu",
+"y": 0.7448623703420162
+},
+{
+"start": 22.33,
+"end": 22.83,
+"zh": "阔豆",
+"en": "IA",
+"y": 0.7983333333333333,
+"vi": "Đậu fava"
+},
+{
+"start": 22.83,
+"end": 23.33,
+"zh": "阔豉",
+"en": "",
+"y": 0.8108333333333333,
+"vi": "Kuochi"
+},
+{
+"start": 23.33,
+"end": 23.83,
+"zh": "^阔联",
+"en": "",
+"y": 0.8177777777777778,
+"vi": "^Kuolian"
+},
+{
+"start": 23.83,
+"end": 24.83,
+"zh": "阔豉",
+"en": "",
+"y": 0.8372222222222222,
+"vi": "Kuochi"
+},
+{
+"start": 24.83,
+"end": 25.33,
+"zh": "阔盛",
+"en": "moo.isouppnsud",
+"y": 0.8302777777777777,
+"vi": "Quốc Sinh"
+},
+{
+"start": 25.33,
+"end": 25.83,
+"zh": "”阔豆",
+"en": "",
+"y": 0.8191666666666666,
+"vi": "\"đậu tằm\""
+},
+{
+"start": 25.83,
+"end": 27.83,
+"zh": "阔就",
+"en": "",
+"y": 0.8358333333333333,
+"vi": "Quốc Cửu"
+},
+{
+"start": 29.02,
+"end": 29.52,
+"zh": "“A嗯豉",
+"en": "pnsanoscou",
+"vi": "\"Ừm, màu vàng đậu nành lên men\"",
+"y": 0.8357778286188841
+},
+{
+"start": 29.76,
+"end": 30.26,
+"zh": "1A“爆頭(",
+"en": "",
+"vi": "1A \"Trái cây màu vàng rực rỡ\"",
+"y": 0.8083127146214246
+},
+{
+"start": 35.5,
+"end": 38.0,
+"zh": "上课的时候眼睛一直盯着哪里",
+"en": "Where were you looking during class?",
+"y": 0.826111111111111,
+"vi": "Bạn thường nhìn vào đâu trong giờ học?"
+},
+{
+"start": 54.89,
+"end": 55.38,
+"zh": "抬头CO",
+"en": "Look up.",
+"vi": "tra cứu",
+"y": 0.8336517052352428
+},
+{
+"start": 56.39,
+"end": 57.89,
+"zh": "让我看看你现在这副样子",
+"en": "Let me see how you look now.",
+"vi": "Để tôi xem bây giờ trông bạn thế nào.",
+"y": 0.8337046699225903
+},
+{
+"start": 58.88,
+"end": 60.13,
+"zh": "喜欢看就好好看",
+"en": "co If you like it, just look.",
+"vi": "Nếu bạn thích thì cứ tận hưởng thôi.",
+"y": 0.8358121486008168
+},
+{
+"start": 60.64,
+"end": 61.38,
+"zh": "这么喜欢看",
+"en": "If you like it so much,",
+"vi": "Tôi thích xem nó rất nhiều",
+"y": 0.828167955726385
+},
+{
+"start": 61.38,
+"end": 61.89,
+"zh": "黄里",
+"en": "",
+"vi": "Hoàng Lịch",
+"y": 0.9358301737904549
+},
+{
+"start": 61.89,
+"end": 62.88,
+"zh": "那你舔舔看味道怎么样",
+"en": "Then you lick it and see how it tastes.",
+"vi": "Sau đó hãy nếm thử xem nó có vị như thế nào. (Phim ngắn)",
+"y": 0.8176622772216796
+},
+{
+"start": 90.13,
+"end": 91.39,
+"zh": "现在知道是办公室了",
+"en": "Now you know it's an office. cmn",
+"vi": "Giờ tôi biết đó là một văn phòng rồi.",
+"y": 0.8336516515910626
+},
+{
+"start": 91.63,
+"end": 93.48,
+"zh": "刚才被我踩着的时候怎么不说",
+"en": "Why didn't you say that when I stepped on you just now.",
+"vi": "Sao cậu không nói gì khi tôi giẫm lên cậu?",
+"y": 0.8337275268137454
+},
+{
+"start": 95.64,
+"end": 96.38,
+"zh": "好大",
+"en": "So big",
+"vi": "Quá lớn",
+"y": 0.8359982223808765
+},
+{
+"start": 96.88,
+"end": 97.38,
+"zh": "看着我",
+"en": "Look at me.",
+"vi": "nhìn tôi",
+"y": 0.8357883842289447
+},
+{
+"start": 97.88,
+"end": 98.89,
+"zh": "不许低头",
+"en": "Don't look down.",
+"vi": "Đừng nhìn xuống.",
+"y": 0.8336806954443454
+},
+{
+"start": 98.89,
+"end": 100.62,
+"zh": "老师慢慢一点",
+"en": "Teacher, take it easy.",
+"vi": "Thầy ơi, bình tĩnh đi.",
+"y": 0.8358662934601306
+},
+{
+"start": 100.87,
+"end": 101.87,
+"zh": "现在才说慢",
+"en": "You said it's slow now.",
+"vi": "Bạn nói bây giờ nó chậm quá.",
+"y": 0.8336582498252392
+},
+{
+"start": 102.23,
+"end": 103.97,
+"zh": "刚才不是挺有精神的吗",
+"en": "Aren't you quite energetic just now?",
+"vi": "Vừa nãy bạn tràn đầy năng lượng phải không?",
+"y": 0.8358069093525409
+},
+{
+"start": 103.97,
+"end": 104.97,
+"zh": "手不许乱放",
+"en": "Don't move your hands.",
+"vi": "Đừng để tay bạn lung tung",
+"y": 0.833720620125532
+},
+{
+"start": 105.72,
+"end": 107.47,
+"zh": "今天只许你看着不许碰",
+"en": "Today, you can only look but not touch.",
+"vi": "Hôm nay, bạn được phép nhìn, nhưng không được phép chạm vào.",
+"y": 0.8336996318399905
+},
+{
+"start": 110.72,
+"end": 112.97,
+"zh": "黄里揉奶子给你看喜欢吗",
+"en": "Rub your tits, do you like it? CEO",
+"vi": "phim ngắn Hoàng Lịch Em có thích khi anh xoa ngực em cho em xem không?",
+"y": 0.7385825568437576
+},
+{
+"start": 113.97,
+"end": 115.22,
+"zh": "奶子这么软",
+"en": "Your boobs are so soft.",
+"vi": "Ngực thật mềm mại",
+"y": 0.8359340460598468
+},
+{
+"start": 115.72,
+"end": 117.97,
+"zh": "你他妈看着是不是想舔",
+"en": "Do you fucking want to lick it? Pom",
+"vi": "Mày muốn liếm nó à?",
+"y": 0.833688004463911
+},
+{
+"start": 118.47,
+"end": 118.97,
+"zh": "操",
+"en": "Damn it.",
+"vi": "Giữ",
+"y": 0.8357128040492534
+},
+{
+"start": 119.97,
+"end": 121.22,
+"zh": "再深一点",
+"en": "Go deeper.",
+"vi": "sâu hơn",
+"y": 0.835777516812086
+},
+{
+"start": 121.22,
+"end": 122.72,
+"zh": "就是这样干我",
+"en": "Do it like this.",
+"vi": "Hãy làm như thế này.",
+"y": 0.8376432502269744
+},
+{
+"start": 122.97,
+"end": 124.22,
+"zh": "剧",
+"en": "",
+"vi": "kịch",
+"y": 0.8713995726406574
+},
+{
+"start": 124.22,
+"end": 124.72,
+"zh": "手别他妈乱放",
+"en": "Don't put your hands around",
+"vi": "Đừng có động tay vào bất cứ chỗ nào.",
+"y": 0.84219480805099
+},
+{
+"start": 126.22,
+"end": 127.22,
+"zh": "给我看着老实",
+"en": "Just look at me.",
+"vi": "Hãy nhìn tôi một cách chân thành",
+"y": 0.8336631269752979
+},
+{
+"start": 127.22,
+"end": 128.22,
+"zh": "老师",
+"en": "Teacher,",
+"vi": "giáo viên",
+"y": 0.8314246067404747
+},
+{
+"start": 129.3,
+"end": 132.22,
+"zh": "太骚了",
+"en": "You're so slutty.",
+"vi": "Thật gợi cảm",
+"y": 0.8491928858309984
+},
+{
+"start": 133.47,
+"end": 135.22,
+"zh": "今天就到这吧",
+"en": "That's enough for today.",
+"vi": "Hôm nay thế thôi",
+"y": 0.8336416245996952
+},
+{
+"start": 137.2,
+"end": 137.7,
+"zh": "阔战",
+"en": "mo.isouppnscod",
+"y": 0.69,
+"vi": "Quách Chiến"
+},
+{
+"start": 137.7,
+"end": 138.2,
+"zh": "喝豆",
+"en": "pusaand",
+"y": 0.69,
+"vi": "Uống cà phê"
+},
+{
+"start": 139.22,
+"end": 139.57,
+"zh": "VI果漬",
+"en": "mo",
+"vi": "vết bẩn trái cây",
+"y": 0.7089215898513793
+},
+{
+"start": 139.77,
+"end": 140.27,
+"zh": "张",
+"en": "",
+"vi": "Trương Quốc Hoàng",
+"y": 0.7194978372752666
+},
+{
+"start": 140.77,
+"end": 141.52,
+"zh": "「爆頭果賞",
+"en": "",
+"vi": "\"Phần thưởng trái cây khi bắn trúng đầu\"",
+"y": 0.7264076234400272
+},
+{
+"start": 145.2,
+"end": 147.7,
+"zh": "操你他妈发什么疯",
+"en": "Fuck, what are you doing?",
+"y": 0.8247222222222222,
+"vi": "Cậu đang làm cái quái gì vậy?"
+},
+{
+"start": 156.7,
+"end": 157.77,
+"zh": "老师",
+"en": "Teacher.",
+"vi": "giáo viên",
+"y": 0.8336562113463879
+},
+{
+"start": 158.2,
+"end": 159.7,
+"zh": "我受不了了",
+"en": "I can't take it anymore.",
+"y": 0.8261111111111111,
+"vi": "Tôi không thể chịu đựng thêm nữa."
+},
+{
+"start": 161.77,
+"end": 163.27,
+"zh": "你他妈轻点",
+"en": "You fucking lighten up.",
+"vi": "Hãy nhẹ nhàng với tôi đi, đừng quá khắt khe.",
+"y": 0.833720892816782
+},
+{
+"start": 163.52,
+"end": 164.77,
+"zh": "别这么用力",
+"en": "Don't be so hard.",
+"vi": "Đừng dùng quá nhiều lực.",
+"y": 0.8358340533077717
+},
+{
+"start": 167.52,
+"end": 169.77,
+"zh": "放开你发什么疯",
+"en": "Let go, what are you doing?",
+"vi": "Buông tôi ra, anh/chị bị làm sao vậy?",
+"y": 0.8358041734993458
+},
+{
+"start": 172.02,
+"end": 175.02,
+"zh": "操别扯了太深了",
+"en": "Fuck, stop it, it's too deep.",
+"vi": "Thôi nào, dừng lại đi, chuyện này quá nghiêm trọng rồi.",
+"y": 0.8358050675690174
+},
+{
+"start": 176.27,
+"end": 177.52,
+"zh": "你他妈给我停下",
+"en": "You fucking stop it.",
+"vi": "Mẹ kiếp, dừng lại đi.",
+"y": 0.8337640763819217
+},
+{
+"start": 178.02,
+"end": 179.27,
+"zh": "受不了了",
+"en": "I can't take it anymore.",
+"vi": "Không thể chịu đựng được nữa",
+"y": 0.8382777535915374
+},
+{
+"start": 180.3,
+"end": 180.52,
+"zh": "老师",
+"en": "Teacher,",
+"y": 0.8275,
+"vi": "giáo viên"
+},
+{
+"start": 180.52,
+"end": 181.02,
+"zh": "豉老师",
+"en": "pnsuaanos Teacher,",
+"vi": "Quả đậu nành đen màu vàng giáo viên",
+"y": 0.74695106908679
+},
+{
+"start": 181.02,
+"end": 181.52,
+"zh": "豉",
+"en": "",
+"vi": "Quả đậu nành đen màu vàng",
+"y": 0.7469647483527659
+},
+{
+"start": 191.02,
+"end": 192.27,
+"zh": "腿抬这么高",
+"en": "Lift your leg so high.",
+"vi": "Nhấc chân lên thật cao.",
+"y": 0.8336649061739445
+},
+{
+"start": 192.52,
+"end": 194.27,
+"zh": "你他妈想把我干穿啊",
+"en": "You're trying to fuck me through.",
+"vi": "Mày muốn giết tao à?",
+"y": 0.8336901368200779
+},
+{
+"start": 196.02,
+"end": 196.77,
+"zh": "操",
+"en": "Fuck.",
+"vi": "Giữ",
+"y": 0.8357733862102031
+},
+{
+"start": 197.3,
+"end": 199.3,
+"zh": "再这样我真要叫出来了",
+"en": "If you keep doing this, I'll really scream.",
+"y": 0.8261111111111111,
+"vi": "Nếu cậu cứ tiếp tục thế này, tớ sẽ hét lên mất."
+},
+{
+"start": 199.52,
+"end": 201.27,
+"zh": "你给我把腿放下",
+"en": "Put your legs down.",
+"vi": "Bỏ chân xuống cho tôi",
+"y": 0.8357918711006641
+},
+{
+"start": 201.52,
+"end": 202.52,
+"zh": "太他妈深了",
+"en": "It's too fucking deep.",
+"vi": "Thật sâu sắc",
+"y": 0.8357993991672992
+},
+{
+"start": 202.77,
+"end": 204.77,
+"zh": "老师我控制不住",
+"en": "Teacher, I can't control it.",
+"vi": "Thưa thầy, em không thể kiểm soát được nó.",
+"y": 0.835786439627409
+},
+{
+"start": 213.52,
+"end": 216.52,
+"zh": "你他妈别舔了太敏感",
+"en": "Stop licking, it's too sensitive.",
+"vi": "Đừng liếm nữa, chỗ đó nhạy cảm lắm.",
+"y": 0.8337212102115155
+},
+{
+"start": 219.52,
+"end": 222.27,
+"zh": "操又进来了慢点",
+"en": "Fuck, it's coming in again, slow down.",
+"vi": "Chết tiệt, hắn lại vào rồi, bình tĩnh nào.",
+"y": 0.8337623776495456
+},
+{
+"start": 225.75,
+"end": 228.01,
+"zh": "你他妈乳头别嘶这么用力",
+"en": "Don't hiss your fucking nipples so hard",
+"vi": "Đừng rít lên ở núm vú của bạn mạnh như vậy.",
+"y": 0.8336905436217785
+},
+{
+"start": 231.75,
+"end": 232.51,
+"zh": "老师",
+"en": "Teacher,",
+"vi": "giáo viên",
+"y": 0.8357800336182117
+},
+{
+"start": 233.25,
+"end": 234.75,
+"zh": "你的奶子太软了",
+"en": "Your boobs are too soft.",
+"vi": "Ngực của bạn quá mềm",
+"y": 0.8336774544417858
+},
+{
+"start": 237.01,
+"end": 238.26,
+"zh": "你他妈别射里面",
+"en": "Don't shoot in there",
+"vi": "Đừng bắn vào bên trong!",
+"y": 0.8336808161437511
+},
+{
+"start": 238.5,
+"end": 239.0,
+"zh": "给我拔出来",
+"en": "Pull it out",
+"y": 0.8247222222222221,
+"vi": "Lấy nó ra cho tôi"
+},
+{
+"start": 240.5,
+"end": 241.0,
+"zh": "听到没有",
+"en": "Do you hear me?",
+"y": 0.8233333333333334,
+"vi": "Bạn có nghe thấy tôi nói không?"
+},
+{
+"start": 241.5,
+"end": 242.76,
+"zh": "不能射里面",
+"en": "Can't shoot inside",
+"vi": "Không thể xuất tinh vào trong",
+"y": 0.8358075530827045
+},
+{
+"start": 245.25,
+"end": 245.76,
+"zh": "老师",
+"en": "Teacher,",
+"vi": "giáo viên",
+"y": 0.8359047250449657
+},
+{
+"start": 247.0,
+"end": 247.51,
+"zh": "我要射了",
+"en": "I'm going to cum",
+"vi": "Tôi sắp xuất tinh",
+"y": 0.8358238787949085
+},
+{
+"start": 247.75,
+"end": 249.01,
+"zh": "你他妈给我停下",
+"en": "Stop the fuck",
+"vi": "Mẹ kiếp, dừng lại đi.",
+"y": 0.8337331013381482
+},
+{
+"start": 249.01,
+"end": 250.5,
+"zh": "未拔出来",
+"en": "moo.inopprisun Pull it out",
+"vi": "Không bị kéo ra",
+"y": 0.8232467816770077
+},
+{
+"start": 251.25,
+"end": 252.0,
+"zh": "“阔豉",
+"en": "comunsudanos",
+"vi": "\"Kuochi fruit yellow unsudanos com\"",
+"y": 0.8484850385785103
+},
+{
+"start": 258.5,
+"end": 261.01,
+"zh": "你你还是射里面了",
+"en": "You still shot inside.",
+"vi": "Bạn vẫn xuất tinh vào bên trong",
+"y": 0.8337415279448033
+},
+{
+"start": 264.5,
+"end": 265.5,
+"zh": "对不起老师",
+"en": "I'm sorry, teacher.",
+"vi": "xin lỗi thầy",
+"y": 0.8357896538078784
+},
+{
+"start": 265.75,
+"end": 266.76,
+"zh": "我得走了",
+"en": "I have to go.",
+"vi": "tôi phải đi",
+"y": 0.8358665795624256
+},
+{
+"start": 266.76,
+"end": 268.01,
+"zh": "我爸今晚要在家设宴",
+"en": "My dad is having a banquet at home tonight.",
+"vi": "Tối nay bố tôi tổ chức một bữa tiệc tại nhà.",
+"y": 0.8358153896033764
+},
+{
+"start": 268.01,
+"end": 269.25,
+"zh": "介绍后妈给我认识",
+"en": "and introduce my stepmother to me.",
+"vi": "Họ giới thiệu tôi với mẹ kế.",
+"y": 0.8337121488153934
+},
+{
+"start": 269.25,
+"end": 270.5,
+"zh": "再不回去会出事",
+"en": "Otherwise, something will happen.",
+"vi": "Nếu chúng ta không quay lại sớm, chuyện xấu sẽ xảy ra.",
+"y": 0.8357830779254436
+},
+{
+"start": 274.75,
+"end": 275.75,
+"zh": "再来一次",
+"en": "Do it again.",
+"vi": "làm lại lần nữa",
+"y": 0.8315461644530295
+},
+{
+"start": 276.25,
+"end": 277.51,
+"zh": "不行老师",
+"en": "No, teacher.",
+"vi": "Không thưa thầy",
+"y": 0.8336617366969585
+},
+{
+"start": 277.51,
+"end": 278.51,
+"zh": "我真的得走了",
+"en": "I really have to go.",
+"vi": "tôi thực sự phải đi",
+"y": 0.8357669086754322
+},
+{
+"start": 287.25,
+"end": 288.75,
+"zh": "操今天怎么回事",
+"en": "Damn, what's going on today",
+"vi": "Chuyện quái gì đã xảy ra hôm nay vậy?",
+"y": 0.8357879193127156
+},
+{
+"start": 293.0,
+"end": 294.01,
+"zh": "那你舔舔看味道怎么样",
+"en": "Then you lick it and see how it tastes.",
+"vi": "Sau đó hãy nếm thử xem nó có vị như thế nào. (Phim ngắn)",
+"y": 0.8176596844196319
+},
+{
+"start": 295.01,
+"end": 296.0,
+"zh": "别射里面",
+"en": "Don't sho shoot inside.",
+"vi": "Đừng xuất tinh vào trong",
+"y": 0.8233764396607876
+},
+{
+"start": 298.01,
+"end": 298.75,
+"zh": "疯了",
+"en": "Crazy.",
+"vi": "điên",
+"y": 0.8358118267357348
+},
+{
+"start": 300.14,
+"end": 300.63,
+"zh": "真的疯了豉You'recrazy.",
+"en": "",
+"vi": "\"Ừm, đậu nành lên men màu vàng\" Bạn điên rồi.",
+"y": 0.8339787961542606
+},
+{
+"start": 302.64,
+"end": 303.89,
+"zh": "鼓林屿下来一下",
+"en": ".col LinYu, come here",
+"vi": "“Quả trống màu vàng Lin Yu, xuống đây một lát. Lâm Vũ, lại đây",
+"y": 0.8378960528969764
+},
+{
+"start": 304.14,
+"end": 305.13,
+"zh": "给你介绍个人",
+"en": "Let me introduce someone.",
+"vi": "Quả màu vàng Hãy để tôi giới thiệu bạn với ai đó",
+"y": 0.8357841284573078
+},
+{
+"start": 316.14,
+"end": 316.88,
+"zh": "这是曼曼",
+"en": "This is Manman.",
+"vi": "Đây là Manman",
+"y": 0.8358438165485859
+},
+{
+"start": 317.13,
+"end": 318.13,
+"zh": "以后就是你的后妈了",
+"en": "She will be your stepmother from now on.",
+"vi": "Từ nay, bà ấy sẽ là mẹ kế của con.",
+"y": 0.8336718218028545
+},
+{
+"start": 318.13,
+"end": 319.14,
+"zh": "来打个招呼",
+"en": "Let's say hello.",
+"vi": "Hãy nói xin chào.",
+"y": 0.8358667404949665
+},
+{
+"start": 319.88,
+"end": 320.39,
+"zh": "你好",
+"en": "Hello.",
+"vi": "Xin chào",
+"y": 0.8315336295962333
+},
+{
+"start": 322.6,
+"end": 323.1,
+"zh": "沈老师",
+"en": "Teacher Shen.",
+"y": 0.8247222222222221,
+"vi": "Thầy Shen"
+},
+{
+"start": 323.6,
+"end": 325.1,
+"zh": "以后就是一家人了",
+"en": "It will bea family from now on",
+"y": 0.826111111111111,
+"vi": "Từ nay trở đi, chúng ta là một gia đình."
+}
+]
+}

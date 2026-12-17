@@ -2,22 +2,218 @@
 "id": "c01a1f467db8",
 "title": "Chinh phục mẹ - Tập 01",
 "live": true,
-"dur": 258.86699999999996,
+"dur": 258.867,
 "cover": [
 [
-60.11,
-75.17
+4.0,
+95.17
+],
+[
+194.72,
+198.78
 ]
 ],
-"made": 1797076816,
+"made": 1797443590,
 "segs": [
 {
-"start": 60.36,
-"end": 61.61,
-"zh": "哪个?",
+"start": 21.5,
+"end": 22.0,
+"zh": "hu林晓东。",
+"en": "Lin Xiaodong.",
+"y": 0.7509375,
+"vi": "Hồ Lâm Hiểu Đông."
+},
+{
+"start": 22.0,
+"end": 23.0,
+"zh": "林晓东剧",
+"en": "Lin Xiaodong's mother",
+"y": 0.7431249999999999,
+"vi": "Vở kịch của Lâm Hiểu Đông"
+},
+{
+"start": 23.0,
+"end": 24.5,
+"zh": "林晓东妈妈，短刷",
+"en": "Lin Xiaodong's mother",
+"y": 0.7532812499999999,
+"vi": "Mẹ của Lin Xiaodong, người có mái tóc ngắn."
+},
+{
+"start": 24.5,
+"end": 25.5,
+"zh": "别生气。",
+"en": "Don't be angry.!",
+"y": 0.75015625,
+"vi": "Đừng tức giận."
+},
+{
+"start": 29.0,
+"end": 31.0,
+"zh": "看来她是真的生气了。",
+"en": "It seems she's really angry.",
+"y": 0.7525,
+"vi": "Có vẻ như cô ấy đang rất tức giận."
+},
+{
+"start": 38.5,
+"end": 39.5,
+"zh": "阔豉",
+"en": "IA pnsuaanogi.cow",
+"y": 0.77984375,
+"vi": "Kuochi"
+},
+{
+"start": 39.5,
+"end": 40.0,
+"zh": "阔豆",
+"en": "IA mo.isonsod",
+"y": 0.78140625,
+"vi": "Đậu fava"
+},
+{
+"start": 40.0,
+"end": 41.0,
+"zh": "阔豉",
+"en": "IA unguaanosi.cow",
+"y": 0.78140625,
+"vi": "Kuochi"
+},
+{
+"start": 41.0,
+"end": 42.0,
+"zh": "妈，",
+"en": "IA mom, mo.isouppnsuod",
+"y": 0.75015625,
+"vi": "mẹ,"
+},
+{
+"start": 42.0,
+"end": 42.5,
+"zh": "我错了，I was wrong,黄",
+"en": "",
+"y": 0.75171875,
+"vi": "Tôi đã nhầm, Huang."
+},
+{
+"start": 42.5,
+"end": 43.5,
+"zh": "我真错了。",
+"en": "I was really wrong.",
+"y": 0.7525,
+"vi": "Tôi đã hoàn toàn sai lầm."
+},
+{
+"start": 43.5,
+"end": 44.0,
+"zh": "阔就果",
+"en": "IA moo.isouop",
+"y": 0.77203125,
+"vi": "Quốc Cửu Quốc"
+},
+{
+"start": 44.0,
+"end": 44.5,
+"zh": "阔豆",
+"en": "IA mo.isoo",
+"y": 0.76578125,
+"vi": "Đậu fava"
+},
+{
+"start": 44.5,
+"end": 45.0,
+"zh": "阔豉",
+"en": "IA ma.isocoe",
+"y": 0.7548437499999999,
+"vi": "Kuochi"
+},
+{
+"start": 45.0,
+"end": 46.0,
+"zh": "我问你",
+"en": "IA m Lensu I ask you,",
+"y": 0.7431249999999999,
+"vi": "Tôi hỏi bạn"
+},
+{
+"start": 46.0,
+"end": 47.5,
+"zh": "阔豉你跟陆一一那小丫头，",
+"en": "mon.isounsod You and that little girl Lu Yiyi,",
+"y": 0.6946875,
+"vi": "Kuo Chi, anh và cô bé Lu Yiyi đó,"
+},
+{
+"start": 47.5,
+"end": 48.5,
+"zh": "你们俩躲储物室里干什么",
+"en": "pnguaanogi.cow What are you two doing hiding in the storage room?",
+"y": 0.75328125,
+"vi": "Hai người đang làm gì mà trốn trong phòng kho vậy?"
+},
+{
+"start": 48.5,
+"end": 49.0,
+"zh": "呢",
+"en": "What are you two doing hiding in the storage room?",
+"y": 0.7525,
+"vi": "Vải len"
+},
+{
+"start": 50.0,
+"end": 51.0,
+"zh": "没，",
+"en": "without,",
+"y": 0.75015625,
+"vi": "không có,"
+},
+{
+"start": 51.0,
+"end": 52.0,
+"zh": "没干啥，",
+"en": "Didn't do anything.",
+"y": 0.7509374999999999,
+"vi": "Không làm gì cả."
+},
+{
+"start": 52.0,
+"end": 52.5,
+"zh": "我们玩捉迷藏呢。",
+"en": "We're playing hide-and-seek.",
+"y": 0.7525,
+"vi": "Chúng ta đang chơi trốn tìm."
+},
+{
+"start": 53.5,
+"end": 54.5,
+"zh": "你说实话，",
+"en": "Tell me the truth,",
+"y": 0.75171875,
+"vi": "Hãy nói cho tôi sự thật,"
+},
+{
+"start": 55.0,
+"end": 56.0,
+"zh": "你跟陆一一到底有没有那",
+"en": "Did you and Lu Yiyi actually have sex?",
+"y": 0.7517187499999999,
+"vi": "Cậu và Lu Yiyi thực sự đã có chuyện đó sao...?"
+},
+{
+"start": 56.0,
+"end": 57.0,
+"zh": "个？",
+"en": "Did you and Lu Yiyi actually have sex?",
+"y": 0.7501562499999999,
+"vi": "cá nhân?"
+},
+{
+"start": 60.0,
+"end": 60.5,
+"zh": "哪个？",
 "en": "Which one?",
-"vi": "Cái mà?",
-"y": 0.7588209794461727
+"y": 0.75015625,
+"vi": "Cái nào?"
 },
 {
 "start": 61.61,
@@ -82,6 +278,182 @@
 "en": "I warn you,",
 "vi": "Tôi cảnh báo bạn,",
 "y": 0.7575959564745426
+},
+{
+"start": 75.17,
+"end": 76.17,
+"zh": "你要是敢给我弄出孩子来，",
+"en": "If you dare to give me a child...",
+"y": 0.7540625,
+"vi": "Nếu anh dám sinh cho tôi một đứa con..."
+},
+{
+"start": 76.17,
+"end": 77.17,
+"zh": "我就敢把你物理消灭了。",
+"en": "I dare to physically destroy you.",
+"y": 0.7525,
+"vi": "Tôi dám cả tay không để ý đến việc bạn có thể bị tiêu diệt."
+},
+{
+"start": 77.17,
+"end": 77.67,
+"zh": "哎哟，",
+"en": "Ouch,",
+"y": 0.75015625,
+"vi": "Ôi,"
+},
+{
+"start": 77.67,
+"end": 78.67,
+"zh": "哪能啊，",
+"en": "No way!",
+"y": 0.7525,
+"vi": "Không đời nào!"
+},
+{
+"start": 78.67,
+"end": 79.67,
+"zh": "我们又不是小孩子了，",
+"en": "We're not children anymore.",
+"y": 0.75328125,
+"vi": "Chúng ta không còn là trẻ con nữa."
+},
+{
+"start": 79.67,
+"end": 81.17,
+"zh": "安全措施做得非常好",
+"en": "The safety measures are very well done.",
+"y": 0.7525,
+"vi": "Các biện pháp an toàn rất tốt."
+},
+{
+"start": 81.17,
+"end": 82.67,
+"zh": "除非买了假冒伪劣产品",
+"en": "Unless you bought counterfeit or substandard products,",
+"y": 0.7509375,
+"vi": "Trừ khi bạn mua phải hàng giả hoặc sản phẩm kém chất lượng."
+},
+{
+"start": 82.67,
+"end": 83.67,
+"zh": "要不然绝对不会出意外的。",
+"en": "Otherwise, there would never have been any accidents.",
+"y": 0.7532812499999999,
+"vi": "Nếu không thì sẽ chẳng bao giờ xảy ra tai nạn nào."
+},
+{
+"start": 86.17,
+"end": 86.67,
+"zh": "老妈，",
+"en": "Mom,",
+"y": 0.75015625,
+"vi": "Mẹ,"
+},
+{
+"start": 86.67,
+"end": 87.17,
+"zh": "您，",
+"en": "you,",
+"y": 0.7478125,
+"vi": "Bạn,"
+},
+{
+"start": 87.17,
+"end": 88.17,
+"zh": "您这就不对了啊",
+"en": "That's not right of you.",
+"y": 0.75171875,
+"vi": "Bạn làm vậy không đúng."
+},
+{
+"start": 88.17,
+"end": 89.17,
+"zh": "您套我话",
+"en": "ocom You're trying to trick me into revealing information.",
+"y": 0.724375,
+"vi": "Bạn đang cố lừa tôi nói điều này."
+},
+{
+"start": 89.67,
+"end": 90.67,
+"zh": "我套你什么话了？",
+"en": "What did I try to get out of you?",
+"y": 0.7525,
+"vi": "Tôi đã cố gắng moi thông tin gì từ bạn?"
+},
+{
+"start": 91.17,
+"end": 92.17,
+"zh": "自己说个没完。",
+"en": "He just kept talking.",
+"y": 0.7509374999999999,
+"vi": "Anh ta cứ nói mãi."
+},
+{
+"start": 92.67,
+"end": 93.17,
+"zh": "行，",
+"en": "OK,",
+"y": 0.7509374999999999,
+"vi": "ĐƯỢC RỒI,"
+},
+{
+"start": 93.17,
+"end": 94.17,
+"zh": "我不说话了，",
+"en": "I stopped talking.",
+"y": 0.75171875,
+"vi": "Tôi ngừng nói."
+},
+{
+"start": 94.17,
+"end": 94.67,
+"zh": "我当哑巴，",
+"en": "I'll pretend to be mute.",
+"y": 0.7525,
+"vi": "Tôi sẽ giả vờ câm."
+},
+{
+"start": 94.67,
+"end": 95.17,
+"zh": "行了吧。",
+"en": "mo.isounsod Alright.",
+"y": 0.7103124999999999,
+"vi": "Được rồi."
+},
+{
+"start": 194.72,
+"end": 195.15,
+"zh": "好了好了,",
+"en": "Okay, okay.",
+"vi": "Được rồi, được rồi.",
+"y": 0.7590063625574112
+},
+{
+"start": 195.15,
+"end": 196.03,
+"zh": "别跟她废话了。",
+"en": "Stop wasting your breath on her",
+"vi": "Đừng phí lời nói của anh ta nữa.",
+"y": 0.7588449919223785
+},
+{
+"start": 196.28,
+"end": 197.02,
+"zh": "你等一下,",
+"en": "Wait a minute.",
+"vi": "Hãy đợi một chút,",
+"y": 0.7575037510693072
+},
+{
+"start": 197.02,
+"end": 198.02,
+"zh": "我上个厕所。",
+"en": "I need to use the restroom.",
+"vi": "Tôi đi vệ sinh.",
+"y": 0.7588005074858665
 }
 ]
 }

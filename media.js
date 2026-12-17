@@ -1,11 +1,11 @@
 // Mode Video + Hình ảnh của Kho Truyện (2026-12-07) — giao diện / cách xem theo Local Cinema (public/app.js).
 // Drive chết ⇒ không còn file: chỉ có LINK media (tool zzz/Python/_media_link lấy về), story_server.py (cổng 9999)
 // trả danh mục + làm proxy (gắn Referer / cookie nguồn, viết lại m3u8). Không dò được server ⇒ ẩn 2 nút mode.
-// Route: #/video?f=&q=&g=&sort=&page=&seed=&only=   #/video/watch/<id>   #/video/history?tab=   #/video/fav?tab=
+// Route: #/video?f=&q=&g=&sort=&page=&seed=&only=   #/video/watch/<id>   #/video/history?tab=   #/video/fav?s=<nguồn>
 //        #/img?...   #/img/manga/<id> (chi tiết truyện chia chương)   #/img/view/<id>?c=<chương>&p=<trang>
 //        #/img/history   #/img/fav     (trình đọc + trang chi tiết: ireader.js)
 // Lịch sử dùng chung hist (history.js, đồng bộ Gist): khoá "m:<id>" = { pos: giây / số trang, d: tổng, t: lúc lưu },
-// yêu thích "fav:m:<id>".
+// yêu thích "fav:m:<id>" (phim nhiều tập: "fav:m:drama:<nguồn>:<mã bộ>" — chung cả bộ).
 // GitHub Pages (https) ⇒ dò server trên CHÍNH máy đang mở (127.0.0.1 — Chrome / Edge / Firefox cho trang https gọi localhost);
 // điện thoại mở link Pages ⇒ dùng link Cloudflare Tunnel (_Tool/10. Mo Video Anh cho dien thoai.bat ⇒ tunnel.py ghi
 // {url, key} vào Gist đồng bộ lịch sử; history.js đọc ⇒ mServerSet). Qua tunnel mọi lời gọi phải kèm ?k=<mã khoá>.
@@ -38,6 +38,8 @@ const M_SORTS = {
   video: { name: 'Tên A-Z', new: 'Mới nhất', old: 'Cũ nhất', views: 'Xem nhiều', likes: 'Thích nhiều', long: 'Dài nhất', short: 'Ngắn nhất', random: 'Ngẫu nhiên' },
   img: { name: 'Tên A-Z', new: 'Mới nhất', old: 'Cũ nhất', many: 'Nhiều ảnh', few: 'Ít ảnh', random: 'Ngẫu nhiên' },
 };
+// Cặp sắp xếp ngược chiều gộp thành 1 nút (anh Thai 2026-12-17: ảnh): nút hiện chiều đang chọn, bấm lần nữa ⇒ đảo chiều
+const M_SORT_PAIR = { img: { new: 'old', many: 'few' }, video: { new: 'old', long: 'short' } };
 const M_PER = { video: 24, img: 30 };
 const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai' };
 
@@ -49,6 +51,14 @@ const M_SORTED = new WeakMap();
 const mByName = (arr) => { let s = M_SORTED.get(arr); if (!s) M_SORTED.set(arr, (s = [...arr].sort(mNat))); return s; };
 // Phim nhiều tập (huangguoai, anh Thai 2026-12-10): tập có drama + ep ⇒ danh sách gộp thành 1 thẻ bộ phim,
 // trang xem có lưới chọn tập. M.data.video.eps: khoá bộ ⇒ [tập] xếp theo số tập.
+// HentaiVS (2026-12-17): nguồn không có mã bộ, chỉ có tên bộ (series) + ep ⇒ lấy tên bộ làm mã (bỏ hoa thường, khoảng trắng,
+// gạch nối, dấu !; mã hoá vì nằm trong thuộc tính HTML / khoá hist). Bộ chỉ có 1 tập ⇒ vẫn hiện như video thường.
+const M_SERIES_SRC = new Set(['hentaivs']);
+function mDramaFill(v) {
+  if (v.drama || !v.series || !M_SERIES_SRC.has(v.src)) return;
+  v.drama = encodeURIComponent(v.series.toLowerCase().replace(/[\s\-_!]+/g, ' ').trim());
+  v.dname = v.series; v._ser = 1;
+}
 const mDramaKey = (v) => (v.drama ? v.src + ':' + v.drama : '');
 // Tập mở khi bấm thẻ bộ: tập xem gần nhất (xem hết ⇒ tập kế), chưa xem tập nào ⇒ tập 1
 function mDramaPick(eps) {
@@ -61,12 +71,12 @@ function mDramaCollapse(list) {
   const seen = new Set(), out = [];
   for (const v of list) {
     const k = mDramaKey(v), eps = k && M.data.video?.eps.get(k);
-    if (!eps) { out.push(v); continue; }
+    if (!eps || (v._ser && eps.length === 1)) { out.push(v); continue; }
     if (seen.has(k)) continue;
     seen.add(k);
     const rep = mDramaPick(eps);
     const upd = Math.max(...eps.map((x) => x.upd || 0)); // ngày phim ra tập mới (nguồn ghi) ⇒ sắp "Mới nhất" / "Cũ nhất"
-    out.push({ ...rep, title: rep.dname || rep.title, dur: null, at: Math.max(...eps.map((x) => x.at || 0)), upd: upd || rep.upd, _eps: eps, _rep: rep });
+    out.push({ ...rep, title: rep.dname || rep.title, dur: null, _dur: Math.max(...eps.map((x) => x.dur || 0)), views: Math.max(...eps.map((x) => x.views || 0)), likes: Math.max(...eps.map((x) => x.likes || 0)), at: Math.max(...eps.map((x) => x.at || 0)), upd: upd || rep.upd, _eps: eps, _rep: rep });
   }
   return out;
 }
@@ -95,6 +105,32 @@ function mSave(id, pos, d, img = false) {
   histSet('m:' + id, { pos, d, img: img || undefined });
 }
 const mFavOn = (id) => favOn('m:' + id);
+// Phim nhiều tập: ♡ chung cả bộ (anh Thai 2026-12-17) — khoá hist "fav:m:drama:<nguồn>:<mã bộ>"; video / bộ ảnh khác: theo id
+const mFavId = (v) => (v.drama ? 'drama:' + mDramaKey(v) : v.id);
+// ♡ từng tập (bản cũ, hoặc máy khác chưa cập nhật đồng bộ về) ⇒ dồn vào ♡ của bộ. Bộ bị bỏ ♡ sau đó ⇒ không bật lại
+function mFavMoveEps(byId) {
+  let changed = false;
+  for (const u of favList()) {
+    const v = u.startsWith('m:') && byId.get(u.slice(2));
+    if (!v || !v.drama) continue;
+    const to = 'fav:m:' + mFavId(v), t = hist['fav:' + u].t, cur = hist[to];
+    if (!cur || (!cur.on && (cur.t || 0) < t)) hist[to] = { on: true, t };
+    hist['fav:' + u] = { on: false, t: Date.now() };
+    changed = true;
+  }
+  if (!changed) return;
+  lsSet('hist', JSON.stringify(hist));
+  syncSoon();
+  document.querySelectorAll('.mv [data-mt="fav"]').forEach((b) => b.classList.toggle('on', mFavOn(b.dataset.mk)));
+}
+// Nút ♡ trên header ⇒ trang Yêu thích lọc sẵn theo nguồn đang xem (src = tên thư mục gốc của nguồn; rỗng ⇒ tất cả)
+const mFavHref = (kind, src, page) => {
+  const p = new URLSearchParams();
+  if (src) p.set('s', src);
+  if (page && page !== 1) p.set('page', page); // page có thể là '__P__' (mẫu của ô nhảy trang, mPager)
+  return KINDS[kind].base + '/fav' + (p.size ? '?' + p : '');
+};
+const mSrcOf = (v) => (v && v.f ? v.f.split('/')[0] : '');
 function mToggle(type, id) {
   const on = favToggle('m:' + id);
   document.querySelectorAll(`.mv [data-mt="${type}"][data-mk="${id}"]`).forEach((b) => b.classList.toggle('on', on));
@@ -169,6 +205,7 @@ function mLoad(kind) {
     for (const v of list) {
       v.f0 = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
       if (v.upd != null) v.upd = mSec(v.upd);
+      mDramaFill(v);
     }
     return mFold(kind, list);
   }).catch((e) => { M.loading[kind] = null; if (M.data[kind]) return M.data[kind]; throw e; }));
@@ -201,6 +238,7 @@ function mFold(kind, list) {
   for (const v of list) { const k = mDramaKey(v); if (k) (eps.get(k) || eps.set(k, []).get(k)).push(v); }
   for (const a of eps.values()) a.sort((x, y) => (x.ep || 0) - (y.ep || 0));
   M.data[kind] = { all: list, byId: new Map(list.map((v) => [v.id, v])), tree, eps };
+  mFavMoveEps(M.data[kind].byId);
   return M.data[kind];
 }
 const mRefold = () => { for (const k of Object.keys(M.data)) if (M.data[k]) mFold(k, M.data[k].all); };
@@ -326,7 +364,7 @@ function mCardHtml(v, showFolder, extraSub = '') {
   return `<a class="mcard" href="#/video/watch/${v.id}" data-id="${v.id}">
     <div class="thumb">
       <img data-thumb="${esc(mThumb(v))}" alt="">${v.thumb ? '' : icon('film')}
-      ${mFavBtn(v.id)}
+      ${mFavBtn(mFavId(v))}
       ${isNewV ? '<span class="badge left">MỚI</span>' : ''}
       ${v._eps ? `<span class="badge">${v._eps.length} tập</span>` : v.dur ? `<span class="badge">${mDur(v.dur)}</span>` : ''}
       ${pct ? `<span class="progress" style="width:${pct}%"></span>` : ''}
@@ -504,7 +542,7 @@ function mShowMenu(card, x, y) {
   const v = M.data[kind] && M.data[kind].byId.get(card.dataset.id);
   if (!v) return;
   mMenu.innerHTML = `<div class="cm-t">${esc(v.title)}</div>
-    <button data-a="fav">${icon('heart', 'sm')} ${mFavOn(v.id) ? 'Bỏ yêu thích' : 'Yêu thích'}</button>
+    <button data-a="fav">${icon('heart', 'sm')} ${mFavOn(mFavId(v)) ? 'Bỏ yêu thích' : 'Yêu thích'}${v.drama && !(v._ser && M.data.video.eps.get(mDramaKey(v))?.length === 1) ? ' cả bộ' : ''}</button>
     ${mH(v.id) ? `<button data-a="rm">${icon('x', 'sm')} Xoá khỏi lịch sử</button>` : ''}
     <button data-a="mv">${icon('folder', 'sm')} Chuyển vào thư mục…</button>
     ${v.page || v.pg ? `<button data-a="src">${icon('globe', 'sm')} Mở trang nguồn</button>` : ''}`;
@@ -514,7 +552,7 @@ function mShowMenu(card, x, y) {
   mMenu.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     mMenuClose();
     const a = b.dataset.a;
-    if (a === 'fav') mToggle(a, v.id);
+    if (a === 'fav') mToggle(a, mFavId(v));
     else if (a === 'rm') { histDel(['m:' + v.id]); mRoute(); }
     else if (a === 'src' && v.page) window.open(v.page, '_blank', 'noopener');
     else if (a === 'src') {
@@ -557,6 +595,17 @@ document.addEventListener('contextmenu', (e) => {
 const M_GENRE_TOP = 16;
 // Bộ lọc theo trường của nguồn (hentaivs: Kiểm duyệt / Loại phim / Năm) — đặt từ link ở trang chi tiết video
 const M_FACETS = [['censor', 'Kiểm duyệt'], ['vtype', 'Loại phim'], ['year', 'Năm']];
+function mSortTabs(kind, sort, modelMode, link) {
+  const sorts = M_SORTS[kind], pair = M_SORT_PAIR[kind] || {};
+  const back = Object.fromEntries(Object.entries(pair).map(([a, b]) => [b, a]));
+  return Object.keys(sorts).filter((k) => !back[k]).map((k) => {
+    const alt = pair[k], on = !modelMode && (sort === k || sort === alt);
+    const cur = on && sort === alt ? alt : k;               // chiều đang hiện trên nút
+    const to = on && alt ? (sort === k ? alt : k) : k;      // bấm nút đang chọn ⇒ đảo chiều
+    const ic = k === 'random' ? icon('shuffle', 'sm') + ' ' : '';
+    return `<a class="tab ${on ? 'active' : ''}" href="${esc(link({ sort: to, page: 1, seed: to === 'random' ? mNewSeed() : '' }))}"${alt ? ` title="Bấm lần nữa để đảo chiều"` : ''}>${ic}${sorts[cur]}${alt ? ' ⇅' : ''}</a>`;
+  }).join('');
+}
 function mRenderList(kind, params, root) {
   const { all, tree } = M.data[kind], PER = mFitPer(kind, root), K = KINDS[kind];
   const f = tree.has(params.get('f') || '') ? params.get('f') || '' : '';
@@ -585,7 +634,7 @@ function mRenderList(kind, params, root) {
   const cmp = {
     new: (a, b) => (b.upd || b.at || 0) - (a.upd || a.at || 0), old: (a, b) => (a.upd || a.at || 0) - (b.upd || b.at || 0),
     views: (a, b) => (b.views || 0) - (a.views || 0), likes: (a, b) => (b.likes || 0) - (a.likes || 0),
-    long: (a, b) => (b.dur || 0) - (a.dur || 0), short: (a, b) => (a.dur || 1e9) - (b.dur || 1e9),
+    long: (a, b) => (b.dur || b._dur || 0) - (a.dur || a._dur || 0), short: (a, b) => (a.dur || a._dur || 1e9) - (b.dur || b._dur || 1e9),
     many: (a, b) => (b.count || 0) - (a.count || 0), few: (a, b) => (a.count || 1e9) - (b.count || 1e9),
   }[sort];
   const seed = sort === 'random' ? +params.get('seed') || 1 : '';
@@ -640,7 +689,7 @@ function mRenderList(kind, params, root) {
       ${subs.length && directCount ? `<label class="toggle"><input type="checkbox" id="mOnly" ${only ? 'checked' : ''}> Chỉ thư mục này (${directCount})</label>` : ''}
       <label class="toggle"><input type="checkbox" id="mHideDone" ${hideDone ? 'checked' : ''}> ${kind === 'img' ? 'Ẩn bộ đã đọc' : 'Ẩn video đã xem'}</label>
       <span class="spacer"></span>
-      <div class="tabs">${mModelTabHtml(kind, f, modelMode)}${Object.entries(sorts).map(([k, l]) => `<a class="tab ${k === sort && !modelMode ? 'active' : ''}" href="${esc(link({ sort: k, page: 1, seed: k === 'random' ? mNewSeed() : '' }))}">${k === 'random' ? icon('shuffle', 'sm') + ' ' : ''}${l}</a>`).join('')}</div>
+      <div class="tabs">${mModelTabHtml(kind, f, modelMode)}${mSortTabs(kind, sort, modelMode, link)}</div>
     </div>
     ${facetHtml}
     ${modelMode ? '' : tagHtml}
@@ -711,21 +760,33 @@ function mRenderHistory(kind, params, root) {
   };
 }
 function mRenderFav(kind, params, root) {
-  const K = KINDS[kind], { byId } = M.data[kind], PER = mFitPer(kind, root);
-  const favs = favList().filter((u) => u.startsWith('m:') && byId.has(u.slice(2))).map((u) => byId.get(u.slice(2)));
-  const list = favs, models = kind === 'img' ? mModelFavs(kind) : [];
+  const K = KINDS[kind], { byId, eps } = M.data[kind], PER = mFitPer(kind, root);
+  const item = (u) => { // khoá ♡ ⇒ thẻ; ♡ bộ phim ⇒ thẻ gộp cả bộ
+    if (!u.startsWith('m:drama:')) return u.startsWith('m:') && byId.get(u.slice(2));
+    const e = eps.get(u.slice(8));
+    return e && mDramaCollapse([e[0]])[0];
+  };
+  const favAll = favList().map(item).filter(Boolean), modelAll = kind === 'img' ? mModelFavs(kind) : [];
+  const cnt = new Map(); // nguồn ⇒ số mục yêu thích
+  for (const x of [...favAll.map(mSrcOf), ...modelAll.map((p) => p.split('/')[0])]) cnt.set(x, (cnt.get(x) || 0) + 1);
+  const src = M.data[kind].tree.has(params.get('s') || '') ? params.get('s') || '' : '';
+  if (src && !cnt.has(src)) cnt.set(src, 0);
+  const list = src ? favAll.filter((v) => mSrcOf(v) === src) : favAll;
+  const models = src ? modelAll.filter((p) => p.split('/')[0] === src) : modelAll;
+  const tab = (x, label, n) => `<a class="tab ${x === src ? 'active' : ''}" href="${esc(mFavHref(kind, x))}">${esc(label)} <span class="gn">${n}</span></a>`;
+  const srcTabs = cnt.size > 1 || src ? `<div class="tabs genres" style="margin:4px 0 14px">${tab('', 'Tất cả', favAll.length + modelAll.length)}${[...cnt].sort((a, b) => b[1] - a[1] || M_COLL.compare(a[0], b[0])).map(([x, n]) => tab(x, x, n)).join('')}</div>` : '';
   const alts = new Map();
   for (const p of models) for (const [k, v] of mModelCovers(kind, p.slice(0, p.lastIndexOf('/')))) if (k === p) alts.set(k, v);
   const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(Math.max(1, +params.get('page') || 1), pages);
-  const link = (o) => K.base + '/fav?' + new URLSearchParams({ page: cur, ...o });
   root.innerHTML = `
     ${mCrumbs(kind, '', 'Yêu thích')}
+    ${srcTabs}
     ${models.length ? `<h2 class="section-h">${icon('user', 'sm')} Người mẫu yêu thích (${models.length})</h2>
       <div class="mgrid album">${models.map((p) => mModelCardHtml(kind, p, alts)).join('')}</div>` : ''}
-    <div class="toolbar"><h1>${icon('heart')} Yêu thích</h1><span class="count">${favs.length} ${K.unit}</span></div>
+    <div class="toolbar"><h1>${icon('heart')} Yêu thích${src ? ' · ' + esc(src) : ''}</h1><span class="count">${list.length} ${K.unit}</span></div>
     ${list.length ? `<div class="mgrid${kind === 'img' ? ' album' : ''}">${list.slice((cur - 1) * PER, cur * PER).map((v) => mItem(kind, v, true)).join('')}</div>`
-      : models.length ? '' : `<div class="empty">Chưa có mục yêu thích nào.<br><small>Bấm ♡ trên thẻ, hoặc giữ thẻ / chuột phải.</small></div>`}
-    ${mPager(cur, pages, (n) => link({ page: n }))}`;
+      : models.length ? '' : `<div class="empty">Chưa có mục yêu thích nào${src ? ' ở ' + esc(src) : ''}.<br><small>Bấm ♡ trên thẻ, hoặc giữ thẻ / chuột phải.</small></div>`}
+    ${mPager(cur, pages, (n) => mFavHref(kind, src, n))}`;
   mBindPager(root);
   mWatchThumbs(root);
 }
@@ -1135,10 +1196,11 @@ function mSubSame(a, b) {
   for (let i = 0; i < a.length; i++) d += a[i] ^ b[i];
   return d <= Math.max(20, a.length * 0.002);
 }
-async function mSubLens(cv) {
+async function mSubLens(cv, id = '') {
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8));
   // text/plain ⇒ request "đơn giản", không preflight CORS (server khác cổng / tunnel)
-  const r = await fetch(mU('/media/lens/sub'), { method: 'POST', body: new Blob([blob], { type: 'text/plain' }) });
+  // ?v=<id phim>: server nhớ chữ đứng yên suốt phim (logo chìm) theo từng phim ⇒ tự bỏ (sub_wm.Static)
+  const r = await fetch(mU('/media/lens/sub' + (id ? '?v=' + encodeURIComponent(id) : '')), { method: 'POST', body: new Blob([blob], { type: 'text/plain' }) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
   return j;
@@ -1278,7 +1340,7 @@ function mAheadSub(vid, id, covered, add, status) {
     if (last && last !== 1 && mSubSame(g.mask, last)) return;
     last = g.mask;
     inflight++;
-    const p = mSubLens(cv).catch(() => null).finally(() => { inflight--; });
+    const p = mSubLens(cv, id).catch(() => null).finally(() => { inflight--; });
     chain = chain.then(() => p).then((j) => {
       if (my !== gen) return;
       if (!j) { flushNow(t); a = t; cur = null; return; }   // Lens lỗi ⇒ đoạn này không tính là đã có
@@ -1403,7 +1465,7 @@ function mLiveSub(vid, track, id, covered, status, onText) {
     busy++;
     const t0 = vid.currentTime, my = ++seq;
     try {
-      const j = await mSubLens(cv);
+      const j = await mSubLens(cv, id);
       status('');
       if (M.vid !== vid || vid.seeking || Math.abs(vid.currentTime - t0) > 8) return;  // đã tua đi chỗ khác
       if (my < shownSeq || (covered && covered(vid.currentTime))) return;   // ảnh chụp sau đã về trước / file đã có đoạn này
@@ -1468,7 +1530,7 @@ function mWatchCard(v) {
   const field = (label, body) => body ? `<div class="vc-f"><div class="vc-h">${label}</div><div class="vc-v">${body}</div></div>` : '';
   const grid = [['vtype', 'Loại phim'], ['censor', 'Kiểm duyệt'], ['year', 'Năm phát hành']].filter(([k]) => v[k] != null && v[k] !== '')
     .map(([k, l]) => field(l, `<a href="${L({ [k]: v[k] })}">${esc(v[k])}</a>`)).join('');
-  const more = (v.series ? field('Xem trọn bộ', `<a href="${L({ q: v.series, sort: 'name' })}">${esc(v.series)}</a>`) : '')
+  const more = (v.series && !v._ser ? field('Xem trọn bộ', `<a href="${L({ q: v.series, sort: 'name' })}">${esc(v.series)}</a>`) : '')
     + field('Tên khác', (v.alt || []).map(esc).join(' · '))
     + field('Tags', links(v.keywords))
     + (grid ? `<div class="vc-grid">${grid}</div>` : '')
@@ -1500,6 +1562,7 @@ function mLiteItem(j) {
   const o = histGet('mf:' + j.id);
   j.f = o && o.f && o.f.split('/')[0] === j.f0.split('/')[0] ? o.f : j.f0;
   if (j.upd != null) j.upd = mSec(j.upd);
+  mDramaFill(j);
   j._full = 1;
   return j;
 }
@@ -1517,6 +1580,7 @@ async function mRenderWatch(id, root, lite, load) {
     } catch (e) {}
     if (!location.hash.startsWith('#/video/watch/' + id)) return; // đã rời trang trong lúc chờ
   }
+  $('favBtn').href = mFavHref('video', mSrcOf(v) || mSrcOf({ f: v.f0 })); // mở thẳng trang xem (chưa có danh sách)
   const dk = mDramaKey(v);
   let eps, prev, next, all;
   const nav = () => { // cần danh sách (M.data.video)
@@ -1533,7 +1597,7 @@ async function mRenderWatch(id, root, lite, load) {
   };
   if (M.data.video) nav();
   const epCls = (x) => x === v ? 'on' : mDone(mH(x.id)) ? 'done' : mPartial(mH(x.id)) ? 'part' : '';
-  const epsOf = () => eps ? `<div class="eps"><div class="eps-h">Chọn tập <span>${eps.length} tập</span></div>
+  const epsOf = () => eps && !(v._ser && eps.length === 1) ? `<div class="eps"><div class="eps-h">Chọn tập <span>${eps.length} tập</span></div>
     <div class="ep-grid">${eps.map((x) => `<a class="ep ${epCls(x)}" href="#/video/watch/${x.id}" title="${esc(x.title)}">${x.ep}</a>`).join('')}</div></div>` : '';
   const epsHtml = `<div id="mEps">${epsOf()}</div>`;
   root.innerHTML = `
@@ -1541,7 +1605,7 @@ async function mRenderWatch(id, root, lite, load) {
     <div class="watch">
       <div>
         <div class="player" id="mPlayerBox"></div>
-        <div class="wtop"><h1>${esc(v.title)}</h1><div class="wtop-r"><span class="resume-note" id="mResumeNote" hidden></span><span class="msubs"><button class="icon-btn msub-mv" id="mSubUp" type="button" hidden title="Đưa phụ đề lên" aria-label="Đưa phụ đề lên">${icon('chevronUp')}</button><button class="icon-btn msub-mv" id="mSubDn" type="button" hidden title="Đưa phụ đề xuống" aria-label="Đưa phụ đề xuống">${icon('chevronDown')}</button><button class="icon-btn" id="mSubBtn" type="button" hidden>CC</button><button class="icon-btn" id="mSubTts" type="button" hidden title="Đọc to phụ đề tiếng Việt bằng giọng Google (phim nhỏ tiếng khi đang đọc)">${icon('speech')}</button></span>${mFavBtn(v.id, 'icon-btn', ' Yêu thích')}</div></div>
+        <div class="wtop"><h1>${esc(v.title)}</h1><div class="wtop-r"><span class="resume-note" id="mResumeNote" hidden></span><span class="msubs"><button class="icon-btn msub-mv" id="mSubUp" type="button" hidden title="Đưa phụ đề lên" aria-label="Đưa phụ đề lên">${icon('chevronUp')}</button><button class="icon-btn msub-mv" id="mSubDn" type="button" hidden title="Đưa phụ đề xuống" aria-label="Đưa phụ đề xuống">${icon('chevronDown')}</button><button class="icon-btn" id="mSubBtn" type="button" hidden>CC</button><button class="icon-btn" id="mSubTts" type="button" hidden title="Đọc to phụ đề tiếng Việt bằng giọng Google (phim nhỏ tiếng khi đang đọc)">${icon('speech')}</button></span>${mFavBtn(mFavId(v), 'icon-btn', ' Yêu thích')}</div></div>
         ${epsHtml}
         ${mWatchCard(v)}
         ${mComments(v)}
@@ -1727,6 +1791,7 @@ async function mRoute() {
     if (location.hash !== h) return; // đã chuyển trang trong lúc tải
   }
   const key = kind + '|' + (page || '') + '|' + (id || '');
+  $('favBtn').href = mFavHref(kind, id ? mSrcOf(M.data[kind].byId.get(id)) : params.get(page === 'fav' ? 's' : 'f')?.split('/')[0]);
   if (page === 'watch') { if (key !== mLastKey || !M.hp) { mDestroyPlayer(); await mRenderWatch(id, root); } }
   else if (page === 'view') irOpen(M.data.img, id, params, root);
   else if (page === 'manga') irManga(M.data.img, id, root);

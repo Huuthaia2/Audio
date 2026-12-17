@@ -142,7 +142,7 @@ def _scan(vs, iid, url, hdr, W, H, dur, start, j):
         for t, img in gen:
             n += 1
             j['pos'] = t
-            row = rd.row(img)
+            row = rd.row(img, t)
             rows.append((t, *row))
             want = j['want']
             stop = (j['stop'] or time.time() - j['ping'] > IDLE

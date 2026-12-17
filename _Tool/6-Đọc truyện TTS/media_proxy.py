@@ -207,6 +207,18 @@ def _public_host(url):
         return False
 
 
+def _public_src(src, url):
+    """_public_host, nhưng link ảnh trên host cũ đã chết của nguồn (adapter.OLD_IMG_HOSTS) ⇒ xét host mới media_url() đổi sang.
+    2026-12-16: pic.jshdwz.cn bị xoá khỏi DNS ⇒ xét host cũ là 400 'bad url' trước khi kịp đổi, mất hết ảnh bìa huangguoai."""
+    ad = adapter(src)
+    try:
+        if ad is not None and urlparse(url).hostname in getattr(ad, 'OLD_IMG_HOSTS', ()):
+            url = ad.media_url(url, MEDIA_DIR) or url
+    except Exception as e:
+        print(f'[media] media_url({src}) lỗi: {e}')
+    return _public_host(url)
+
+
 _tls = threading.local()
 
 
@@ -1076,6 +1088,11 @@ def _resolve(h, iid):
     except Exception as e:
         print(f'[media] resolve {it["src"]} lỗi: {e}')
         r = None
+    if (not r or not r.get('media')) and it.get('media2'):
+        # Không lấy lại được link chính (viet69 2026-12-17: player googlevideo báo "Movie id is not valid") ⇒ dùng
+        # link phụ server 2 (cd-vs HLS, không hết hạn); dòng ghi lại vẫn giữ media2 nên lần sau còn dùng được
+        print(f'[media] resolve {it["src"]} {iid}: link chính chết ⇒ dùng media2')
+        r = {'media': it['media2'], 'kind': it.get('kind2') or 'mp4'}
     if not r or not r.get('media'):
         _json(h, {'error': 'Không lấy được link mới'}, 502)
         return
@@ -1115,7 +1132,7 @@ def _patch_after_append(kind, path, before, line):
 
 
 def _proxy(h, src, url, seg='', key='', hlsjs=False):
-    if not url or not _public_host(url):
+    if not url or not _public_src(src, url):
         _send(h, 400, b'bad url', 'text/plain')
         return
     # e-hentai: file bộ lưu link TRANG ảnh (không hết hạn) ⇒ adapter mở trang lấy link ảnh thật (nhớ RAM + lấy trước trang kế)
@@ -1239,7 +1256,7 @@ THUMB_BAD_TTL = 1800    # hỏng ⇒ 30 phút sau mới thử lại nguồn
 
 
 def _thumb(h, src, url):
-    if not url or not _public_host(url):
+    if not url or not _public_src(src, url):
         _send(h, 400, b'bad url', 'text/plain')
         return
     k = hashlib.sha1(f'{src}|{url}'.encode('utf-8')).hexdigest()

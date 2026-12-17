@@ -42,7 +42,7 @@
 ],
 [
 485.7,
-517.7
+520.28
 ],
 [
 522.89,
@@ -53,18 +53,10 @@
 582.96
 ]
 ],
-"made": 1797084396,
+"made": 1797528251,
 "segs": [
 {
 "start": 140.1,
-"end": 141.1,
-"zh": "",
-"en": "Come on.",
-"vi": "Cố lên.",
-"y": null
-},
-{
-"start": 141.1,
 "end": 142.1,
 "zh": "",
 "en": "Come on.",
@@ -265,14 +257,6 @@
 },
 {
 "start": 234.87,
-"end": 238.61,
-"zh": "",
-"en": "I know you're not like her. You're a total sweetheart.",
-"vi": "Tôi biết bạn không giống cô ấy. Bạn là một người rất tốt bụng.",
-"y": null
-},
-{
-"start": 238.61,
 "end": 240.11,
 "zh": "",
 "en": "I know you're not like her. You're a total sweetheart.",
@@ -457,14 +441,6 @@
 },
 {
 "start": 412.48,
-"end": 412.59,
-"zh": "",
-"en": "Yeah, one last time, we haven't had a proper goodbye",
-"vi": "Vâng, lần cuối cùng, chúng ta vẫn chưa có một lời tạm biệt đúng nghĩa.",
-"y": null
-},
-{
-"start": 412.59,
 "end": 415.23,
 "zh": "",
 "en": "Yeah, one last time, we haven't had a proper goodbye",
@@ -473,14 +449,6 @@
 },
 {
 "start": 415.23,
-"end": 415.33000000000004,
-"zh": "",
-"en": "Just once and that's it.",
-"vi": "Chỉ một lần duy nhất và thế là đủ.",
-"y": null
-},
-{
-"start": 415.31,
 "end": 416.54,
 "zh": "",
 "en": "Just once and that's it.",
@@ -489,14 +457,6 @@
 },
 {
 "start": 418.98,
-"end": 419.08000000000004,
-"zh": "",
-"en": "Just farewell sex.",
-"vi": "Vừa chia tay tình dục.",
-"y": null
-},
-{
-"start": 418.99,
 "end": 420.49,
 "zh": "",
 "en": "Just farewell sex.",
@@ -656,6 +616,14 @@
 "y": null
 },
 {
+"start": 518.29,
+"end": 520.28,
+"zh": "",
+"en": "Yeah, I remember, I remember.",
+"vi": "Vâng, tôi nhớ, tôi nhớ.",
+"y": null
+},
+{
 "start": 533.51,
 "end": 534.76,
 "zh": "",
@@ -664,23 +632,7 @@
 "y": null
 },
 {
-"start": 534.76,
-"end": 536.76,
-"zh": "",
-"en": "Co because.ZE",
-"vi": "có bởi vì.ZE",
-"y": null
-},
-{
 "start": 538.01,
-"end": 538.76,
-"zh": "",
-"en": "Mom came in",
-"vi": "Mẹ bước vào",
-"y": null
-},
-{
-"start": 538.76,
 "end": 539.26,
 "zh": "",
 "en": "Mom came in",
@@ -729,14 +681,6 @@
 },
 {
 "start": 562.01,
-"end": 566.26,
-"zh": "",
-"en": "Yeah, that was me... I just stubbed my toe on the door...",
-"vi": "Ừ, là tôi đấy... Tôi chỉ vô tình va ngón chân vào cửa thôi...",
-"y": null
-},
-{
-"start": 566.26,
 "end": 567.01,
 "zh": "",
 "en": "Yeah, that was me... I just stubbed my toe on the door...",
