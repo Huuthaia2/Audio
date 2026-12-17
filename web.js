@@ -8,6 +8,26 @@
 const webGoHref = (u) => '#/web/go?' + new URLSearchParams({ u });
 const webBrowseHref = (u) => '#/web/browse?' + new URLSearchParams({ u });
 const wLs = { get: (k, d) => lsGet(k) ?? d, set: lsSet };
+// Danh sách chương nằm riêng trên từng server (web_data) ⇒ PC / S21 không thấy của nhau (anh Thai 2026-12-18).
+// Mỗi lần đọc 1 chương ghi thêm "w:<id>" = {u, ti, h, st, n} vào hist (đồng bộ Gist như tiến độ) ⇒ trang Web gộp danh sách
+// server với các chương đã đọc ở máy / server khác; bấm chương server này chưa có ⇒ mở theo link (server tải lại).
+// id chương = sha1(link) (web_mode._cid) ⇒ cùng id trên mọi server ⇒ tiến độ "m:<id>" khớp luôn.
+function webRemember(c) {
+  const o = histGet('w:' + c.id);
+  if (o && o.u === c.url && o.ti === c.title && Date.now() - (o.t || 0) < 60e3) return;
+  histSet('w:' + c.id, { u: c.url, ti: c.title, h: c.host, st: c.story || undefined, n: c.count });
+}
+function webSynced(list) {
+  const have = new Set(list.map((c) => c.id));
+  const at = (c) => Math.max(histGet('w:' + c.id)?.t || 0, histGet('m:' + c.id)?.t || 0);
+  const extra = Object.entries(hist).filter(([k, h]) => k.startsWith('w:') && !h.del && h.u && !have.has(k.slice(2)))
+    .map(([k, h]) => ({ id: k.slice(2), url: h.u, title: h.ti || h.u, host: h.h || '', story: h.st, count: h.n || 0, remote: true }));
+  if (!extra.length) return list;
+  const all = [...list, ...extra];
+  const pos = new Map(all.map((c, i) => [c.id, i]));
+  return all.sort((a, b) => at(b) - at(a) || pos.get(a.id) - pos.get(b.id));
+}
+const webChapHref = (c) => (c.remote ? webGoHref(c.url) : '#/web/view/' + c.id);
 
 // Ô địa chỉ: có dấu chấm, không dấu cách ⇒ địa chỉ web; còn lại ⇒ tìm Google (server đổi sang DuckDuckGo bản HTML)
 function webNormUrl(s) {
@@ -131,6 +151,7 @@ async function renderWebHome(params, root, fav = false) {
   let list = [];
   try { list = await (await fetch(mU('/media/web/list'))).json(); } catch (e) {}
   if (location.hash !== want) return;
+  list = webSynced(Array.isArray(list) ? list : []);
   if (fav) list = list.filter((c) => favOn('m:' + webSeriesKey(c)));
   if (q) { const w = mNorm(q); list = list.filter((c) => mNorm(c.title + ' ' + c.host).includes(w)); }
   const box = $('webList');
@@ -140,7 +161,7 @@ async function renderWebHome(params, root, fav = false) {
   const chapRow = (c, sub = false, extra = '') => {
     const h = mH(c.id);
     const prog = mDone(h) ? `${icon('check', 'sm')} Đã đọc xong` : h ? `Đang đọc trang ${(h.pos || 0) + 1}/${c.count}` : `${c.count} trang`;
-    return `<a class="wrow${sub ? ' wrow-sub' : ''}" href="#/web/view/${c.id}">
+    return `<a class="wrow${sub ? ' wrow-sub' : ''}" href="${esc(webChapHref(c))}">
       ${sub ? '' : `<span class="wcover"><img loading="lazy" src="${esc(mU('/media/web/cover/' + c.id))}" alt="" onerror="this.remove()"></span>`}
       <span class="winfo"><span class="title">${esc(c.title)}</span><span class="sub">${extra}${prog}</span></span>
       ${sub ? '' : favB(c)}
@@ -183,7 +204,7 @@ async function renderWebHome(params, root, fav = false) {
       : g.map((c) => chapRow(c, true)).join('');
     const nAll = Math.max(list.length, g.length);
     return `<div class="wgroup">
-      <a class="wrow" href="#/web/view/${last.id}" title="Đọc tiếp chương gần nhất">
+      <a class="wrow" href="${esc(webChapHref(last))}" title="Đọc tiếp chương gần nhất">
         <span class="wcover"><img loading="lazy" src="${esc(mU('/media/web/cover/' + last.id))}" alt="" onerror="this.remove()"></span>
         <span class="winfo"><span class="title">${esc(g.length > 1 ? webStoryTitle(g) : last.title)}</span>
           <span class="sub">${newBadge(g)}Đang đọc: ${esc(curT)} · ${g.length}/${nAll} chương</span></span>
@@ -211,7 +232,7 @@ async function renderWebHome(params, root, fav = false) {
   }).join('') + (list.length > 1 && !fav && !q ? `<button class="icon-btn wdel-all" id="webDelAll">${icon('trash')} Xoá tất cả</button>` : '')
     : `<div class="empty">${fav ? 'Chưa có truyện yêu thích nào.' : 'Chưa mở trang nào. Dán link chương truyện ở trên để bắt đầu.'}</div>`;
   const delIds = (ids) => {
-    histDel(ids.map((id) => 'm:' + id));
+    histDel(ids.flatMap((id) => ['m:' + id, 'w:' + id])); // xoá cả mục đồng bộ ⇒ máy khác cũng mất
     return fetch(mU('/media/web/del?' + new URLSearchParams({ ids: ids.join(',') }))).catch(() => {});
   };
   box.onclick = async (e) => {
@@ -245,7 +266,7 @@ async function renderWebHome(params, root, fav = false) {
   const all = $('webDelAll');
   if (all) all.onclick = async () => {
     if (!confirm('Xoá toàn bộ danh sách đã đọc?')) return;
-    histDel(list.map((c) => 'm:' + c.id));
+    histDel(list.flatMap((c) => ['m:' + c.id, 'w:' + c.id]));
     await fetch(mU('/media/web/del?all=1')).catch(() => {});
     mRoute();
   };
@@ -445,6 +466,10 @@ async function webView(id, params, root) {
   let c = null;
   try { const r = await fetch(mU('/media/web/chapter/' + id)); if (r.ok) c = await r.json(); } catch (e) {}
   if (location.hash !== want) return;
+  // server này chưa có chương (đọc ở máy / server khác, đồng bộ qua hist) ⇒ mở lại theo link
+  const syn = !c && histGet('w:' + id);
+  if (syn && syn.u) { location.replace(webGoHref(syn.u)); return; }
+  if (c) webRemember(c);
   if (!c) { root.innerHTML = '<div class="empty">Không tìm thấy chương (server khác máy / đã xoá).<br><br><a class="icon-btn" href="#/web">Về trang Web</a></div>'; return; }
   const nrm = (u) => String(u || '').replace(/#.*$/, '').replace(/\/$/, '');
   const chapters = Array.isArray(c.chapters) && c.chapters.length > 1
