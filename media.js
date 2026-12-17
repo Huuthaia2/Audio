@@ -105,6 +105,12 @@ function mSave(id, pos, d, img = false) {
   histSet('m:' + id, { pos, d, img: img || undefined });
 }
 const mFavOn = (id) => favOn('m:' + id);
+// Ẩn khỏi danh sách: theo cùng khoá với ♡ (phim nhiều tập ẩn cả bộ)
+const mHidOn = (v) => !!histGet('mh:' + mFavId(v));
+function mHidSet(v, on) {
+  if (on) histSet('mh:' + mFavId(v), { on: 1 }); else histDel(['mh:' + mFavId(v)]);
+  mRefold(); mRoute();
+}
 // Phim nhiều tập: ♡ chung cả bộ (anh Thai 2026-12-17) — khoá hist "fav:m:drama:<nguồn>:<mã bộ>"; video / bộ ảnh khác: theo id
 const mFavId = (v) => (v.drama ? 'drama:' + mDramaKey(v) : v.id);
 // ♡ từng tập (bản cũ, hoặc máy khác chưa cập nhật đồng bộ về) ⇒ dồn vào ♡ của bộ. Bộ bị bỏ ♡ sau đó ⇒ không bật lại
@@ -172,7 +178,7 @@ async function mPing() {
   if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare
   else if (ok) { MAPI = rem.url.replace(/\/+$/, ''); MKEY = rem.key || ''; }
   M.ok = loc || ok;
-  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn', 'mAddBtn', 'mSchedBtn']) $(b).hidden = !M.ok;
+  for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn', 'mAddBtn', 'mHidBtn', 'mSchedBtn']) $(b).hidden = !M.ok;
   return M.ok;
 }
 let M_READY = mPing();
@@ -231,17 +237,21 @@ function mFold(kind, list) {
       cur = next;
     }
   };
-  for (const v of list) add(v.f, v);
+  // Ẩn khỏi danh sách (anh Thai 2026-12-18, "mh:<id>" / "mh:drama:<bộ>" trong hist ⇒ đồng bộ): bỏ khỏi all + cây thư mục
+  // (danh sách, gợi ý, tìm kiếm đều đọc all), byId vẫn đủ ⇒ mở thẳng link vẫn xem được; trang ⋯ > Mục đã ẩn đọc .hidden
+  const vis = [], hidden = [];
+  for (const v of list) (mHidOn(v) ? hidden : vis).push(v);
+  for (const v of vis) add(v.f, v);
   const pre = 'mdir:' + kind + ':';
   for (const [k, h] of Object.entries(hist)) if (k.startsWith(pre) && !h.del && tree.has(k.slice(pre.length).split('/')[0])) add(k.slice(pre.length));
   const eps = new Map();
   for (const v of list) { const k = mDramaKey(v); if (k) (eps.get(k) || eps.set(k, []).get(k)).push(v); }
   for (const a of eps.values()) a.sort((x, y) => (x.ep || 0) - (y.ep || 0));
-  M.data[kind] = { all: list, byId: new Map(list.map((v) => [v.id, v])), tree, eps };
+  M.data[kind] = { all: vis, raw: list, hidden, byId: new Map(list.map((v) => [v.id, v])), tree, eps };
   mFavMoveEps(M.data[kind].byId);
   return M.data[kind];
 }
-const mRefold = () => { for (const k of Object.keys(M.data)) if (M.data[k]) mFold(k, M.data[k].all); };
+const mRefold = () => { for (const k of Object.keys(M.data)) if (M.data[k]) mFold(k, M.data[k].raw); };
 
 // Hộp "Chuyển vào thư mục": bấm thư mục cùng nguồn ⇒ chuyển; tạo thư mục mới trong thư mục đang mở (cùng nguồn) rồi chuyển
 function mMoveModal(kind, v) {
@@ -545,6 +555,7 @@ function mShowMenu(card, x, y) {
     <button data-a="fav">${icon('heart', 'sm')} ${mFavOn(mFavId(v)) ? 'Bỏ yêu thích' : 'Yêu thích'}${v.drama && !(v._ser && M.data.video.eps.get(mDramaKey(v))?.length === 1) ? ' cả bộ' : ''}</button>
     ${mH(v.id) ? `<button data-a="rm">${icon('x', 'sm')} Xoá khỏi lịch sử</button>` : ''}
     <button data-a="mv">${icon('folder', 'sm')} Chuyển vào thư mục…</button>
+    <button data-a="hid">${mHidOn(v) ? icon('eye', 'sm') + ' Hiện lại trong danh sách' : icon('eyeOff', 'sm') + ' Ẩn khỏi danh sách'}${v.drama && !(v._ser && M.data.video.eps.get(mDramaKey(v))?.length === 1) ? ' (cả bộ)' : ''}</button>
     ${v.page || v.pg ? `<button data-a="src">${icon('globe', 'sm')} Mở trang nguồn</button>` : ''}`;
   mMenu.hidden = false;
   mMenu.style.left = Math.max(8, Math.min(x, innerWidth - mMenu.offsetWidth - 8)) + 'px';
@@ -564,6 +575,7 @@ function mShowMenu(card, x, y) {
       }).catch(() => w && w.close());
     }
     else if (a === 'mv') mMoveModal(kind, v);
+    else if (a === 'hid') { const on = !mHidOn(v); mHidSet(v, on); showToast(on ? 'Đã ẩn · xem lại ở menu ⋯ > Mục đã ẩn' : 'Đã hiện lại', 'success'); }
   }));
 }
 document.addEventListener('contextmenu', (e) => {
@@ -675,7 +687,7 @@ function mRenderList(kind, params, root) {
 
   // Lịch sử xem / đọc (5 gần nhất trong thư mục đang mở, gồm cả mục đã xem hết)
   const resume = firstView && !modelMode ? Object.entries(hist).filter(([k, h]) => k.startsWith('m:') && !h.del && (mPartial(h) || mDone(h)))
-    .map(([k, h]) => [M.data[kind].byId.get(k.slice(2)), h]).filter(([v]) => v && mIn(v, f))
+    .map(([k, h]) => [M.data[kind].byId.get(k.slice(2)), h]).filter(([v]) => v && mIn(v, f) && !mHidOn(v)) // mục đã ẩn: chỉ còn ở trang Lịch sử
     .sort((a, b) => b[1].t - a[1].t).slice(0, 5) : [];
   const gridCls = 'mgrid' + (kind === 'img' ? ' album' : '');
 
@@ -789,6 +801,37 @@ function mRenderFav(kind, params, root) {
     ${mPager(cur, pages, (n) => mFavHref(kind, src, n))}`;
   mBindPager(root);
   mWatchThumbs(root);
+}
+
+// Trang ⋯ > Mục đã ẩn: video / bộ ảnh đã ẩn khỏi danh sách ⇒ nút mắt trên thẻ / "Hiện lại tất cả" để bỏ ẩn
+function mRenderHidden(kind, params, root) {
+  const K = KINDS[kind], PER = mFitPer(kind, root);
+  const list = kind === 'video' ? mDramaCollapse(M.data[kind].hidden) : M.data[kind].hidden;
+  const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(Math.max(1, +params.get('page') || 1), pages);
+  const link = (o) => K.base + '/hidden?' + new URLSearchParams({ page: cur, ...o });
+  const tab = (k) => `<a class="tab ${k === kind ? 'active' : ''}" href="${KINDS[k].base}/hidden">${KINDS[k].label} <span class="gn">${M.data[k] ? M.data[k].hidden.length : ''}</span></a>`;
+  root.innerHTML = `
+    ${mCrumbs(kind, '', 'Mục đã ẩn')}
+    <div class="toolbar">
+      <h1>${icon('eyeOff')} Mục đã ẩn</h1><span class="count">${list.length} ${K.unit}</span>
+      <span class="spacer"></span>
+      <div class="tabs">${tab('video')}${tab('img')}</div>
+      ${list.length ? `<button class="icon-btn" id="mUnhideAll">${icon('eye')} Hiện lại tất cả</button>` : ''}
+    </div>
+    ${list.length ? `<div class="mgrid${kind === 'img' ? ' album' : ''}">${list.slice((cur - 1) * PER, cur * PER).map((v) => `<div class="mhcard">
+        ${mItem(kind, v, true)}
+        <button class="rm" data-unhide="${v.id}" title="Hiện lại trong danh sách">${icon('eye', 'sm')}</button></div>`).join('')}</div>`
+      : `<div class="empty">Chưa ẩn ${kind === 'img' ? 'bộ ảnh' : 'video'} nào.<br><small>Giữ thẻ / chuột phải ⇒ "Ẩn khỏi danh sách".</small></div>`}
+    ${mPager(cur, pages, (n) => link({ page: n }))}`;
+  mBindPager(root);
+  mWatchThumbs(root);
+  const byId = M.data[kind].byId;
+  root.querySelectorAll('[data-unhide]').forEach((b) => (b.onclick = () => mHidSet(byId.get(b.dataset.unhide), false)));
+  if ($('mUnhideAll')) $('mUnhideAll').onclick = () => {
+    if (!confirm(`Hiện lại tất cả ${list.length} ${K.unit} đã ẩn?`)) return;
+    histDel([...new Set(M.data[kind].hidden.map((v) => 'mh:' + mFavId(v)))]);
+    mRefold(); mRoute();
+  };
 }
 
 // =====================================================================
@@ -1737,7 +1780,7 @@ function mHeadCommit(text) {
 let mLastKey = '';
 async function mRoute() {
   const h = location.hash, root = $('mediaView');
-  const m = /^#\/(video|img)(?:\/(watch|view|manga|reels|history|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h)
+  const m = /^#\/(video|img)(?:\/(watch|view|manga|reels|history|fav|hidden)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h)
     || /^#\/(web)(?:\/(view|go|browse|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h); // mode Web (web.js)
   if (!m) return;
   const [, kind, page, id, qs] = m, params = new URLSearchParams(qs || '');
@@ -1782,7 +1825,7 @@ async function mRoute() {
   const old = M.data[kind], load = mLoad(kind);
   if (old) load.then((d) => {
     // chỉ vẽ lại trang danh sách (trang xem / trình đọc đang mở thì để yên, lần mở sau tự dùng bản mới)
-    if (d.all !== M.data[kind]?.all || d.all === old.all || location.hash !== h || (page && page !== 'history' && page !== 'fav')) return;
+    if (d.all !== M.data[kind]?.all || d.all === old.all || location.hash !== h || (page && page !== 'history' && page !== 'fav' && page !== 'hidden')) return;
     mRoute();
   }, () => {});
   else {
@@ -1800,6 +1843,7 @@ async function mRoute() {
     document.title = KINDS[kind].label + ' – Kho Truyện';
     if (page === 'history') mRenderHistory(kind, params, root);
     else if (page === 'fav') mRenderFav(kind, params, root);
+    else if (page === 'hidden') mRenderHidden(kind, params, root);
     else mRenderList(kind, params, root);
   }
   mLastKey = key;
@@ -1969,6 +2013,8 @@ async function mAddPoll() {
   if (j && j.run) mAddTimer = setTimeout(mAddPoll, 1500);
 }
 $('mAddBtn').onclick = mAddModal;
+// ⋯ > Mục đã ẩn: mở theo mode đang xem (đang ở ảnh ⇒ ảnh, còn lại ⇒ video)
+$('mHidBtn').onclick = () => { location.hash = (/^#\/img/.test(location.hash) ? '#/img' : '#/video') + '/hidden'; };
 // Nút "Hẹn giờ quét link mới": tích nguồn + chọn giờ ⇒ server (A10) mỗi ngày tự chạy scan_new() các nguồn đó (như
 // "Quét mới" của tool PC) rồi đẩy GitHub. Đổi ô nào là lưu luôn. Nhật ký dùng chung với "Thêm link" (/media/add/log).
 let mSchedFrom = 0, mSchedTimer = 0;

@@ -60,6 +60,8 @@
         <!-- Dán link trang nguồn ⇒ server (điện thoại) tự lấy link vào Media + đẩy GitHub (media.js mAddModal) -->
         <button class="hm-item" id="mAddBtn" title="Dán link video / bộ ảnh / kênh — server tự lấy link vào kho rồi đẩy lên GitHub" hidden><i data-i="plus"></i><span>Thêm link vào kho</span></button>
         <!-- Tích nguồn + giờ ⇒ server (điện thoại) tự quét mục mới mỗi ngày rồi đẩy GitHub (media.js mSchedModal) -->
+        <!-- Video / bộ ảnh đã ẩn khỏi danh sách (media.js mRenderHidden) — bỏ ẩn ở đó -->
+        <button class="hm-item" id="mHidBtn" title="Xem video / bộ ảnh đã ẩn khỏi danh sách, bỏ ẩn" hidden><i data-i="eyeOff"></i><span>Mục đã ẩn</span></button>
         <button class="hm-item" id="mSchedBtn" title="Chọn nguồn để server tự quét link mới mỗi ngày" hidden><i data-i="clock"></i><span>Hẹn giờ quét link mới</span></button>
       </div>
     </div>
@@ -154,7 +156,7 @@
   </div>
 </div>
 
-<script src="icons.js?v=3"></script>
+<script src="icons.js?v=4"></script>
 <script>
 // ---- Dùng chung cho library.js + reader.js ----
 const $ = (id) => document.getElementById(id);
@@ -252,11 +254,11 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.hmore')) $('
 $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.classList.toggle('light') ? 'light' : 'dark'); paintThemeBtn(); };
 paintThemeBtn();
 </script>
-<script src="history.js?v=5"></script>
+<script src="history.js?v=6"></script>
 <script src="library.js?v=4"></script>
 <script src="reader.js"></script>
 <script src="vplayer.js?v=21"></script>
-<script src="media.js?v=67"></script>
+<script src="media.js?v=68"></script>
 <script src="imt.js?v=3"></script>
 <script src="ireader.js?v=22"></script>
 <script src="reels.js?v=14"></script>
