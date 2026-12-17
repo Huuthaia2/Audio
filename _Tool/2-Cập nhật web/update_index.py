@@ -362,6 +362,9 @@ def main():
     for st in all_stories:
         if st.get("tags"):
             st["tags"] = [tag_index(t) for t in st["tags"]]
+        # Tên truyện luôn viết hoa chữ cái đầu (anh Thai chốt 2026-12-17) — mọi nguồn; bỏ qua ký tự mở đầu như [ “ ( ...,
+        # chỉ đổi đúng 1 chữ, giữ nguyên phần còn lại (không .title() cả câu)
+        st["title"] = re.sub(r"^(\W*)(\w)", lambda m: m.group(1) + m.group(2).upper(), st.get("title") or "", count=1)
 
     data = {"sources": sources, "tags": tag_list, "stories": all_stories}
     with open(OUTPUT_JSON, "w", encoding="utf-8") as f:

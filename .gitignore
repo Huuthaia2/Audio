@@ -53,3 +53,4 @@ cloudflared*.exe.part
 
 # Mode Web: danh sách chương truyện web đã mở (server lưu, mỗi máy chạy server 1 bản)
 _Tool/6-*/web_data/
+.codegraph/

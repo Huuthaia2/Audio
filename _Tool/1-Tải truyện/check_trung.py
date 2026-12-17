@@ -50,6 +50,8 @@ ORIGIN_DIR = os.path.join(ALICE_DIR, "downloaded", "origin")
 REGISTRY = os.path.join(ALICE_DIR, "downloaded", "downloaded_registry.json")
 REG_SOURCES = ["5-18av", "6-fsnovel", "7-langyou"]   # thư mục Truyện/ có trong registry (sosing đã gộp vào 7-langyou)
 
+SKIP_DIRS = {"10-book18"}   # nguồn audio: file chỉ chứa link, không có chữ truyện ⇒ không so trùng
+
 # Lớp chữ Hán
 HAN_SH = 10            # số chữ Hán 1 cụm (so toàn văn alicesw gốc)
 HAN_SAMPLE = 32
@@ -323,6 +325,7 @@ def list_library():
     """⇒ {đường dẫn tương đối: (đường dẫn đầy đủ, size, mtime)}"""
     out = {}
     for root, dirs, files in os.walk(LIB_DIR):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for f in files:
             if f.endswith(".txt") or f.endswith(".txt.gz"):
                 p = os.path.join(root, f)

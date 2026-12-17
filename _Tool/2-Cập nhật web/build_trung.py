@@ -29,7 +29,10 @@ def uid_to_path(uid, sources):
     if not src:
         return None
     base = src[0]
-    gz = len(src) > 2 and isinstance(src[2], dict) and src[2].get("gz")
+    opt = src[2] if len(src) > 2 and isinstance(src[2], dict) else {}
+    if opt.get("audio"):                        # book18: file chỉ có link audio ⇒ không so chữ được
+        return None
+    gz = opt.get("gz")
     return f"{base}/{rest}" + (".gz" if gz else "")
 
 
@@ -88,24 +91,26 @@ def main():
         cache = {}
 
     def sig_of(path):
+        """⇒ (size+mtime, size). Chép thư mục / máy khác thì mtime đổi hết ⇒ còn so thêm theo cỡ file (lỗi thật 2026-12-17:
+        chỉ so size+mtime ⇒ cả 22k truyện bị tính lại, ~18 giờ). Sửa nội dung (dịch lại, nối chương) gần như luôn đổi cỡ."""
         d = idx.docs.get(path)
         if d:
-            return d["size"] + d["mtime"]
+            return d["size"] + d["mtime"], d["size"]
         try:
             st = os.stat(os.path.join(ROOT_DIR, path))
-            return int(st.st_size + st.st_mtime)
+            return int(st.st_size + st.st_mtime), st.st_size
         except OSError:
-            return 0
+            return 0, 0
 
     new_cache, t0, done, calc = {}, time.time(), 0, 0
     for uid, path in uid2path.items():
         done += 1
         if done % 1000 == 0:
             print(f"    ...{done}/{len(uid2path)} ({time.time()-t0:.0f}s, tính mới {calc})", flush=True)
-        sig = sig_of(path)
+        sig, size = sig_of(path)
         old = cache.get(uid)
-        if old and old.get("s") == sig:         # truyện không đổi ⇒ dùng lại
-            new_cache[uid] = old
+        if old and (old.get("s") == sig or old.get("z") == size):   # truyện không đổi ⇒ dùng lại
+            new_cache[uid] = {**old, "s": sig, "z": size}
             continue
         calc += 1
         try:
@@ -121,7 +126,7 @@ def main():
             pct = round(100 * max(r["chua"], r["khop"]))
             if pct >= a.nguong:
                 matches.append([u2, pct])
-        new_cache[uid] = {"s": sig, "m": matches[:a.top]}
+        new_cache[uid] = {"s": sig, "z": size, "m": matches[:a.top]}
 
     # ĐỐI XỨNG: A trùng B thì B cũng trùng A (giúp truyện cũ vẫn thấy bản mới mà không cần tính lại)
     graph = {}
