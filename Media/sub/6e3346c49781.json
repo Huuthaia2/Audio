@@ -42,10 +42,6 @@
 ],
 [
 485.7,
-520.28
-],
-[
-522.89,
 525.39
 ],
 [
@@ -53,7 +49,7 @@
 582.96
 ]
 ],
-"made": 1797528251,
+"made": 1797529073,
 "segs": [
 {
 "start": 140.1,
@@ -621,6 +617,14 @@
 "zh": "",
 "en": "Yeah, I remember, I remember.",
 "vi": "Vâng, tôi nhớ, tôi nhớ.",
+"y": null
+},
+{
+"start": 520.75,
+"end": 522.75,
+"zh": "",
+"en": "I'm really sorry that...",
+"vi": "Tôi thực sự xin lỗi vì...",
 "y": null
 },
 {

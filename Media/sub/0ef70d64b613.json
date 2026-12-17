@@ -2,7 +2,7 @@
 "id": "0ef70d64b613",
 "title": "Mẹ cùng con trai thi đại học - Tập 17",
 "live": true,
-"dur": 655.3130000000002,
+"dur": 655.406438,
 "cover": [
 [
 0.0,
@@ -86,10 +86,14 @@
 ],
 [
 600.25,
-601.75
+624.38
+],
+[
+629.55,
+655.35
 ]
 ],
-"made": 1797528464,
+"made": 1797528502,
 "segs": [
 {
 "start": 13.45,
@@ -1464,4 +1468,264 @@
 "end": 575.14,
 "zh": "你们就直接上楼。",
 "en": "Just go up the stairs directly.",
-"vi": "Bạn 
+"vi": "Bạn có thể đi thẳng lên lầu.",
+"y": 0.8483798021078109
+},
+{
+"start": 575.39,
+"end": 576.38,
+"zh": "我给老板娘说,",
+"en": "I told the shop owner,",
+"vi": "Tôi đã nói với chủ cửa hàng.",
+"y": 0.8485160404443741
+},
+{
+"start": 576.64,
+"end": 577.63,
+"zh": "阿姨。",
+"en": "Auntie, EY/SDM",
+"vi": "Dì.",
+"y": 0.8484295123815536
+},
+{
+"start": 577.63,
+"end": 579.63,
+"zh": "我兄弟说不喜欢年轻的,",
+"en": "My brother said he doesn't like young people.",
+"vi": "Anh trai tôi nói rằng anh ấy không thích người trẻ tuổi.",
+"y": 0.8505525746941567
+},
+{
+"start": 579.63,
+"end": 580.13,
+"zh": "说你挺有女人味的,",
+"en": "They say you have a lot of femininity.",
+"vi": "Họ nói bạn rất nữ tính.",
+"y": 0.850574497282505
+},
+{
+"start": 584.93,
+"end": 585.42,
+"zh": "你刚才不是还说这个阿姨长得好看吗,",
+"en": "Didn't you just say that this aunt looks pretty?",
+"vi": "Chẳng phải bạn vừa nói rằng dì ấy xinh đẹp sao?",
+"y": 0.8484354780614376
+},
+{
+"start": 585.93,
+"end": 586.67,
+"zh": "嗯。",
+"en": "MA Mm.",
+"vi": "Ừm.",
+"y": 0.8551720762252808
+},
+{
+"start": 587.43,
+"end": 588.42,
+"zh": "看不出来啊,",
+"en": "It's not obvious at all.",
+"vi": "Điều đó hoàn toàn không rõ ràng.",
+"y": 0.8526878656446933
+},
+{
+"start": 588.42,
+"end": 590.68,
+"zh": "小伙子喜欢阿姨这种啊,",
+"en": "Young men like women like that, you know.",
+"vi": "Chàng trai trẻ này thích phụ nữ lớn tuổi hơn, phải không?",
+"y": 0.8506353923678398
+},
+{
+"start": 591.17,
+"end": 591.93,
+"zh": "待会儿阿姨教你怎么玩女人啊。",
+"en": "a bit, the aunt will teach you how to behave like a woman",
+"vi": "Sau này dì sẽ dạy cháu cách tán tỉnh phụ nữ.",
+"y": 0.850568605363369
+},
+{
+"start": 600.25,
+"end": 600.75,
+"zh": "你们先上去吧,",
+"en": "You go up first.",
+"vi": "Các cậu lên trước đi.",
+"y": 0.8505741530656814
+},
+{
+"start": 605.6,
+"end": 607.38,
+"zh": "怎么看着这么小啊，",
+"en": "Why does it look so small?",
+"y": 0.8344954128440367,
+"vi": "Sao trông nó nhỏ thế?"
+},
+{
+"start": 607.38,
+"end": 608.13,
+"zh": "成年了吗?",
+"en": "Are you of age?",
+"vi": "Bạn có phải là người lớn không?",
+"y": 0.8504779288172721
+},
+{
+"start": 608.13,
+"end": 609.38,
+"zh": "都哎呀,",
+"en": "Oh my,",
+"vi": "Ôi trời ơi,",
+"y": 0.8507544153928757
+},
+{
+"start": 609.38,
+"end": 610.37,
+"zh": "红姐你放心,",
+"en": "Don't worry, Sister Hong,",
+"vi": "Chị Hong, đừng lo lắng.",
+"y": 0.8315510572493077
+},
+{
+"start": 610.63,
+"end": 613.38,
+"zh": "都是刚成年的小伙子来破处的,",
+"en": "are all young men who have just reached adulthood are having their first sexual experience.",
+"vi": "Họ đều là những chàng trai trẻ vừa bước vào tuổi trưởng thành và đang trải nghiệm tình dục lần đầu tiên.",
+"y": 0.7956058019399642
+},
+{
+"start": 613.63,
+"end": 615.63,
+"zh": "那胖子拿了1万块钱呢,",
+"en": "So what did that fat guy do with the 10,000 yuan?",
+"vi": "Gã béo lấy 10.000 nhân dân tệ.",
+"y": 0.8505515331029891
+},
+{
+"start": 615.88,
+"end": 616.88,
+"zh": "今天必须让他。",
+"en": "I must let him go today.",
+"vi": "Hôm nay chúng ta phải để anh ta làm theo ý mình.",
+"y": 0.8506046900153159
+},
+{
+"start": 616.88,
+"end": 618.13,
+"zh": "他们在这儿全消费了。",
+"en": "They spent everything they had here.",
+"vi": "Họ đã tiêu hết tiền ở đây.",
+"y": 0.8484262177348136
+},
+{
+"start": 620.13,
+"end": 621.13,
+"zh": "我安排姑娘上去,",
+"en": "I arranged for the girl to go up.",
+"vi": "Tôi đã sắp xếp cho cô gái lên đó.",
+"y": 0.8505811983346938
+},
+{
+"start": 622.12,
+"end": 623.62,
+"zh": "我也上去接一单啊。",
+"en": "I'll go up and take on a order too.",
+"vi": "Tôi cũng sẽ lên nhận đơn đặt hàng.",
+"y": 0.8484709078073501
+},
+{
+"start": 623.62,
+"end": 624.88,
+"zh": "走了,",
+"en": "I'm leaving.",
+"vi": "Đi mất,",
+"y": 0.8527143077552318
+},
+{
+"start": 629.55,
+"end": 630.3,
+"zh": "88号技师。",
+"en": "Technician 88.",
+"vi": "Kỹ thuật viên số 88.",
+"y": 0.8504835793375969
+},
+{
+"start": 631.55,
+"end": 632.55,
+"zh": "进来吧,",
+"en": "Come in.",
+"vi": "vào đi,",
+"y": 0.8526862563192844
+},
+{
+"start": 636.17,
+"end": 637.66,
+"zh": "88号很高兴为你服务,",
+"en": "Number 88 is happy to serve you.",
+"vi": "Số 88 hân hạnh được phục vụ quý khách.",
+"y": 0.8505846807360649
+},
+{
+"start": 637.91,
+"end": 639.16,
+"zh": "还以为是个大款,",
+"en": "I thought he was some rich guy.",
+"vi": "Tôi cứ tưởng ông ta là người giàu.",
+"y": 0.8505490297079086
+},
+{
+"start": 639.16,
+"end": 640.92,
+"zh": "一看就是个穷逼,",
+"en": "It's obvious he's a poor guy.",
+"vi": "Rõ ràng anh ta là một người nghèo.",
+"y": 0.8506439217925071
+},
+{
+"start": 642.16,
+"end": 642.91,
+"zh": "身材不错,",
+"en": "They have a good figure.",
+"vi": "Họ có số liệu tốt.",
+"y": 0.84858646184206
+},
+{
+"start": 643.66,
+"end": 644.41,
+"zh": "就你了。",
+"en": "You're the one.",
+"vi": "Đó là bạn.",
+"y": 0.8506072828173636
+},
+{
+"start": 645.91,
+"end": 646.66,
+"zh": "那我先去准备一下。",
+"en": "I'll go get things ready first.",
+"vi": "Tôi sẽ đi chuẩn bị trước.",
+"y": 0.8505390474200248
+},
+{
+"start": 649.1,
+"end": 650.1,
+"zh": "妈的，",
+"en": "Damn it,",
+"y": 0.8386238532110091,
+"vi": "Ôi chết tiệt,"
+},
+{
+"start": 650.6,
+"end": 652.6,
+"zh": "回去肯定要挨老妈毒打，",
+"en": "I'm sure I'll get a good beating from my mom when I go back.",
+"y": 0.7890825688073394,
+"vi": "Tôi chắc chắn sẽ bị mẹ đánh khi về nhà."
+},
+{
+"start": 652.6,
+"end": 655.1,
+"zh": "老子今天必须把你往死了整。",
+"en": "Laozi must kill you today.",
+"y": 0.84,
+"vi": "Hôm nay tôi sẽ đánh cho anh tơi tả."
+}
+]
+}
