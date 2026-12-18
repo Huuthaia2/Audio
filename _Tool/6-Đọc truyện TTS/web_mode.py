@@ -384,6 +384,17 @@ def clean_chapters(arr):
     return [{'t': chap_title(x.get('t'), x['u']), 'u': x['u']} for x in out[:3000]]
 
 
+def own_chapters(url, arr):
+    """Bỏ link chương của truyện KHÁC (cột "mới cập nhật" trên trang truyện) — giữ link cùng đường dẫn truyện với chương
+    `url`. Lỗi thật 2026-12-18 (hentai18.net): check_new lưu cả cột bên ⇒ 9 truyện khác nhau dính chung 1 link ⇒ gom làm 1,
+    đường dẫn chung tụt còn "/read-hentai/". Không nhận ra đường dẫn / ít hơn 2 link khớp ⇒ giữ nguyên."""
+    if not isinstance(arr, list):
+        return arr
+    pre = story_prefix([{'url': url}])
+    mine = [x for x in arr if url_key(x['u']).startswith(pre)] if pre else []
+    return mine if len(mine) >= 2 else arr
+
+
 def borrow_chapters(c):
     """Chương thiếu danh sách ⇒ mượn của chương khác đã lưu mà danh sách có chứa chương này (cùng bộ)."""
     me = url_key(c['url'])
@@ -410,7 +421,7 @@ def story_groups():
     for cid in _chapters:
         par[cid] = cid
     for c in _chapters.values():
-        for u in [c['url']] + [x['u'] for x in c.get('chapters') or []]:
+        for u in [c['url']] + [x['u'] for x in own_chapters(c['url'], c.get('chapters') or [])]:
             k = url_key(u)
             if k not in owner:
                 owner[k] = c['id']
@@ -508,7 +519,7 @@ def check_new(force=False):
                         old = [o for o in (head.get('upd') or {}).get('list') or [] if all(url_key(a['u']) != url_key(o['u']) for a in add)]
                         head['upd'] = {'at': time.time(), 'list': (add + old)[:200]}
                         print(f'[web] {head["host"]}: {len(add)} chương mới — {add[0]["t"]}')
-                    clean = clean_chapters([{'t': x['t'], 'u': x['u']} for x in fresh])
+                    clean = own_chapters(head['url'], clean_chapters([{'t': x['t'], 'u': x['u']} for x in fresh]))
                     if len(clean) >= len(head.get('chapters') or []):
                         head['chapters'] = clean
             _check['done'] += 1
@@ -537,7 +548,10 @@ def start():
     # Dữ liệu cũ ⇒ làm sạch tên chương 1 lần
     for c in _chapters.values():
         if isinstance(c.get('chapters'), list):
-            c['chapters'] = clean_chapters(c['chapters'])
+            c['chapters'] = own_chapters(c['url'], clean_chapters(c['chapters']))
+        up, pre = c.get('upd'), story_prefix([c])
+        if pre and isinstance(up, dict) and up.get('list'):  # "chương mới" tính lúc còn gộp nhầm ⇒ bỏ chương truyện khác
+            up['list'] = [x for x in up['list'] if url_key(x['u']).startswith(pre)]
     threading.Thread(target=_save_loop, daemon=True).start()
     threading.Thread(target=_check_loop, daemon=True).start()
 
