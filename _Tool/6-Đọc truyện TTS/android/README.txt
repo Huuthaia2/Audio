@@ -27,3 +27,11 @@ Them link tu dien thoai: web -> nut ... -> "Them link vao kho" -> dan link video
   Server tu nhan nguon, lay link vao Media, roi commit + day len GitHub (PC chi can git pull).
   Token trong tunnel_secret.json phai co quyen "repo" (token chi co quyen gist thi chua day duoc - link van giu tren may,
   lan sau go  kho  hoac bam "Cap nhat link moi cho server" se day tiep).
+
+TU CAP NHAT TU GITHUB (2026-12-18, khong can PC / cap):
+  - Server tu kiem GitHub 30 phut / lan; web -> nut ... -> "Cap nhat tu GitHub" de lay ngay.
+  - Lay: code server (_Tool/6-...*.py), web (*.js/css/html/json goc repo, icons, vendor), Truyen/, start.sh (repo Audio)
+    + _media_link/*.py (repo Python, rieng tu - dung token trong tunnel_secret.json) + Media (git nhu cu).
+  - Chi tai file doi (so 2 commit), ghi thang vao ~/kho/web, ~/kho/server, ~/kho/_media_link. Lan dau so moi file (vai phut).
+  - Code doi => server tu bat lai; 90s khong len => lui ve code cu (~/kho/_upd_bak). start.sh doi => co hieu luc lan go kho sau.
+  - Tren PC: sua xong phai commit + push thi dien thoai moi thay (file chua commit khong len may).

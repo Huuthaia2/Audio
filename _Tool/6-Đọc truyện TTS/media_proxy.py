@@ -471,12 +471,65 @@ def git_commit(paths, msg):
     return True
 
 
+def _merge_jsonl(path):
+    """Ghép xung đột 1 file *.jsonl theo id (lỗi thật 2026-12-18: quét đêm trên máy + PC cùng sửa pat / huangguoai.jsonl
+    ⇒ cherry-pick kẹt, các lần quét sau không lên GitHub). Giữ nguyên mọi dòng bản GitHub; mục chỉ máy sửa ⇒ lấy bản máy;
+    cả 2 cùng sửa ⇒ giữ bản GitHub; mục mới trên máy ⇒ thêm cuối."""
+    import subprocess
+
+    def stage(n):
+        r = subprocess.run(['git', '-C', _repo(), 'show', f':{n}:{path}'], capture_output=True)
+        return [ln for ln in r.stdout.decode('utf-8').split('\n') if ln.strip()] if r.returncode == 0 else []
+
+    def key(ln):
+        try:
+            return json.loads(ln).get('id') or ln
+        except (ValueError, AttributeError):
+            return ln
+    ours = stage(2)
+    base, theirs = ({key(ln): ln for ln in stage(n)} for n in (1, 3))
+    keys = {key(ln) for ln in ours}
+    out = [theirs[k] if k in theirs and theirs[k] != base.get(k) and ln == base.get(k) else ln
+           for ln, k in ((ln, key(ln)) for ln in ours)]
+    out += [ln for k, ln in theirs.items() if k not in keys and k not in base]
+    with open(os.path.join(_repo(), path), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(out) + '\n')
+
+
+def _pick_commit(c):
+    """cherry-pick 1 commit link của máy; xung đột chỉ ở *.jsonl ⇒ tự ghép theo id. Trả lỗi (str) hoặc ''."""
+    who = ('-c', 'user.name=Huuthaia2', '-c', 'user.email=Huuthaia2@users.noreply.github.com')
+    r = _git(*who, 'cherry-pick', '--keep-redundant-commits', c)
+    if not r.returncode:
+        return ''
+    bad = _git('-c', 'core.quotepath=false', 'diff', '--name-only', '--diff-filter=U').stdout.split('\n')
+    bad = [b for b in bad if b]
+    if not bad or not all(b.endswith('.jsonl') for b in bad):
+        return (r.stderr or r.stdout).strip()[:200]
+    for b in bad:
+        _merge_jsonl(b)
+    _git('add', '--sparse', '--', *bad)
+    r2 = _git(*who, '-c', 'core.editor=true', 'cherry-pick', '--continue')
+    if r2.returncode:
+        return (r2.stderr or r2.stdout).strip()[:200]
+    print(f'[media] ghép theo id: {", ".join(bad)}')
+    return ''
+
+
 def git_sync():
     """Kéo bản Media mới nhất từ GitHub + đẩy commit link thêm trên điện thoại. Trả dict kết quả cho web."""
     if not is_phone_repo():
         return {'ok': False, 'pc': True, 'err': 'Server này dùng thư mục Media trên máy (PC) — link lưu thẳng vào Media, tự commit + push git.'}
     if not _git_lock.acquire(blocking=False):
         return {'ok': False, 'err': 'Đang đồng bộ git, chờ chút.'}
+    import fcntl  # khoá giữa các TIẾN TRÌNH: server (tự cập nhật) và `media_proxy.py sync` của _restart.sh / start.sh
+    lockf = open(os.path.join(_repo(), '.git', 'kho_sync.lock'), 'w')
+    try:
+        fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lockf.close()
+        _git_lock.release()
+        return {'ok': False, 'err': 'Tiến trình khác đang đồng bộ git, chờ chút.'}
     try:
         old = _git('rev-parse', 'HEAD').stdout.strip()
         mine = _git('rev-list', '--reverse', 'origin/main..HEAD').stdout.split()  # commit link chưa đẩy
@@ -484,18 +537,24 @@ def git_sync():
         if r.returncode:
             return {'ok': False, 'err': 'git fetch lỗi (mất mạng?): ' + (r.stderr or r.stdout).strip()[:300], 'pending': len(mine)}
         if mine:
+            # Repo nông (depth 1) không thấy lịch sử GitHub ⇒ commit ĐÃ có trên GitHub vẫn lọt vào "mine" ⇒ ghép lại bị trùng,
+            # kẹt luôn các lần quét sau (lỗi thật 2026-12-18) ⇒ kéo thêm lịch sử từ ngày commit cũ nhất rồi bỏ commit đã có.
+            ct = _git('log', '-1', '--format=%ct', mine[0]).stdout.strip()
+            if ct.isdigit():
+                since = time.strftime('%Y-%m-%d', time.localtime(int(ct) - 2 * 86400))
+                _git('fetch', '-q', f'--shallow-since={since}', 'origin', 'main')
+            mine = [c for c in mine if _git('merge-base', '--is-ancestor', c, 'origin/main').returncode]
+        if mine:
             _git('branch', '-f', 'kho-local', 'HEAD')  # giữ chỗ để quay lại nếu ghép lỗi
         _git('reset', '-q', '--hard', 'origin/main')
         _git('clean', '-qfd')
         for c in mine:
-            r = _git('-c', 'user.name=Huuthaia2', '-c', 'user.email=Huuthaia2@users.noreply.github.com',
-                     'cherry-pick', '--keep-redundant-commits', c)
-            if r.returncode:
+            err = _pick_commit(c)
+            if err:
                 _git('cherry-pick', '--abort')
                 _git('reset', '-q', '--hard', 'kho-local')
                 return {'ok': False, 'pending': len(mine),
-                        'err': 'Link thêm trên điện thoại trùng chỗ với bản GitHub, chưa ghép được — vẫn giữ trên máy: '
-                               + (r.stderr or r.stdout).strip()[:200]}
+                        'err': 'Link thêm trên điện thoại trùng chỗ với bản GitHub, chưa ghép được — vẫn giữ trên máy: ' + err}
         pushed = 0
         if mine:
             auth = _push_auth()
@@ -513,6 +572,7 @@ def git_sync():
     except Exception as e:
         return {'ok': False, 'err': f'Không chạy được git: {e}'}
     finally:
+        lockf.close()  # đóng file ⇒ nhả flock
         _git_lock.release()
     for k in KINDS.values():
         k.refresh()
