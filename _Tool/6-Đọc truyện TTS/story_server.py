@@ -21,6 +21,7 @@ import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote, quote
 import media_proxy  # mode Video + Hình ảnh (2026-12-07): danh mục link + proxy /m
+import kho_update   # điện thoại tự cập nhật code / web / truyện từ GitHub (2026-12-18)
 import web_mode     # mode Web (2026-12-08): đọc truyện từ link trang web + khung lướt web /media/px
 import lens_mode    # dịch ảnh truyện bằng Google Lens (2026-12-08): /media/lens
 
@@ -683,6 +684,7 @@ if __name__ == '__main__':
     web_mode.PX_KEY = PublicHandler.key
     web_mode.start()
     media_proxy.start_sched()  # hẹn giờ quét mục mới Video / Hình ảnh mỗi ngày (nguồn đã tích trên web)
+    kho_update.start_loop()    # điện thoại: tự kiểm GitHub 30 phút / lần, có bản mới ⇒ tự tải code / web / truyện
     pub = ThreadedHTTPServer(('127.0.0.1', PUBLIC_PORT), PublicHandler)
     threading.Thread(target=pub.serve_forever, daemon=True).start()
     ts = ''

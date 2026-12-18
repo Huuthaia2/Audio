@@ -1928,20 +1928,51 @@ $('ttBtn').onclick = () => {
   }
 };
 mTtPaint();
-// Nút "Cập nhật link mới cho server": server (điện thoại) git fetch thư mục Media ⇒ tải lại danh sách đang xem.
-// Không tắt server / tunnel nên dùng tiếp ngay.
+// Nút "Cập nhật từ GitHub" (2026-12-18): server điện thoại tải bản mới nhất — code server, web, truyện, link Media
+// (kho_update.py, chạy nền; server còn tự kiểm 30 phút / lần). Code server đổi ⇒ server tự bật lại (lỗi thì lùi bản cũ)
+// ⇒ chờ server lên lại. Web / truyện đổi ⇒ tải lại trang để dùng bản mới.
+const mSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function mUpdState() {
+  const r = await fetch(mU('/media/upd/state'), { cache: 'no-store' });
+  return r.json();
+}
 $('mUpdBtn').onclick = async () => {
   const b = $('mUpdBtn');
   if (b.disabled) return;
   b.disabled = true;
-  showToast('Server đang kéo link mới từ GitHub...');
   try {
-    const r = await fetch(mU('/media/update'), { cache: 'no-store' });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.err || 'HTTP ' + r.status);
-    M.loading = {}; M.loadAt = {};
-    if (/^#\/(video|img)/.test(location.hash)) mRoute();
-    showToast(j.changed ? `Đã cập nhật link mới (${j.video} video, ${j.img} bộ ảnh)` : 'Link trên server đã là bản mới nhất', 'success');
+    const r = await fetch(mU('/media/upd'), { cache: 'no-store' });
+    const j0 = await r.json();
+    if (!j0.ok) throw new Error(j0.err || 'HTTP ' + r.status);
+    let st, shown = '';
+    for (;;) {
+      st = await mUpdState();
+      if (!st.run) break;
+      if (st.step && st.step !== shown) showToast((shown = st.step));
+      await mSleep(2000);
+    }
+    const res = st.res || {};
+    if (!res.ok) throw new Error(res.err || 'không rõ lỗi');
+    const parts = [];
+    if (res.web) parts.push(res.web + ' file web');
+    if (res.story) parts.push(res.story + ' file truyện');
+    if (res.code && res.code.length) parts.push(res.code.length + ' file code');
+    if (res.media && res.media.changed) parts.push('link mới');
+    if (res.restart) {
+      showToast('Đã tải ' + parts.join(', ') + ' — server đang khởi động lại...');
+      const t0 = Date.now();
+      await mSleep(4000);
+      for (;;) {  // server cũ tắt ⇒ fetch lỗi tới khi bản mới lên
+        try { st = await mUpdState(); if (st.restart && !st.restart.run) break; } catch (e) { /* đang bật lại */ }
+        if (Date.now() - t0 > 240000) throw new Error('server chưa lên lại sau 4 phút');
+        await mSleep(2000);
+      }
+      if (!st.restart.ok) throw new Error('code mới lỗi ⇒ server đã lùi về bản cũ' + (st.restart.back_ok ? '' : ' (vẫn chưa chạy được)'));
+    }
+    if (!parts.length) { showToast('Server đã là bản mới nhất', 'success'); return; }
+    showToast('Đã cập nhật: ' + parts.join(', ') + '. Tải lại trang...', 'success');
+    await mSleep(1500);
+    location.reload();
   } catch (e) {
     showToast('Không cập nhật được: ' + e.message, 'error');
   } finally {

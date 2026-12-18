@@ -357,6 +357,12 @@ def handle(h, path, qs):
         _send(h, 200, body, extra={'Cache-Control': 'no-cache'})
     elif path == '/media/update':
         _json(h, update_media())
+    elif path == '/media/upd':  # nút "Cập nhật từ GitHub": code + web + truyện + link (kho_update.py, chạy nền)
+        import kho_update
+        _json(h, kho_update.start(full=qs.get('full', [''])[0] == '1'))
+    elif path == '/media/upd/state':
+        import kho_update
+        _json(h, kho_update.status())
     elif path == '/media/add':
         _json(h, start_add(qs.get('u', [''])[0], qs.get('f', [''])[0]))
     elif path == '/media/add/log':
