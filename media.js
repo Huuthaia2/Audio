@@ -891,15 +891,18 @@ const subFix = (t) => (typeof sayShow === 'function' ? sayShow(t) : t);
 const subTtsOn = () => localStorage.getItem('m-subtts') === '1';
 // Tốc độ nền người dùng chọn ở menu ⋯ (2026-12-16): câu nào cũng đọc ít nhất chừng này, câu dài tự nhanh thêm tới SUB_RATE_MAX
 const SUB_RATES = [1, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7], SUB_RATE_DEF = 1.05, SUB_RATE_MAX = 1.7;
-const subRate = () => { const r = +localStorage.getItem('m-subrate'); return SUB_RATES.includes(r) ? r : SUB_RATE_DEF; };
+// Đồng bộ mọi máy qua hist "set:subrate" (anh Thai 2026-12-18: chỉnh ở máy này, máy kia cũng đổi); máy chưa có ⇒ bản cũ localStorage
+const subRate = () => { const r = +(histGet('set:subrate')?.v ?? localStorage.getItem('m-subrate')); return SUB_RATES.includes(r) ? r : SUB_RATE_DEF; };
 (() => {
   const sel = document.getElementById('subRateSel');
   if (!sel) return;
   sel.innerHTML = SUB_RATES.map((r) => `<option value="${r}">${r}x</option>`).join('');
   sel.value = subRate();
   document.getElementById('subRateRow').addEventListener('click', (e) => e.stopPropagation());   // đang chọn ⇒ menu đừng đóng
+  addEventListener('histchange', () => { sel.value = subRate(); });   // máy khác vừa đổi ⇒ ô chọn theo
   sel.onchange = () => {
     localStorage.setItem('m-subrate', sel.value);
+    histSet('set:subrate', { v: +sel.value });
     if (M.subEl && M.subEl.dataset.busy) M.subEl.playbackRate = subRate();   // câu đang đọc đổi luôn cho dễ so
   };
 })();
