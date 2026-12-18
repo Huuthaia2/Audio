@@ -27,6 +27,22 @@ function webSynced(list) {
   const pos = new Map(all.map((c, i) => [c.id, i]));
   return all.sort((a, b) => at(b) - at(a) || pos.get(a.id) - pos.get(b.id));
 }
+// Chương có trên server này mà hist chưa có "w:" (đọc trước 2026-12-18, chỉ nằm trong web_data của server) hoặc lưu sai
+// (st suy sai lúc hentai18 bị gộp nhầm, đã sửa 2026-12-18) ⇒ ghi vào hist để máy / server khác thấy. GIỮ giờ đọc cũ
+// (c.at của server) ⇒ thứ tự không xáo; sửa mục cũ thì t + 1 (gộp hist: t lớn hơn thắng). Mục đã xoá ở máy khác ⇒ để yên.
+function webBackfill(list) {
+  let n = 0;
+  for (const c of list) {
+    const k = 'w:' + c.id, o = hist[k];
+    const want = { u: c.url, ti: c.title, h: c.host, st: c.story || undefined, n: c.count };
+    if (!o) hist[k] = { ...want, t: Math.round((c.at || 0) * 1000) || Date.now() };
+    else if (o.del) continue;
+    else if (o.u !== want.u || o.ti !== want.ti || o.st !== want.st || o.n !== want.n) hist[k] = { ...o, ...want, t: (o.t || 0) + 1 };
+    else continue;
+    n++;
+  }
+  if (n) { lsSet('hist', JSON.stringify(hist)); syncSoon(true); }
+}
 const webChapHref = (c) => (c.remote ? webGoHref(c.url) : '#/web/view/' + c.id);
 
 // Ô địa chỉ: có dấu chấm, không dấu cách ⇒ địa chỉ web; còn lại ⇒ tìm Google (server đổi sang DuckDuckGo bản HTML)
@@ -151,6 +167,7 @@ async function renderWebHome(params, root, fav = false) {
   let list = [];
   try { list = await (await fetch(mU('/media/web/list'))).json(); } catch (e) {}
   if (location.hash !== want) return;
+  if (Array.isArray(list)) webBackfill(list);
   list = webSynced(Array.isArray(list) ? list : []);
   if (fav) list = list.filter((c) => favOn('m:' + webSeriesKey(c)));
   if (q) { const w = mNorm(q); list = list.filter((c) => mNorm(c.title + ' ' + c.host).includes(w)); }
