@@ -1,0 +1,83 @@
+{
+"id": "d2dec3d2ed13",
+"title": "Chú chó sói nhỏ được mẹ nuôi dưỡng - Tập 01",
+"live": true,
+"dur": 192.495,
+"cover": [
+[
+0.19,
+2.44
+],
+[
+17.5,
+25.0
+],
+[
+29.59,
+32.6
+],
+[
+87.68,
+91.89
+],
+[
+98.43,
+101.43
+],
+[
+106.99,
+108.61
+]
+],
+"made": 1797532444,
+"segs": [
+{
+"start": 20.41,
+"end": 22.16,
+"zh": "是不是我真的老了?",
+"en": "Have I really grown old?",
+"vi": "Tôi có thực sự đang già đi không?",
+"y": 0.7581537061929702
+},
+{
+"start": 30.09,
+"end": 30.85,
+"zh": "妈,",
+"en": "Mom,",
+"vi": "mẹ,",
+"y": 0.7583883100748061
+},
+{
+"start": 31.35,
+"end": 32.6,
+"zh": "你这张脸跟老子有半毛钱关",
+"en": "What does your face have to with me?",
+"vi": "Khuôn mặt của bạn thì liên quan gì đến tôi?",
+"y": 0.7561328673362732
+},
+{
+"start": 87.89,
+"end": 89.64,
+"zh": "我是不是心理有问题了?",
+"en": "Am I having some kind of mental issue?",
+"vi": "Tôi có vấn đề về tâm lý không?",
+"y": 0.7581522756814956
+},
+{
+"start": 89.64,
+"end": 91.64,
+"zh": "我们小野长大了,",
+"en": "Our Ono has grown up,",
+"vi": "Tiểu Yến nhà mình đã lớn rồi!",
+"y": 0.7583431662619113
+},
+{
+"start": 98.43,
+"end": 99.42,
+"zh": "发育完全了,",
+"en": "It has fully developed.",
+"vi": "phát triển đầy đủ,",
+"y": 0.7595129223167896
+}
+]
+}
