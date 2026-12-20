@@ -213,6 +213,7 @@ function mLoad(kind) {
       if (v.upd != null) v.upd = mSec(v.upd);
       mDramaFill(v);
     }
+    if (kind === 'img') mDupMark(list);
     return mFold(kind, list);
   }).catch((e) => { M.loading[kind] = null; if (M.data[kind]) return M.data[kind]; throw e; }));
 }
@@ -239,17 +240,67 @@ function mFold(kind, list) {
   };
   // Ẩn khỏi danh sách (anh Thai 2026-12-18, "mh:<id>" / "mh:drama:<bộ>" trong hist ⇒ đồng bộ): bỏ khỏi all + cây thư mục
   // (danh sách, gợi ý, tìm kiếm đều đọc all), byId vẫn đủ ⇒ mở thẳng link vẫn xem được; trang ⋯ > Mục đã ẩn đọc .hidden
-  const vis = [], hidden = [];
-  for (const v of list) (mHidOn(v) ? hidden : vis).push(v);
+  const vis = [], hidden = [], dups = [], dedup = mDedupOn(kind);
+  for (const v of list) (mHidOn(v) ? hidden : dedup && v.dupOf ? dups : vis).push(v);
   for (const v of vis) add(v.f, v);
   const pre = 'mdir:' + kind + ':';
   for (const [k, h] of Object.entries(hist)) if (k.startsWith(pre) && !h.del && tree.has(k.slice(pre.length).split('/')[0])) add(k.slice(pre.length));
   const eps = new Map();
   for (const v of list) { const k = mDramaKey(v); if (k) (eps.get(k) || eps.set(k, []).get(k)).push(v); }
   for (const a of eps.values()) a.sort((x, y) => (x.ep || 0) - (y.ep || 0));
-  M.data[kind] = { all: vis, raw: list, hidden, byId: new Map(list.map((v) => [v.id, v])), tree, eps };
+  M.data[kind] = { all: vis, raw: list, hidden, dups, byId: new Map(list.map((v) => [v.id, v])), tree, eps };
   mFavMoveEps(M.data[kind].byId);
   return M.data[kind];
+}
+// E-hentai: cùng 1 truyện thường có nhiều bộ (bản dịch Anh / Trung / Hàn…, bản tải lại, bản Digital) ⇒ chỉ hiện 1 bộ,
+// ưu tiên tiếng Anh (anh Thai 2026-12-20). Cùng truyện = cùng tác giả ([..] đầu tên) + trùng 1 trong các tên (tên gốc
+// tách theo "|", bỏ mọi [..] (..) {..}, bỏ dấu). Bộ bị gộp: v.dupOf = id bộ được giữ; vẫn mở thẳng / lịch sử được.
+// Tắt / bật bằng ô "Gộp bản trùng" trên danh sách bộ ảnh (mv-dedup-img, mặc định bật).
+const M_LANGS = [['en', /english|英訳|英語|(?:^|[/,、\s])en(?:$|[/,、\s])/i], ['vi', /vietnam|tiếng việt/i], ['zh', /chinese|中国|中國|汉化|漢化|中文|翻译/i],
+  ['ko', /korean|韓国|한국/i], ['es', /spanish|español/i], ['pt', /portug/i], ['ru', /russian/i], ['fr', /french/i], ['th', /thai/i],
+  ['it', /italian/i], ['de', /german/i], ['id', /indonesia/i], ['uk', /ukrain/i], ['pl', /polish/i]];
+const M_LANG_RANK = { en: 0, vi: 1, ja: 2, zh: 3 }; // không ghi ngôn ngữ ⇒ bản gốc (ja); ngôn ngữ khác xếp sau
+function mLangOf(o) {
+  for (const [, g] of o.matchAll(/[[(]([^\])]*)[\])]/g)) for (const [k, re] of M_LANGS) if (re.test(g)) return k;
+  return 'ja';
+}
+const mDedupOn = (kind) => kind === 'img' && lsGet('mv-dedup-img') !== '0';
+function mDupMark(list) {
+  // bỏ [..] {..} (ngôn ngữ, nhóm dịch, Digital…) và (..) không có số (tên parody / sự kiện); (..) có số giữ lại:
+  // ngày đăng, số trang, số tập phân biệt các bộ khác nhau của cùng tác giả
+  const nk = (s) => s.toLowerCase().replace(/[[{][^\]}]*[\]}]/g, ' ').replace(/\([^)\d]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
+  const longOk = (k) => k.length >= 8 || (k.length >= 4 && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(k));
+  const par = new Map(), find = (x) => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+  const seen = new Map(), items = [];
+  for (const v of list) {
+    delete v.dupOf;
+    if (v.src !== 'ehentai' || !v.orig) continue;
+    const o = v.orig.normalize('NFKC');
+    v.lang = mLangOf(o);
+    const m = /^\s*(?:\([^)]*\)\s*)?\[([^\]]+)\]/.exec(o), who = m ? nk(m[1].replace(/\(.*?\)/g, '')) : '';
+    par.set(v.id, v.id); items.push(v);
+    // "tên gốc | tên dịch" (đúng 2 phần) ⇒ 2 bí danh; nhiều "|" hơn là tên ghép (Nush | my mother | part 5) ⇒ giữ nguyên.
+    // Số chương (Ch. 5 / Chapter 5 / Ep 5 / 第5話) ghép vào khoá: chương lẻ bản dịch có tên gốc trùng bản trọn bộ.
+    const parts = o.split('|'), ch = (/(?:\bch(?:apter)?|\bep(?:isode)?|\bpart|\bvol|第)\.?\s*(\d+)/i.exec(o) || [])[1] || '';
+    for (const alt of parts.length === 2 ? parts : [o]) {
+      const k = nk(alt);
+      if (!longOk(k)) continue;
+      const key = who + '\n' + k + '#' + +ch, had = seen.get(key);
+      if (!had) { seen.set(key, v); continue; }
+      // số trang chênh > 1,5 lần ⇒ không phải cùng 1 bộ (chương lẻ vs trọn bộ, bản cắt vs bản đủ)
+      const a = v.count || 0, b = had.count || 0;
+      if (a && b && Math.max(a, b) > 1.5 * Math.min(a, b)) continue;
+      par.set(find(v.id), find(had.id));
+    }
+  }
+  const groups = new Map();
+  for (const v of items) { const r = find(v.id); (groups.get(r) || groups.set(r, []).get(r)).push(v); }
+  const rank = (v) => M_LANG_RANK[v.lang] ?? 4;
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => rank(a) - rank(b) || (b.count || 0) - (a.count || 0) || (b.at || 0) - (a.at || 0));
+    for (const v of g.slice(1)) v.dupOf = g[0].id;
+  }
 }
 const mRefold = () => { for (const k of Object.keys(M.data)) if (M.data[k]) mFold(k, M.data[k].raw); };
 
@@ -640,6 +691,8 @@ function mRenderList(kind, params, root) {
   let list = base.filter((v) => fxOk(v));
   const tagBase = list.filter((v) => v.tags && v.tags.length);
   list = list.filter(gOk);
+  // số bộ bị gộp trong thư mục đang mở (đếm cả khi đang tắt gộp, để ô bật / tắt vẫn hiện)
+  const dupN = kind === 'img' ? M.data[kind].raw.filter((v) => v.dupOf && !mHidOn(v) && (only ? v.f === f : mIn(v, f))).length : 0;
   const hideKey = 'mv-hidedone-' + kind, hideDone = lsGet(hideKey) === '1';
   if (hideDone) list = list.filter((v) => !mDone(mH(v.id)));
   list = kind === 'video' ? mDramaCollapse(list) : [...list];
@@ -700,6 +753,7 @@ function mRenderList(kind, params, root) {
       <h1>${q ? `Kết quả: “${esc(q)}”` : g.length ? esc(g.join(' + ')) : f ? esc(mLast(f)) : K.allLabel}</h1><span class="count">${modelMode ? `${tree.get(f).children.size} người mẫu` : `${list.length} ${K.unit}`}</span>
       ${subs.length && directCount ? `<label class="toggle"><input type="checkbox" id="mOnly" ${only ? 'checked' : ''}> Chỉ thư mục này (${directCount})</label>` : ''}
       <label class="toggle"><input type="checkbox" id="mHideDone" ${hideDone ? 'checked' : ''}> ${kind === 'img' ? 'Ẩn bộ đã đọc' : 'Ẩn video đã xem'}</label>
+      ${dupN ? `<label class="toggle" title="E-hentai: cùng truyện nhiều bản (khác ngôn ngữ / tải lại) ⇒ chỉ hiện 1 bản, ưu tiên tiếng Anh"><input type="checkbox" id="mDedup" ${mDedupOn(kind) ? 'checked' : ''}> Gộp bản trùng (${dupN})</label>` : ''}
       <span class="spacer"></span>
       <div class="tabs">${mModelTabHtml(kind, f, modelMode)}${mSortTabs(kind, sort, modelMode, link)}</div>
     </div>
@@ -713,6 +767,7 @@ function mRenderList(kind, params, root) {
   $('searchInput').value = q;
   if (f) $('searchInput').placeholder = `Tìm trong “${mLast(f)}”...`;
   $('mHideDone').onchange = (e) => { lsSet(hideKey, e.target.checked ? '1' : '0'); mRoute(); };
+  if ($('mDedup')) $('mDedup').onchange = (e) => { lsSet('mv-dedup-img', e.target.checked ? '1' : '0'); mRefold(); mRoute(); };
   if ($('mOnly')) $('mOnly').onchange = (e) => { location.hash = link({ only: e.target.checked === onlyDefault ? '' : e.target.checked ? '1' : '0', page: 1 }); };
   if ($('mgMore')) {
     $('mgMore').onclick = () => { sessionStorage.setItem('mv-gopen', sessionStorage.getItem('mv-gopen') === '1' ? '0' : '1'); mRoute(); };
