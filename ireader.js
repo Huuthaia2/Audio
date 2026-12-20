@@ -29,6 +29,8 @@ let irLand = '';          // '' dọc | 'native' khoá xoay thật | 'css' xoay 
 let irFsByRot = false;    // toàn màn hình do nút xoay bật ⇒ về dọc thì thoát luôn
 const irPortraitMq = matchMedia('(orientation: portrait)');
 const irCssLand = () => irLand === 'css' && irPortraitMq.matches; // máy đã tự nằm ngang ⇒ khỏi xoay CSS nữa
+// Màn đang nằm ngang (đã xoay bằng nút, hoặc điện thoại tự nằm ngang) ⇒ lật trang theo trên / dưới (media.css .rd-paged .rd-nav)
+const irVnav = () => !!irLand || matchMedia('(hover: none) and (orientation: landscape)').matches;
 const irScroller = () => (irCssLand() ? irQ('rdBody') : null);
 function irApplyLand() {
   document.documentElement.classList.toggle('rd-land', irLand === 'css');
@@ -108,7 +110,10 @@ async function irManga(data, id, root) {
   root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang mở...</div>';
   const d = await irDetail(id);
   if (location.hash !== want) return; // đã rời trang trong lúc tải
-  if (!d?.chaps?.length) { location.replace('#/img/view/' + id); return; } // không chia chương ⇒ đọc thẳng
+  if (!d?.chaps?.length) {
+    if (d && b.src === 'ehentai') return irGallery(data, b, d, root);
+    location.replace('#/img/view/' + id); return; // không chia chương ⇒ đọc thẳng
+  }
   document.title = b.title + ' – Kho Truyện';
   const m = d.meta || {}, h = mH(id), total = d.files.length;
   const cs = d.chaps.map((c, k) => ({ t: c.t, s: c.i, n: (d.chaps[k + 1] ? d.chaps[k + 1].i : total) - c.i }));
@@ -183,6 +188,92 @@ async function irManga(data, id, root) {
   for (const el of root.querySelectorAll('.mg-rel[data-id]')) {
     irDetail(el.dataset.id).then((x) => { const t = String(x?.meta?.desc || '').trim(); if (t && el.isConnected) el.querySelector('.mg-rd').textContent = t; });
   }
+  scrollTo(0, 0);
+}
+
+// ---- Trang chi tiết bộ e-hentai #/img/manga/<id> (anh Thai 2026-12-20): giống trang gallery gốc — bìa | bảng thông tin
+// (thể loại, uploader, ngày đăng, bản cha, ngôn ngữ, dung lượng, số trang, lượt thích, đánh giá) | tag theo nhóm
+// (female: / male: / other:… ⇒ bấm = danh sách e-hentai lọc theo tag đó). Thông tin nằm ở album meta (tool tải ghi:
+// src_ehentai.py _info_html / fill_info); bộ chưa có meta ⇒ chỉ hiện tag phẳng của index. Dưới: các bản khác cùng truyện
+// (gộp bản trùng: media.js mDupMark), cùng tác giả, có thể bạn thích.
+const IR_NS = [['language', 'Ngôn ngữ'], ['parody', 'Parody'], ['character', 'Nhân vật'], ['group', 'Nhóm'], ['artist', 'Tác giả'],
+  ['cosplayer', 'Cosplayer'], ['male', 'Nam'], ['female', 'Nữ'], ['mixed', 'Hỗn hợp'], ['other', 'Khác'], ['reclass', 'Phân loại lại'],
+  ['temp', 'Tạm'], ['misc', 'Khác']];
+const IR_CAT_CLS = { Doujinshi: 'c1', Manga: 'c2', 'Artist CG': 'c3', 'Game CG': 'c4', Western: 'c5', 'Non-H': 'c6', 'Image Set': 'c7',
+  Cosplay: 'c8', 'Asian Porn': 'c9', Misc: 'c0' };
+const IR_LANG_VI = { japanese: 'Tiếng Nhật', english: 'Tiếng Anh', chinese: 'Tiếng Trung', korean: 'Tiếng Hàn', vietnamese: 'Tiếng Việt',
+  spanish: 'Tiếng Tây Ban Nha', portuguese: 'Tiếng Bồ Đào Nha', russian: 'Tiếng Nga', french: 'Tiếng Pháp', thai: 'Tiếng Thái',
+  italian: 'Tiếng Ý', german: 'Tiếng Đức', indonesian: 'Tiếng Indonesia', ukrainian: 'Tiếng Ukraina', polish: 'Tiếng Ba Lan' };
+const irSize = (n) => (n >= 1024 ** 3 ? (n / 1024 ** 3).toFixed(2) + ' GiB' : n >= 1024 ** 2 ? (n / 1024 ** 2).toFixed(1) + ' MiB' : Math.round(n / 1024) + ' KiB');
+function irGallery(data, b, d, root) {
+  const id = b.id, m = d.meta || {}, h = mH(id), total = d.files.length;
+  document.title = b.title + ' – Kho Truyện';
+  const srcRoot = (b.f0 || b.f || '').split('/')[0];
+  const tagHref = (g) => esc('#/img?' + new URLSearchParams({ f: srcRoot, g }));
+  const row = (label, body) => (body ? `<tr><th>${label}:</th><td>${body}</td></tr>` : '');
+  const cat = m.cat || (b.tags || [])[0] || '';
+  // tag theo nhóm (meta.ntags "ns:tên"); chưa có ⇒ tag phẳng của index (bỏ thể loại đứng đầu)
+  const groups = new Map();
+  if (m.ntags?.length) for (const t of m.ntags) { const k = t.indexOf(':'); const ns = k > 0 ? t.slice(0, k) : 'misc'; (groups.get(ns) || groups.set(ns, []).get(ns)).push(t.slice(k + 1)); }
+  else if (b.tags?.length) groups.set('misc', b.tags.filter((t) => t !== cat));
+  const nsName = Object.fromEntries(IR_NS);
+  const nsOrder = [...groups.keys()].sort((a, c) => (IR_NS.findIndex(([k]) => k === a) + 1 || 99) - (IR_NS.findIndex(([k]) => k === c) + 1 || 99));
+  const tagsHtml = nsOrder.map((ns) => `<tr><th>${esc(nsName[ns] || ns)}:</th><td>${groups.get(ns).map((t) =>
+    `<a class="mg-chip eh-tag" href="${tagHref(t)}" title="Danh sách e-hentai có tag “${esc(t)}”">${esc(t)}</a>`).join('')}</td></tr>`).join('');
+  const lang = m.lang || b.lang || '';
+  const r = +m.rating || 0;
+  const stars = r ? `<span class="eh-stars" title="${r.toFixed(2)}">${'★'.repeat(Math.round(r))}<i>${'★'.repeat(5 - Math.round(r))}</i></span> <b>${r.toFixed(2)}</b>${m.rcount ? ` <small>(${m.rcount} lượt)</small>` : ''}` : '';
+  const ext = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ${icon('globe', 'sm')}</a>`;
+  const newer = b.newer && data.byId.get(b.newer);
+  const reading = h && !mDone(h) && h.pos > 0;
+  // các bản khác cùng truyện (nhóm gộp bản trùng) + bản cũ / mới của gallery
+  const key = (x) => x.dupOf || x.id;
+  const vers = (data.raw || data.all).filter((x) => x !== b && x.src === b.src && key(x) === key(b));
+  const verRow = (x) => `<a class="mg-rel" href="${mAlbumHref(x)}" data-id="${x.id}">
+    <span class="mg-rc"><img src="${esc(mP(x.src, x.cover))}" alt="" loading="lazy" onerror="this.remove()"></span>
+    <span class="mg-rt"><b>${esc(x.orig || x.title)}</b><span class="mg-rd">${esc(IR_LANG_VI[x.lang] || x.lang || '')}${x.lang ? ' · ' : ''}${x.count || 0} ảnh${x.newer ? ' · bản cũ' : ''}</span></span></a>`;
+  const { same, like } = irRelated(data, b);
+  root.innerHTML = `
+    ${mCrumbs('img', b.f, esc(b.title))}
+    <div class="mg eh">
+      <div class="mg-top">
+        <div class="mg-cover"><img src="${esc(mP(b.src, b.cover))}" alt=""></div>
+        <div class="mg-info">
+          <div class="mg-head">
+            <h1>${esc(b.title)}</h1>
+            ${b.orig && b.orig !== b.title ? `<div class="mg-alt">${esc(b.orig)}</div>` : ''}
+            ${m.jtitle ? `<div class="mg-alt">${esc(m.jtitle)}</div>` : ''}
+          </div>
+          <div class="eh-grid">
+            <table class="eh-meta">
+              ${row('Thể loại', cat ? `<a class="eh-cat ${IR_CAT_CLS[cat] || 'c0'}" href="${tagHref(cat)}">${esc(cat)}</a>` : '')}
+              ${row('Uploader', m.uploader ? ext('https://e-hentai.org/uploader/' + encodeURIComponent(m.uploader), m.uploader) : '')}
+              ${row('Đã đăng', b.at ? esc(new Date(b.at * 1000).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })) : '')}
+              ${row('Bản cha', m.parent ? ext(m.parent, m.parent.replace(/^https?:\/\/[^/]+\/g\//, '').replace(/\/$/, '')) : 'Không có')}
+              ${row('Bản mới hơn', newer ? `<a href="${mAlbumHref(newer)}">${esc(newer.title)}</a>` : '')}
+              ${row('Ngôn ngữ', lang ? esc(IR_LANG_VI[lang] || lang) : '')}
+              ${row('Dung lượng', m.size ? irSize(m.size) : '')}
+              ${row('Số trang', `${total.toLocaleString('vi-VN')} trang`)}
+              ${row('Lượt thích', m.favs != null ? `${Number(m.favs).toLocaleString('vi-VN')} lần` : '')}
+              ${row('Đánh giá', stars)}
+            </table>
+            ${tagsHtml ? `<table class="eh-tags">${tagsHtml}</table>` : ''}
+          </div>
+          <div class="mg-btns">
+            ${mFavBtn(id, 'mg-btn mg-out', ' Yêu thích')}
+            ${reading ? `<a class="mg-btn mg-fill" href="#/img/view/${id}?p=${h.pos + 1}">Đọc tiếp trang ${h.pos + 1}/${total}</a>` : ''}
+            <a class="mg-btn ${reading ? 'mg-out' : 'mg-fill'}" href="#/img/view/${id}?p=1">Đọc từ đầu</a>
+            ${b.page ? `<a class="mg-btn mg-out mg-ic" href="${esc(b.page)}" target="_blank" rel="noopener noreferrer" title="Mở trang gốc">${icon('globe', 'sm')}</a>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="mg-cols"><div class="mg-main">
+        ${vers.length ? `<h2 class="mg-h">${icon('languages')} Các bản khác (${vers.length})</h2><div class="mg-box">${vers.map(verRow).join('')}</div>` : ''}
+      </div><aside class="mg-side">
+        ${same.length ? `<h2 class="mg-h">${icon('user')} Cùng tác giả</h2><div class="mg-box">${same.map(irRelRow).join('')}</div>` : ''}
+        ${like.length ? `<h2 class="mg-h">${icon('thumbsUp')} Có thể bạn thích</h2><div class="mg-box">${like.map(irRelRow).join('')}</div>` : ''}
+      </aside></div>
+    </div>`;
   scrollTo(0, 0);
 }
 
@@ -305,6 +396,7 @@ async function irOpen(data, id, params, root, web = null) {
     if (auto && ir) ir.hideT = setTimeout(() => { if (canHide()) R.classList.add('rd-idle'); }, 3000);
   };
   const hide = () => { if (canHide()) { clearTimeout(ir?.hideT); R.classList.add('rd-idle'); } };
+  ir.hideBar = hide; // lật từng trang không cuộn được để ẩn ⇒ irStep ẩn thanh trên mỗi lần lật (anh Thai 2026-12-20)
   bar.addEventListener('mouseenter', () => { barHover = true; show(false); });
   bar.addEventListener('mouseleave', () => { barHover = false; show(); });
   R.addEventListener('mousemove', (e) => { if (irCssLand() ? e.clientX > innerWidth - 110 : e.clientY < 110) show(); });
@@ -468,7 +560,9 @@ function irBuild() {
       let dx = t.clientX - sw.x, dy = t.clientY - sw.y;
       if (irCssLand()) [dx, dy] = [dy, -dx]; // khung xoay 90°: ngang của ảnh = dọc của màn
       sw = null;
-      if (Math.abs(dx) >= 80 && Math.abs(dx) > 2 * Math.abs(dy) && dt < 600) irStep(dx < 0 ? 1 : -1);
+      if (dt >= 600) return;
+      if (Math.abs(dx) >= 80 && Math.abs(dx) > 2 * Math.abs(dy)) irStep(dx < 0 ? 1 : -1);
+      else if (irVnav() && Math.abs(dy) >= 60 && Math.abs(dy) > 2 * Math.abs(dx)) irStep(dy < 0 ? 1 : -1); // nằm ngang: vuốt lên = trang sau
     };
     irShowPage(ir.cur);
     scrollTo(0, 0); body.scrollTop = 0;
@@ -505,6 +599,7 @@ function irStep(dir) {
   if (!ir || ir.mode !== 'page') return;
   const n = ir.cur + dir;
   if (n < 0) return;
+  ir.hideBar?.();
   if (n >= ir.files.length) { if (!document.querySelector('#rdStage .rd-end')) irShowPage(ir.files.length); return; }
   irShowPage(n);
 }
@@ -627,8 +722,8 @@ document.addEventListener('keydown', (e) => {
   if (ir && e.key === 'Escape' && !irQ('rdStrip')?.hidden) { e.preventDefault(); irStripClose(); return; }
   if (!ir || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input, textarea, select')) return;
   if (ir.mode === 'page') {
-    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); irStep(1); }
-    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); irStep(-1); }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); irStep(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); irStep(-1); }
   } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault(); irGo(Math.min(ir.files.length - 1, Math.max(0, ir.cur + (e.key === 'ArrowRight' ? 1 : -1))));
   }

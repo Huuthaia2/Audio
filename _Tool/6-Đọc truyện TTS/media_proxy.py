@@ -759,7 +759,8 @@ def add_status(frm):
 # y như nút "Quét mới" của lay_link_gui.py trên PC ⇒ commit + đẩy GitHub như "Thêm link". Máy tắt / server tắt lúc tới
 # giờ ⇒ bật lên trong ngày vẫn chạy bù. Nhật ký chung với "Thêm link" (/media/add/log) ⇒ 2 việc không chạy cùng lúc.
 SCHED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_sched.json')  # riêng từng máy, không git
-SCHED_SKIP = {'ehentai'}  # scan_new chỉ báo "dán link vào Thêm tay" — không có danh sách để quét
+# e-hentai quét được từ 2026-12-20 (link danh sách dán ở "Thêm tay" được nhớ + kiểm tra bản mới hơn) ⇒ không bỏ nguồn nào
+SCHED_SKIP = set()
 
 
 def _sched_cfg():

@@ -89,7 +89,10 @@ const mSec = (x) => { const n = Number(x); return n ? (n > 1e11 ? Math.floor(n /
 const mDate = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString('vi-VN') : '');
 const mSeeded = (seed) => { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; };
 const mNewSeed = () => Math.floor(Math.random() * 2147483645) + 1;
-const mLast = (f) => f.split('/').pop();
+// Tên hiển thị của thư mục: bỏ "_" đầu (thư mục e-hentai lấy từ Local Cinema: "_ManAI"…, anh Thai 2026-12-20).
+// Chỉ đổi chữ hiện ra — đường dẫn (v.f, "mf:" / "mdir:" trong hist) giữ nguyên ⇒ bộ đã chuyển / thư mục tự tạo không lệch
+const mSeg = (s) => s.replace(/^_+(?=.)/, '');
+const mLast = (f) => mSeg(f.split('/').pop());
 const mIn = (v, f) => !f || v.f === f || v.f.startsWith(f + '/');
 const mFolderLink = (kind, f) => KINDS[kind].base + '?' + new URLSearchParams(f ? { f } : {});
 const mThumb = (v) => mPT(v.src, v.thumb || v.cover);
@@ -260,7 +263,11 @@ const M_LANGS = [['en', /english|英訳|英語|(?:^|[/,、\s])en(?:$|[/,、\s])/
   ['ko', /korean|韓国|한국/i], ['es', /spanish|español/i], ['pt', /portug/i], ['ru', /russian/i], ['fr', /french/i], ['th', /thai/i],
   ['it', /italian/i], ['de', /german/i], ['id', /indonesia/i], ['uk', /ukrain/i], ['pl', /polish/i]];
 const M_LANG_RANK = { en: 0, vi: 1, ja: 2, zh: 3 }; // không ghi ngôn ngữ ⇒ bản gốc (ja); ngôn ngữ khác xếp sau
-function mLangOf(o) {
+// v.lang (tool tải ghi từ tag language: của e-hentai, 2026-12-20) chính xác hơn đoán theo tên ⇒ dùng trước
+const M_LANG_NAME = { english: 'en', vietnamese: 'vi', japanese: 'ja', chinese: 'zh', korean: 'ko', spanish: 'es', portuguese: 'pt',
+  russian: 'ru', french: 'fr', thai: 'th', italian: 'it', german: 'de', indonesian: 'id', ukrainian: 'uk', polish: 'pl' };
+function mLangOf(o, lang) {
+  if (lang) return M_LANG_NAME[lang] || lang;
   for (const [, g] of o.matchAll(/[[(]([^\])]*)[\])]/g)) for (const [k, re] of M_LANGS) if (re.test(g)) return k;
   return 'ja';
 }
@@ -276,7 +283,7 @@ function mDupMark(list) {
     delete v.dupOf;
     if (v.src !== 'ehentai' || !v.orig) continue;
     const o = v.orig.normalize('NFKC');
-    v.lang = mLangOf(o);
+    v._lg = mLangOf(o, v.lang);
     const m = /^\s*(?:\([^)]*\)\s*)?\[([^\]]+)\]/.exec(o), who = m ? nk(m[1].replace(/\(.*?\)/g, '')) : '';
     par.set(v.id, v.id); items.push(v);
     // "tên gốc | tên dịch" (đúng 2 phần) ⇒ 2 bí danh; nhiều "|" hơn là tên ghép (Nush | my mother | part 5) ⇒ giữ nguyên.
@@ -295,12 +302,16 @@ function mDupMark(list) {
   }
   const groups = new Map();
   for (const v of items) { const r = find(v.id); (groups.get(r) || groups.set(r, []).get(r)).push(v); }
-  const rank = (v) => M_LANG_RANK[v.lang] ?? 4;
+  // bản cũ đã có bản mới hơn (v.newer = id bản mới, tool tải ghi) ⇒ không giữ bản cũ khi chọn đại diện nhóm
+  const byId = new Map(items.map((v) => [v.id, v]));
+  const rank = (v) => (v.newer && byId.has(v.newer) ? 9 : M_LANG_RANK[v._lg] ?? 4);
   for (const g of groups.values()) {
     if (g.length < 2) continue;
     g.sort((a, b) => rank(a) - rank(b) || (b.count || 0) - (a.count || 0) || (b.at || 0) - (a.at || 0));
     for (const v of g.slice(1)) v.dupOf = g[0].id;
   }
+  // bản mới hơn nằm khác nhóm (đổi hẳn tên) ⇒ bản cũ vẫn ẩn theo bản mới
+  for (const v of items) if (!v.dupOf && v.newer && byId.has(v.newer)) v.dupOf = v.newer;
 }
 const mRefold = () => { for (const k of Object.keys(M.data)) if (M.data[k]) mFold(k, M.data[k].raw); };
 
@@ -440,7 +451,8 @@ function mAlbumCardHtml(b, showFolder, extraSub = '') {
   const n = b.vids ? `${b.count - b.vids} ảnh · ${b.vids} video` : b.chapN ? `${b.chapN} chap${b.status ? ' · ' + esc(b.status) : ''}` : `${b.count || 0} ảnh`;
   const sub = extraSub || (mDone(h) ? `${icon('check', 'sm')} Đã đọc xong · ${n}` : h && h.pos ? `Đang đọc trang ${h.pos + 1}/${b.count}` : `${showFolder ? esc(mLast(b.f)) + ' · ' : ''}${n}`);
   // Bộ có video (twitter) ⇒ mở thẳng màn lướt video kiểu TikTok (reels.js); nút ảnh trên thanh sang xem ảnh
-  return `<a class="mcard" data-album="1" href="${mAlbumHref(b)}" data-id="${b.id}">
+  // e-hentai, vinahentai: tên bộ dài ⇒ 3 dòng thay vì 2 (anh Thai 2026-12-20, .mcard.t3 trong media.css)
+  return `<a class="mcard${b.src === 'ehentai' || b.src === 'vinahentai' ? ' t3' : ''}" data-album="1" href="${mAlbumHref(b)}" data-id="${b.id}">
     <div class="thumb">
       <img data-thumb="${esc(mPT(b.src, b.cover))}" alt="">
       ${mFavBtn(b.id)}
@@ -453,8 +465,9 @@ function mAlbumCardHtml(b, showFolder, extraSub = '') {
     <div class="sub">${sub}</div>
   </a>`;
 }
-// Bấm thẻ bộ ảnh: twitter có video ⇒ lướt video; truyện chia chương ⇒ trang chi tiết chọn chương (Local Cinema); còn lại ⇒ đọc
-const mAlbumHref = (b) => `#/img/${b.vids ? 'reels' : b.chapN ? 'manga' : 'view'}/${b.id}`;
+// Bấm thẻ bộ ảnh: twitter có video ⇒ lướt video; truyện chia chương ⇒ trang chi tiết chọn chương (Local Cinema);
+// e-hentai ⇒ trang chi tiết kiểu gallery gốc (ireader.js irGallery, anh Thai 2026-12-20); còn lại ⇒ đọc
+const mAlbumHref = (b) => `#/img/${b.vids ? 'reels' : b.chapN || b.src === 'ehentai' ? 'manga' : 'view'}/${b.id}`;
 // Nhãn chương mới nhất trên ảnh bìa ⇒ vào thẳng chương đó (không lồng <a> trong <a> được nên bắt ở pha capture)
 document.addEventListener('click', (e) => {
   const c = e.target.closest('.mv .mcard [data-chap]');
@@ -518,9 +531,9 @@ function mCrumbs(kind, f, last) {
   const parts = f ? f.split('/') : [];
   let acc = '';
   const links = [`<a href="${KINDS[kind].base}">${icon(kind === 'img' ? 'image' : 'film', 'sm')} ${KINDS[kind].home}</a>`];
-  parts.forEach((seg) => { acc = acc ? acc + '/' + seg : seg; links.push(`<a href="${esc(mFolderLink(kind, acc))}">${esc(seg)}</a>`); });
+  parts.forEach((seg) => { acc = acc ? acc + '/' + seg : seg; links.push(`<a href="${esc(mFolderLink(kind, acc))}">${esc(mSeg(seg))}</a>`); });
   if (last) links.push(`<b>${last}</b>`);
-  else if (links.length > 1) links[links.length - 1] = `<b>${esc(parts[parts.length - 1])}</b>`;
+  else if (links.length > 1) links[links.length - 1] = `<b>${esc(mSeg(parts[parts.length - 1]))}</b>`;
   return `<nav class="crumbs">${links.join(icon('right', 'sm sep'))}</nav>`;
 }
 function mPager(cur, pages, link) {
