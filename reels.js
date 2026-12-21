@@ -73,6 +73,8 @@ async function rlOpen(data, id, root) {
         <button class="rl-c" id="rlPlay" title="Phát / dừng (Space)"></button>
         <span class="rl-time" id="rlTime">0:00 / 0:00</span>
         <span class="spacer"></span>
+        <button class="rl-c rl-sub" id="mSubBtn" type="button" hidden></button>
+        <button class="rl-c rl-sub" id="mSubTts" type="button" hidden title="Đọc to phụ đề tiếng Việt bằng giọng Google">${icon('speech')}</button>
         <button class="rl-auto" id="rlAuto" title="Hết video tự sang video kế"><span>Tự lướt</span><i></i></button>
         <button class="rl-c rl-speed" id="rlSpeed" title="Tốc độ"></button>
         <button class="rl-c" id="rlMute" title="Bật / tắt tiếng (M)"></button>
@@ -254,6 +256,8 @@ function rlSetCur(k) {
   const secs = document.getElementById('rlList').children;
   const c = k >= 0 ? k : rl.vids.length - 1;
   for (const j of [...rl.mounted]) if (Math.abs(j - c) > RL_KEEP) rlUnmount(secs[j]);
+  // quay lại video đã nạp phụ đề: vòng dịch / đọc to đã dừng khi rời đi, track không gỡ được ⇒ dựng lại khung video
+  if (k >= 0 && rl.mounted.has(k) && secs[k].querySelector('video')?._subLoad) rlUnmount(secs[k]);
   for (let j = Math.max(0, c - RL_MOUNT); j <= Math.min(rl.vids.length - 1, c + RL_MOUNT); j++) if (!rl.mounted.has(j)) rlMount(secs[j]);
   for (const j of rl.mounted) {
     const sec = secs[j], v = sec.querySelector('video');
@@ -270,9 +274,18 @@ function rlSetCur(k) {
   document.getElementById('rlCtrl')?.classList.toggle('off', k < 0);
   rlTimeSync();
   rlCtrlSync();
-  if (k < 0) return;
+  if (k < 0) { rlSubOff(); return; }
   irLs.set('mv-reel-' + rl.id, String(k));
   rlPlay();
+  // Phụ đề Việt + đọc to (media.js mLoadSub): file Media/sub/tw_<bộ>_<số file>.vtt, chưa có ⇒ Lens dịch trực tiếp rồi lưu
+  const v = rlVid();
+  if (v) { M.vid = v; mLoadSub(`tw_${rl.id}_${rl.vids[k].i}`, v, { ahead: false }); }
+}
+// Rời video có phụ đề ⇒ thôi đọc to, các vòng dịch tự dừng khi M.vid đổi
+function rlSubOff() {
+  if (!M.vid || !M.vid.closest('#rlList')) return;
+  M.subTts?.stop();
+  M.vid = null;
 }
 
 // Phát video đang xem với tiếng / tốc độ / lặp theo lựa chọn. play() bị chặn có tiếng ⇒ để dừng, hiện nút ▶ cho chạm phát
@@ -317,6 +330,7 @@ function rlLeave() {
   if (!rl) return;
   if (rl.onKey) document.removeEventListener('keydown', rl.onKey, true);
   if (rl.onResize) removeEventListener('resize', rl.onResize);
+  rlSubOff();
   document.querySelectorAll('#rlList video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
   rl = null;
   document.documentElement.classList.remove('reading');

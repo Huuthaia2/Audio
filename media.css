@@ -324,6 +324,12 @@ html.reading #abar, html.reading .fold-btn { display: none !important; }
 @media (hover: hover) { .rl-c:hover { background: rgba(255,255,255,.12); } }
 .rl-c .i { width: 20px; height: 20px; }
 .rl-c.on { color: var(--accent); }
+/* Phụ đề Việt + đọc to trên màn lướt (media.js mLoadSub dùng chung id mSubBtn / mSubTts) — viền tròn, bật ⇒ màu nhấn */
+.rl-sub { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; font-size: 13px; white-space: nowrap; }
+.rl-sub[hidden] { display: none; }
+.rl-sub.on { border-color: var(--accent); }
+.rl-sub .i { width: 18px; height: 18px; }
+.rl-sub .msub-st { display: none; }
 .rl-time { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rl-auto { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px; border: 0; background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .rl-auto i { position: relative; width: 34px; height: 20px; border-radius: 999px; background: rgba(255,255,255,.3); transition: background .2s; }

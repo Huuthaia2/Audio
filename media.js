@@ -1165,7 +1165,8 @@ function mParseVtt(txt) {
   return out;
 }
 
-async function mLoadSub(id, vid) {
+// opt.ahead === false: không nhờ server dịch trước (video không có trong Media/video, vd. lướt video twitter — reels.js)
+async function mLoadSub(id, vid, opt = {}) {
   // trang dựng lại 2 lần cho cùng 1 video ⇒ chỉ nạp 1 lần (2 lần ⇒ 2 track, 2 bộ đọc to ⇒ đọc lặp câu)
   if (vid._subLoad) return;
   vid._subLoad = 1;
@@ -1250,9 +1251,12 @@ async function mLoadSub(id, vid) {
         sync();
       } catch (e) {} finally { busyA = false; }
     };
-    const iv = setInterval(tick, 3000);
-    vid.addEventListener('seeked', tick);
-    tick();
+    let iv = 0;
+    if (opt.ahead !== false) {
+      iv = setInterval(tick, 3000);
+      vid.addEventListener('seeked', tick);
+      tick();
+    }
   }
   function sync() {
     for (const t of tracks) t.mode = subOn() ? 'showing' : 'hidden';
@@ -1276,9 +1280,11 @@ async function mLoadSub(id, vid) {
     }
   };
   const up = $('mSubUp'), dn = $('mSubDn');
-  up.hidden = dn.hidden = false;
-  up.onclick = () => move(-3);
-  dn.onclick = () => move(3);
+  if (up && dn) {   // màn lướt video (reels.js) không có ▲ ▼
+    up.hidden = dn.hidden = false;
+    up.onclick = () => move(-3);
+    dn.onclick = () => move(3);
+  }
   const tts = mSubTts(vid, tracks), bt = $('mSubTts');
   const syncT = () => {
     bt.setAttribute('aria-pressed', subTtsOn());
