@@ -76,8 +76,8 @@ def src_headers(src, url):
 
 
 # ---------------------------------------------------------------- danh mục
-def _load_jsonl(path):
-    items = {}
+def _load_jsonl(path, items=None):
+    items = {} if items is None else items
     with open(path, 'r', encoding='utf-8') as f:
         for line in f:
             line = line.strip()
@@ -131,7 +131,11 @@ class _Kind:
         d = os.path.join(MEDIA_DIR, self.kind)
         if not os.path.isdir(d):
             return []
-        return sorted(os.path.join(d, n) for n in os.listdir(d) if n.endswith('.jsonl'))
+        # <nguồn>.<số>.jsonl = phần cũ tách ra (viet69 > 100 MB, GitHub chặn — 2026-12-21) ⇒ đọc TRƯỚC <nguồn>.jsonl
+        def key(n):
+            m = re.fullmatch(r'(.+)\.(\d+)\.jsonl', n)
+            return (m.group(1), 0, int(m.group(2))) if m else (n[:-6], 1, 0)
+        return [os.path.join(d, n) for n in sorted((n for n in os.listdir(d) if n.endswith('.jsonl')), key=key)]
 
     def refresh(self):
         files = self._files()
@@ -144,7 +148,7 @@ class _Kind:
             items = {}
             for f in files:
                 try:
-                    items.update(_load_jsonl(f))
+                    _load_jsonl(f, items)   # đọc dồn ⇒ dòng xoá / link mới ở file sau áp được lên phần cũ
                 except OSError as e:
                     print(f'[media] Không đọc được {f}: {e}')
             if self.kind == 'img':
