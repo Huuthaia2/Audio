@@ -402,14 +402,17 @@ function imtOrder(texts) {
 // đặt khung lời dẫn cùng góc mọi trang (thử thật: bỏ nhầm lời dẫn). 2 trang chưa tính: có bộ trùng nguyên 1 cặp trang
 const IMT_MARK_RE = /\b[\w-]+\.(?:com|net|org|cc|me|io|xyz|top|info|moe|tv|vip|club|cn)\b|www\.|https?:|@\w{3,}|\b[A-Za-z]{2,}\d{3,}\b|翻[譯译]|校[對对]|嵌字|[汉漢]化|修[圖图]|scan(?:lat|ned)|translat(?:ed|or|ion)\s*(?:by|:)|raws?\b/i;
 const imtNk = (t) => (t.s || t.t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-// chữ gốc giống nhau (OCR đọc lệch vài chữ vẫn tính): trùng / chứa nhau / chung ≥ 70% số chữ khác nhau
+// chữ gốc giống nhau (OCR đọc lệch vài chữ vẫn tính): trùng / chứa nhau / chung ≥ 60% cặp 2 chữ liền nhau. Trước so tập
+// ký tự ⇒ lời dẫn Trung / Nhật khác nhau mà cùng góc (第二天 / 第三天) dễ bị coi là trùng ⇒ bỏ nhầm (anh Thai báo thiếu lời dẫn)
+const imtBigrams = (s) => { const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i + 2)); return o; };
 function imtSame(a, b) {
   if (!a || !b) return false;
-  if (a === b || (Math.min(a.length, b.length) >= 3 && (a.includes(b) || b.includes(a)))) return true;
-  const A = new Set(a), B = new Set(b);
+  if (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))) return true;
+  const A = imtBigrams(a), B = imtBigrams(b);
+  if (!A.size || !B.size) return false;
   let n = 0;
   for (const c of A) if (B.has(c)) n++;
-  return n / Math.max(A.size, B.size) >= 0.7;
+  return (2 * n) / (A.size + B.size) >= 0.6;
 }
 function imtIsMark(t, i) {
   if (IMT_MARK_RE.test(t.s || '') || IMT_MARK_RE.test(t.t)) return true;
@@ -421,17 +424,61 @@ function imtIsMark(t, i) {
   }
   return false;
 }
-// Google đọc ≤ 200 ký tự / lần ⇒ cắt theo dấu câu, rồi theo dấu cách
+// Mỗi bong bóng ⇒ 1 lần đọc (anh Thai 2026-12-22: trước cắt từng câu ⇒ nghỉ giữa câu lâu). Google đọc ≤ 200 ký tự / lần ⇒
+// bong bóng dài mới chia, gộp các câu tới ~180 ký tự. Trả [{ t, gap }]: gap = mẩu đầu của bong bóng mới (chỉ chỗ này mới nghỉ)
 function imtChunks(lines) {
   const out = [];
   for (const line of lines) {
+    let cur = '', first = true;
+    // bỏ mẩu không có chữ cái (số / dấu lẻ "15."); bong bóng 1 chữ ("Ơ~", "À!") vẫn đọc — trước đòi ≥ 2 chữ ⇒ đọc thiếu
+    const push = (x) => { x = x.trim(); if (/\p{L}/u.test(x)) { out.push({ t: x, gap: first && out.length > 0 }); first = false; } };
     for (let s of line.replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*["”']?\s*/g) || []) {
       s = s.trim();
-      while (s.length > 180) { const k = s.lastIndexOf(' ', 180); out.push(s.slice(0, k > 40 ? k : 180)); s = s.slice(k > 40 ? k + 1 : 180); }
-      if ((s.match(/\p{L}/gu) || []).length >= 2) out.push(s);   // bỏ mẩu số / dấu lẻ ("15.") OCR nhặt nhầm
+      while (s.length > 180) { const k = s.lastIndexOf(' ', 180); if (cur) { push(cur); cur = ''; } push(s.slice(0, k > 40 ? k : 180)); s = s.slice(k > 40 ? k + 1 : 180); }
+      if (cur && cur.length + 1 + s.length > 180) { push(cur); cur = ''; }
+      cur = cur ? cur + ' ' + s : s;
     }
+    if (cur) push(cur);
   }
   return out;
+}
+// Tải sẵn giọng + cắt im lặng đầu / cuối file Google (ttsAnalyze của reader.js, như mode Truyện) ⇒ câu nối liền.
+// Nhớ 40 mẩu gần nhất; trạm lỗi / không giải mã được ⇒ phát thẳng link Google như cũ
+const IMT_GAP = 250;   // ms nghỉ khi sang bong bóng mới (trước đây cả tải + im lặng file ~0,5–1,5s)
+const imtVoice = new Map();
+function imtVoiceGet(t) {
+  let p = imtVoice.get(t);
+  if (p) { imtVoice.delete(t); imtVoice.set(t, p); return p; }
+  p = fetch(TTS_FETCH + encodeURIComponent(ttsSay(t)))
+    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(async (buf) => URL.createObjectURL((await imtTrim(buf.slice(0))) || new Blob([buf], { type: 'audio/mpeg' })))
+    .catch(() => null);
+  imtVoice.set(t, p);
+  while (imtVoice.size > 40) { const [k, v] = imtVoice.entries().next().value; imtVoice.delete(k); v.then((u) => u && URL.revokeObjectURL(u)); }
+  return p;
+}
+// Cắt im lặng đầu / cuối như ttsAnalyze (reader.js) nhưng chừa 0,15s đầu: loa Android cần ~0,1–0,3s khởi động, file chỉ chừa
+// 0,03s ⇒ nuốt mất âm đầu (anh Thai báo đọc thiếu chữ). Ở 2x, 0,15s chỉ còn ~0,08s nghe được
+async function imtTrim(buf) {
+  try {
+    const C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!C) return null;
+    const ab = await new C(1, 2, 24000).decodeAudioData(buf);
+    const d = ab.getChannelData(0), sr = ab.sampleRate, TH = 0.004;
+    let i = 0; while (i < d.length && Math.abs(d[i]) < TH) i++;
+    let j = d.length - 1; while (j > i && Math.abs(d[j]) < TH) j--;
+    if (i >= j) return null;
+    const lead = Math.round(0.15 * sr), a = Math.max(0, i - lead), b = Math.min(d.length, j + Math.round(0.08 * sr));
+    const pad = lead - (i - a);   // file gốc ít im lặng đầu hơn 0,15s ⇒ chèn thêm im lặng cho đủ
+    const f = new Float32Array(pad + (b - a));
+    f.set(d.subarray(a, b), pad);
+    return pcmToWav(f, sr);
+  } catch (e) { return null; }
+}
+// Các mẩu cần đọc của trang i (đã bỏ logo, đúng thứ tự); null nếu chưa dịch xong
+function imtSayParts(i) {
+  const res = imt.cache.get(imtKey(i));
+  return res ? imtChunks(imtOrder((res.texts || []).filter((t) => !imtIsMark(t, i)))) : null;
 }
 function imtSayPaint() {
   const b = irQ('rdSay');
@@ -480,19 +527,25 @@ function imtSayPage(i) {
   if (imtSay.page) imtSayStop();   // đang đọc trang khác ⇒ dừng
   if (!res) return;                // chưa dịch xong ⇒ imtPump gọi lại khi xong
   imtSay.page = key;
-  const parts = imtChunks(imtOrder((res.texts || []).filter((t) => !imtIsMark(t, i))));
+  const parts = imtSayParts(i);
+  for (const x of parts) imtVoiceGet(x.t);                       // tải sẵn cả trang (3–4 luồng song song của trình duyệt)
+  for (const x of imtSayParts(i + 1) || []) imtVoiceGet(x.t);    // + trang kế nếu đã dịch ⇒ lật sang là đọc ngay
   if (!parts.length) {
     imtStatus(res.url && !res.texts ? `Trang ${i + 1}: bản dịch cũ chưa có lời để đọc` : `Trang ${i + 1}: không có lời thoại để đọc`, 2000);
     return;
   }
   const my = ++imtSay.tok, a = imtSay.el || (imtSay.el = new Audio());
   let n = 0;
-  const next = (v = 0) => {
+  const next = async (v = 0) => {
     if (my !== imtSay.tok || !ir) return;
     if (n >= parts.length) { imtStatus(`Đọc xong trang ${i + 1}`, 1500); return; }
+    const t0 = performance.now(), blob = v ? null : await imtVoiceGet(parts[n].t);
+    if (my !== imtSay.tok || !ir) return;
+    // chỉ nghỉ khi sang bong bóng mới; thời gian chờ tải đã tính vào khoảng nghỉ
+    if (parts[n].gap) { const w = IMT_GAP - (performance.now() - t0); if (w > 0) await new Promise((r) => setTimeout(r, w)); if (my !== imtSay.tok || !ir) return; }
     a.onended = () => { n++; next(); };
-    a.onerror = () => { if (v < 1) next(v + 1); else { n++; next(); } };   // lỗi tải ⇒ thử địa chỉ khác 1 lần rồi bỏ câu
-    a.src = ttsUrl(parts[n], v);
+    a.onerror = () => { if (v < 1) next(v + 1); else { n++; next(); } };   // lỗi ⇒ thử link Google trực tiếp 1 lần rồi bỏ mẩu
+    a.src = blob || ttsUrl(parts[n].t, v);
     a.defaultPlaybackRate = a.playbackRate = imtSayRate();
     a.play().catch((e) => { if (e && e.name === 'NotAllowedError') imtStatus('Chạm nút Đọc lần nữa để cho phép phát tiếng', 3000); });
     imtStatus(`Đọc trang ${i + 1}: ${n + 1}/${parts.length}`, 0);
