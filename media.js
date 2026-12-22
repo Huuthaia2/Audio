@@ -204,7 +204,7 @@ function mLoad(kind) {
   if (M.loading[kind] && Date.now() - (M.loadAt[kind] || 0) < 30e3) return M.loading[kind];
   M.loadAt[kind] = Date.now();
   let et = null;
-  return (M.loading[kind] = fetch(mU(`/media/list?kind=${kind}`), { cache: 'no-cache' }).then((r) => {
+  return (M.loading[kind] = fetch(mU(`/media/list?kind=${kind}&f=2`), { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     // ETag trùng lần trước ⇒ danh sách không đổi: khỏi đọc / băm / giải mã lại ~25 MB (A10 mất 1–3 giây mỗi lần, anh Thai 2026-12-22).
     // Không đọc được ETag (qua tunnel khác gốc) ⇒ so dấu nội dung như cũ
@@ -220,7 +220,7 @@ function mLoad(kind) {
       if (M.data[kind] && M.sig[kind] === sig) return M.data[kind];
       M.sig[kind] = sig;
     }
-    const list = JSON.parse(txt);
+    const list = mUncol(JSON.parse(txt));
     for (const v of list) {
       v.f0 = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
       if (v.upd != null) v.upd = mSec(v.upd);
@@ -231,6 +231,23 @@ function mLoad(kind) {
     M.etag[kind] = et; // ghi sau khi giải mã xong: lỗi giữa chừng ⇒ lần sau tải lại
     return d;
   }).catch((e) => { M.loading[kind] = null; if (M.data[kind]) return M.data[kind]; throw e; }));
+}
+
+// /media/list?f=2 (media_proxy._columns, 2026-12-22): { cols, words, wcols, rows } ⇒ mảng mục như cũ. Cột tag / tác giả
+// là số thứ tự trong words ⇒ đổi lại thành chữ (mọi mục dùng chung 1 bản chữ). Server cũ trả thẳng mảng ⇒ dùng luôn
+function mUncol(o) {
+  if (Array.isArray(o)) return o;
+  const { cols, words, rows } = o, isW = cols.map((c) => o.wcols.includes(c)), out = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i], v = {};
+    for (let j = 0; j < r.length; j++) {
+      const x = r[j];
+      if (x === null) continue;
+      v[cols[j]] = isW[j] && Array.isArray(x) ? x.map((n) => words[n]) : x;
+    }
+    out[i] = v;
+  }
+  return out;
 }
 
 // Thư mục + cây thư mục. Thư mục tự tạo / bộ đã chuyển (anh Thai 2026-12-08) lưu trong hist ⇒ đồng bộ Gist, tool tải

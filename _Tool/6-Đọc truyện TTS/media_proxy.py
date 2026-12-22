@@ -99,25 +99,62 @@ def _load_jsonl(path, items=None):
 # Danh sách video chỉ để vẽ thẻ / tìm / lọc ⇒ bỏ phần chỉ trang xem cần (2026-12-12: list ~74 MB thô, 17 MB gzip, 28s qua
 # Tailscale; bình luận viet69 chiếm 33 MB). Trang xem lấy đủ qua /media/item/<id>. Link có hạn (expire) cũng bỏ: trang xem
 # lấy lại từ /media/item rồi mới phát; link không hạn giữ lại cho xem trước khi rê chuột.
-_LIST_DROP = ('comments', 'comment_count', 'desc', 'keywords', 'alt', 'media2', 'emb')  # emb: link player pornavhd, chỉ resolve cần
+# 2026-12-22 (A10 mở Video / Ảnh 6–8s, phần lớn là giải mã 25 MB JSON): bỏ thêm các trường web không đọc (aslug, poster, vid,
+# eid, kind2, tags_orig, total — trang xem / resolve lấy đủ qua /media/item) + link trang nguồn của video (như _slim_img: cờ pg=1).
+_LIST_DROP = ('comments', 'comment_count', 'desc', 'keywords', 'alt', 'media2', 'emb',  # emb: link player pornavhd, chỉ resolve cần
+              'aslug', 'poster', 'vid', 'eid', 'kind2', 'tags_orig', 'total')
 
 
 def _slim(it):
     d = {k: v for k, v in it.items() if k not in _LIST_DROP}
     if d.get('expire'):
         d.pop('media', None)
+    elif 'expire' in d:
+        del d['expire']   # False ⇒ bỏ (web chỉ xét có / không)
+    if d.pop('page', None):
+        d['pg'] = 1       # menu "Mở trang nguồn" / trang xem lấy page qua /media/item
     return d
 
 
 def _slim_img(it):
     """Bộ ảnh: link trang nguồn (~4 MB thô / 46k bộ) chỉ nút "Mở trang nguồn" cần ⇒ bỏ, giữ cờ pg=1.
     Trang chi tiết / đọc nhận page qua /media/album/<id>; menu chuột phải lấy qua /media/item/<id>."""
-    if 'page' not in it:
-        return it
-    d = dict(it)
-    del d['page']
-    d['pg'] = 1
+    d = {k: v for k, v in it.items() if k not in ('page', 'total')}
+    if 'page' in it:
+        d['pg'] = 1
     return d
+
+
+_LIST_WORDS = ('tags', 'authors', 'translators', 'studio')  # mảng chữ lặp nhiều ⇒ bảng chung
+
+
+def _columns(lst):
+    """Danh sách dạng cột (/media/list?f=2, web media.js mUncol): tên trường 1 lần, mỗi mục 1 mảng giá trị (thiếu ⇒ null,
+    bỏ null cuối hàng), tag / tác giả ⇒ số thứ tự trong bảng words. Đo 2026-12-22: thô nhỏ ~1/4, A10 giải mã nhanh hơn, và
+    chữ tag dùng chung 1 bản trong RAM (trước mỗi mục giữ bản riêng)."""
+    cols, ci = [], {}
+    for it in lst:
+        for k in it:
+            if k not in ci:
+                ci[k] = len(cols)
+                cols.append(k)
+    words, wi, rows = [], {}, []
+
+    def word(x):
+        if x not in wi:
+            wi[x] = len(words)
+            words.append(x)
+        return wi[x]
+    for it in lst:
+        r = [None] * len(cols)
+        for k, v in it.items():
+            if k in _LIST_WORDS and isinstance(v, list):
+                v = [word(x) for x in v]
+            r[ci[k]] = v
+        while r and r[-1] is None:
+            r.pop()
+        rows.append(r)
+    return {'v': 2, 'cols': cols, 'words': words, 'wcols': [c for c in cols if c in _LIST_WORDS], 'rows': rows}
 
 
 class _Kind:
@@ -125,6 +162,7 @@ class _Kind:
 
     def __init__(self, kind):
         self.kind, self.sig, self.items, self.body, self.etag = kind, None, {}, b'', ''
+        self.body2, self.etag2 = b'', ''   # dạng cột (?f=2)
         self.lock = threading.Lock()
 
     def _files(self):
@@ -155,8 +193,10 @@ class _Kind:
                 _fill_vids(items)
             lst = [(_slim if self.kind == 'video' else _slim_img)(it) for it in items.values()]
             raw = json.dumps(lst, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-            self.items, self.body = items, gzip.compress(raw, 6)
+            raw2 = json.dumps(_columns(lst), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+            self.items, self.body, self.body2 = items, gzip.compress(raw, 6), gzip.compress(raw2, 6)
             self.etag = '"' + hashlib.md5(raw).hexdigest() + '"'
+            self.etag2 = '"' + hashlib.md5(raw2).hexdigest() + '-2"'
             self.sig = sig
 
 
@@ -326,12 +366,14 @@ def handle(h, path, qs):
             _json(h, {'error': 'kind'}, 400)
             return True
         k.refresh()
-        if h.headers.get('If-None-Match') == k.etag:
-            _send(h, 304, extra={'ETag': k.etag})
+        body, etag = (k.body2, k.etag2) if qs.get('f', [''])[0] == '2' else (k.body, k.etag)
+        ex = {'ETag': etag, 'Cache-Control': 'no-cache', 'Access-Control-Expose-Headers': 'ETag'}
+        if h.headers.get('If-None-Match') == etag:
+            _send(h, 304, extra=ex)
         elif 'gzip' in (h.headers.get('Accept-Encoding') or ''):
-            _send(h, 200, k.body, extra={'Content-Encoding': 'gzip', 'ETag': k.etag, 'Cache-Control': 'no-cache'})
+            _send(h, 200, body, extra=dict(ex, **{'Content-Encoding': 'gzip'}))
         else:
-            _send(h, 200, gzip.decompress(k.body), extra={'ETag': k.etag, 'Cache-Control': 'no-cache'})
+            _send(h, 200, gzip.decompress(body), extra=ex)
     elif path.startswith('/media/item/'):
         # đủ mọi trường của 1 mục (danh sách đã bỏ bình luận / mô tả / link có hạn — xem _slim)
         kind, it = find_item(path.rsplit('/', 1)[-1])
