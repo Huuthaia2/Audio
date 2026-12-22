@@ -222,11 +222,12 @@ function mLoad(kind) {
     }
     const list = mUncol(JSON.parse(txt));
     for (const v of list) {
+      if (v.folder) v.folder = M_DIR_ALIAS[v.src]?.[v.folder] || v.folder;
       v.f0 = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
       if (v.upd != null) v.upd = mSec(v.upd);
       mDramaFill(v);
     }
-    if (kind === 'img') mDupMark(list);
+    if (kind === 'img') { mDupMark(list); mCnDup(list); mCnSeries(list); }
     const d = mFold(kind, list);
     M.etag[kind] = et; // ghi sau khi giải mã xong: lỗi giữa chừng ⇒ lần sau tải lại
     return d;
@@ -255,7 +256,8 @@ function mUncol(o) {
 function mFold(kind, list) {
   for (const v of list) {
     const o = histGet('mf:' + v.id);
-    v.f = o && o.f && o.f.split('/')[0] === v.f0.split('/')[0] ? o.f : v.f0; // chỉ chuyển trong cùng nguồn
+    // chỉ chuyển trong cùng nguồn; chưa chuyển tay + thuộc bộ nhiều phần (mCnSeries) ⇒ thư mục con tên bộ
+    v.f = o && o.f && o.f.split('/')[0] === v.f0.split('/')[0] ? mDirFix(o.f) : v._sg ? v.f0 + '/' + v._sg : v.f0;
   }
   const tree = new Map([['', { count: 0, children: new Set(), cover: null }]]);
   const add = (f, v) => {
@@ -276,7 +278,7 @@ function mFold(kind, list) {
   for (const v of list) (mHidOn(v) ? hidden : dedup && v.dupOf ? dups : vis).push(v);
   for (const v of vis) add(v.f, v);
   const pre = 'mdir:' + kind + ':';
-  for (const [k, h] of Object.entries(hist)) if (k.startsWith(pre) && !h.del && tree.has(k.slice(pre.length).split('/')[0])) add(k.slice(pre.length));
+  for (const [k, h] of Object.entries(hist)) if (k.startsWith(pre) && !h.del && tree.has(k.slice(pre.length).split('/')[0])) add(mDirFix(k.slice(pre.length)));
   const eps = new Map();
   for (const v of list) { const k = mDramaKey(v); if (k) (eps.get(k) || eps.set(k, []).get(k)).push(v); }
   for (const a of eps.values()) a.sort((x, y) => (x.ep || 0) - (y.ep || 0));
@@ -310,7 +312,8 @@ function mDupMark(list) {
   const seen = new Map(), items = [];
   for (const v of list) {
     delete v.dupOf;
-    if (v.src !== 'ehentai' || !v.orig) continue;
+    // thư mục China ⇒ mCnDup lo: ở đây bỏ (..) không có chữ số ⇒ （第一集）/（第三集）, （前篇）/（后篇） thành trùng (ẩn nhầm chương)
+    if (v.src !== 'ehentai' || !v.orig || mCnIn(v)) continue;
     const o = v.orig.normalize('NFKC');
     v._lg = mLangOf(o, v.lang);
     const m = /^\s*(?:\([^)]*\)\s*)?\[([^\]]+)\]/.exec(o), who = m ? nk(m[1].replace(/\(.*?\)/g, '')) : '';
@@ -342,11 +345,95 @@ function mDupMark(list) {
   // bản mới hơn nằm khác nhóm (đổi hẳn tên) ⇒ bản cũ vẫn ẩn theo bản mới
   for (const v of items) if (!v.dupOf && v.newer && byId.has(v.newer)) v.dupOf = v.newer;
 }
+// E-Hentai: 3 thư mục _China / China_2 / China_3 (tải nhiều đợt, 1 bộ nằm 2–3 chỗ) ⇒ 1 thư mục China (anh Thai 2026-12-22).
+// Đổi lúc đọc danh sách, không sửa jsonl (máy A10 đang ghi cùng file). Bộ đã "Chuyển vào thư mục" cũ ⇒ mDirFix đổi theo
+const M_DIR_ALIAS = { ehentai: { _China: 'China', China_2: 'China', China_3: 'China' } };
+const M_CN_DIR = 'E-Hentai/China';
+function mDirFix(f) {
+  const s = f.split('/'), src = Object.keys(SRC_NAME).find((k) => SRC_NAME[k] === s[0]), to = M_DIR_ALIAS[src]?.[s[1]];
+  if (to) s[1] = to;
+  return s.join('/');
+}
+// Truyện Trung (thư mục China): tên tự đặt, không theo mẫu e-hentai ⇒ mDupMark bắt sót. Ghi chú bản dịch / bản đẹp / đã xong
+// không làm khác bộ ⇒ bỏ khi so
+const M_CN_JUNK = /中国語|中國語|中文(?:汉化|翻译|版)?|汉化|漢化|简体|繁體|chinese|\bchn\b|\bcn\b|\bch\b|english|\beng\b|\bmtl\b|ai\s*translated|machine translation|完结篇?|完結|大结局|完整版|无水印?|無水印|无码|無修正|无修|高清|原版|付费版|定制版|合集版|自用版|重制版|\bhd\b|png格式版|見本|预览|連載中|连载中|ongoing|\(完\)|（完）|完$/gi;
+const M_CN_BRK = /[[【［〔(（{《][^\]】］〕)）}》]*[\]】］〕)）}》]/g;
+const M_CN_NUM = '〇零一二三四五六七八九十百两';
+const mCnIn = (v) => v.src === 'ehentai' && v.f0 === M_CN_DIR;
+const mCnTitle = (v) => (v.orig || v.title || '').normalize('NFKC');
+const mCnHan = (k) => /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u.test(k);
+const mCnLong = (k, n) => (mCnHan(k) ? k.length >= n : k.length >= n * 2);   // n chữ Hán ≈ 2n chữ cái La-tinh
+const mCnJunk = (s) => s.replace(M_CN_JUNK, ' ');
+// tác giả = ngoặc đầu tên ([19] / 【guanzhu】 / ［春天！］); "[3D]" là nhãn, không phải tác giả
+function mCnAuthor(o) {
+  const a = ((/^\s*[[【［]([^\]】］]+)[\]】］]/.exec(o) || [])[1] || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  return a === '3d' || a === 'pixiv' ? '' : a;
+}
+// Bản trùng: khoá (bỏ tác giả + ghi chú) chứa nhau + số trang chênh ≤ max(2, 1%) ⇒ giữ bản nhiều trang hơn / mới hơn
+// (thử trên 495 bộ: "1-9（原版无水印）" 911 trang = "1-9（完结）" 912, "我和儿子的秘密" 1582 = "我和儿子的秘密1-4" 1583)
+function mCnDup(list) {
+  const key = (o) => mCnJunk(o.replace(/^\s*[[【［][^\]】］]+[\]】］]/, ' ').replace(M_CN_BRK, (g) => (g.search(M_CN_JUNK) >= 0 ? ' ' : g)))
+    .replace(/(\d+)\s*[-～~]\s*(\d+)/g, (m, a, b) => +a + '-' + +b).replace(/\b0+(\d)/g, '$1').toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, '');
+  const items = list.filter((v) => mCnIn(v) && !v.dupOf && v.count).map((v) => ({ v, k: key(mCnTitle(v)) })).filter((x) => mCnLong(x.k, 2));
+  items.sort((a, b) => b.v.count - a.v.count || (b.v.at || 0) - (a.v.at || 0));
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    if (a.v.dupOf) continue;
+    for (let j = i + 1; j < items.length; j++) {
+      const b = items[j];
+      if (a.v.count - b.v.count > Math.max(2, 0.01 * a.v.count)) break;   // xếp theo số trang giảm dần ⇒ xa hơn là hết
+      if (!b.v.dupOf && (a.k.includes(b.k) || b.k.includes(a.k))) b.v.dupOf = a.v.id;
+    }
+  }
+}
+// Bộ nhiều phần ⇒ v._sg = tên thư mục con (mFold đặt vào China/<tên>). Khoá bộ = tên bỏ ngoặc, số tập / chương / phần,
+// chữ ghi chú, cắt phụ đề sau "-" ":" "|". Cùng khoá (≥ 3 chữ Hán; 2 chữ thì phải cùng tác giả) hoặc khoá này là phần đầu
+// khoá kia (≥ 4 chữ, tác giả không khác nhau: 美母の堕 + 美母の堕 11 福利, 魔堕之欲 + 魔堕之欲后传) ⇒ 1 bộ. Bộ ≥ 2 truyện
+// (không tính bản trùng) mới tạo thư mục con
+function mCnSeries(list) {
+  const items = [];
+  for (const v of list) {
+    delete v._sg;
+    if (!mCnIn(v)) continue;
+    const o = mCnTitle(v), au = mCnAuthor(o);
+    let s = o.replace(M_CN_BRK, ' ')
+      .replace(new RegExp(`第\\s*[\\d${M_CN_NUM}]+\\s*[-～~]?\\s*[\\d${M_CN_NUM}]*\\s*[章话話集部季篇卷回]`, 'g'), ' ')
+      .replace(/\b(?:chapter|chap|ch|ep|episode|part|pt|vol|season)\s*\.?\s*\d+(?:\s*[-+&~]\s*\d+)?/gi, ' ')
+      .replace(/\b(?:first|second|third|final)\s+chapter\b/gi, ' ')
+      .replace(/\d+\s*(?:[-～~+＋到/])\s*\d+/g, ' ').replace(/\d+/g, ' ')
+      .replace(/(?:上|中|下|前|后|後|番外|正|特别|特別)篇|番外|序章|终章|福利|短篇|写真/g, ' ');
+    s = mCnJunk(s);
+    const cut = s.split(/\s[-–—|]\s|[：:|—–_]|-(?=\S)/)[0], kc = cut.toLowerCase().replace(/[^\p{L}]+/gu, '');
+    const [k, show] = mCnLong(kc, 3) ? [kc, cut] : [s.toLowerCase().replace(/[^\p{L}]+/gu, ''), s];
+    const g = mCnLong(k, 3) ? k : mCnLong(k, 2) && au ? au + '|' + k : '';
+    if (g) items.push({ v, g, k, au, show: show.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?！？]+$/gu, '') });
+  }
+  const groups = new Map();
+  for (const x of items) (groups.get(x.g) || groups.set(x.g, []).get(x.g)).push(x);
+  const keys = [...groups.keys()].filter((k) => !k.includes('|')).sort((a, b) => a.length - b.length);
+  const aus = (g) => new Set(g.map((x) => x.au).filter(Boolean));
+  for (const a of keys) {
+    if (!groups.has(a) || !mCnLong(a, 4)) continue;
+    for (const b of keys) {
+      if (a === b || !groups.has(b) || !b.startsWith(a)) continue;
+      const A = aus(groups.get(a)), B = aus(groups.get(b));
+      if (A.size && B.size && ![...A].some((x) => B.has(x))) continue;
+      groups.get(a).push(...groups.get(b));
+      groups.delete(b);
+    }
+  }
+  for (const g of groups.values()) {
+    if (g.filter((x) => !x.v.dupOf).length < 2) continue;
+    const name = g.reduce((m, x) => (x.k.length < m.k.length ? x : m)).show.replace(/\//g, '／');
+    for (const x of g) x.v._sg = name;
+  }
+}
 const mRefold = () => { for (const k of Object.keys(M.data)) if (M.data[k]) mFold(k, M.data[k].raw); };
 
 // Hộp "Chuyển vào thư mục": bấm thư mục cùng nguồn ⇒ chuyển; tạo thư mục mới trong thư mục đang mở (cùng nguồn) rồi chuyển
 function mMoveModal(kind, v) {
   const root = v.f0.split('/')[0], tree = M.data[kind].tree;
+  const home = v._sg ? v.f0 + '/' + v._sg : v.f0;   // truyện thuộc bộ nhiều phần (mCnSeries) ⇒ chỗ ban đầu là thư mục con của bộ
   const cur = new URLSearchParams(location.hash.split('?')[1] || '').get('f') || '';
   const here = cur === root || cur.startsWith(root + '/') ? cur : root;
   const dirs = [...tree.keys()].filter((p) => p === root || p.startsWith(root + '/')).sort((a, b) => M_COLL.compare(a, b));
@@ -365,11 +452,11 @@ function mMoveModal(kind, v) {
     <p class="dup-sub">${esc(v.title)}</p>
     <div class="dup-list">${dirs.map(row).join('')}</div>
     <form class="mv-new" id="mMoveNew"><input placeholder="Thư mục mới trong “${esc(mLast(here))}”" maxlength="80"><button class="icon-btn primary" type="submit">Tạo + chuyển</button></form>
-    ${v.f !== v.f0 ? `<div class="modal-foot"><button class="icon-btn" data-reset>Về thư mục ban đầu (${esc(mLast(v.f0))})</button></div>` : ''}
+    ${v.f !== home ? `<div class="modal-foot"><button class="icon-btn" data-reset>Về thư mục ban đầu (${esc(mLast(home))})</button></div>` : ''}
   </div>`;
   m.hidden = false;
   const done = (f) => {
-    if (f === v.f0) histDel(['mf:' + v.id]); else histSet('mf:' + v.id, { f });
+    if (f === home) histDel(['mf:' + v.id]); else histSet('mf:' + v.id, { f });
     m.hidden = true;
     mRefold(); mRoute();
     showToast('Đã chuyển vào ' + mLast(f), 'success');
@@ -378,7 +465,7 @@ function mMoveModal(kind, v) {
     if (e.target === m || e.target.closest('[data-close]')) { m.hidden = true; return; }
     const rd = e.target.closest('[data-rmdir]');
     if (rd) { histDel(['mdir:' + kind + ':' + rd.dataset.rmdir]); mRefold(); mMoveModal(kind, v); mRoute(); return; }
-    if (e.target.closest('[data-reset]')) return done(v.f0);
+    if (e.target.closest('[data-reset]')) return done(home);
     const d = e.target.closest('.mv-dir');
     if (d && d.dataset.p !== v.f) done(d.dataset.p);
   };
