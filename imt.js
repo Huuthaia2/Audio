@@ -24,6 +24,7 @@ const imtKey = (i) => `${ir.lang}|${ir.files[i]}`;
 function imtMenuHtml(src) {
   const cur = imtLang(src);
   return `<button class="rd-btn" id="rdMt" title="Dịch chữ trên ảnh sang tiếng Việt">${icon('languages')}<span class="rd-ml"></span></button>
+    <label class="rd-mtlang" id="rdSayRateRow">Tốc độ đọc: <select id="rdSayRate">${IMT_SAY_RATES.map((r) => `<option value="${r}">${r}x</option>`).join('')}</select></label>
     <label class="rd-mtlang" id="rdMtLangRow">Chữ gốc: <select id="rdMtLang">${Object.entries(IMT_LANGS).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
 }
 function imtPaint() {
@@ -377,11 +378,14 @@ function imtWrap(g, text, maxW, force = false) {
 }
 
 // =====================================================================
-// Nút Đọc (anh Thai 2026-12-22): trang dịch xong ⇒ đọc lời thoại bằng giọng Google (ttsUrl, tốc độ chung với đọc phụ đề
-// video: subRate, menu ⋯ của trang xem video), thứ tự như truyện tranh Nhật: PHẢI ⇒ TRÁI, trên ⇒ dưới. Đọc hết trang thì DỪNG (anh chốt: không tự lật); sang trang khác khi nút đang bật ⇒
+// Nút Đọc (anh Thai 2026-12-22): trang dịch xong ⇒ đọc lời thoại bằng giọng Google (ttsUrl), thứ tự như truyện tranh Nhật:
+// PHẢI ⇒ TRÁI, trên ⇒ dưới. Tốc độ RIÊNG (anh chốt, mặc định 2x): ô "Tốc độ đọc" trong menu ⋯ của trình đọc, đồng bộ mọi máy
+// qua hist "set:imgsayrate" (như set:subrate của phụ đề). Đọc hết trang thì DỪNG (anh chốt: không tự lật); sang trang khác khi nút đang bật ⇒
 // đọc trang đó. Câu + vị trí: Lens (header X-Lens-Text) / Tesseract (imtPage) ⇒ res.texts.
 // =====================================================================
-const imtSay = { el: null, tok: 0, page: '' };   // page: khoá trang đã / đang đọc ⇒ không đọc lại khi imtShow gọi lần nữa
+const imtSay = { el: null, tok: 0, page: '' };
+const IMT_SAY_RATES = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3], IMT_SAY_DEF = 2;
+const imtSayRate = () => { const r = +histGet('set:imgsayrate')?.v; return IMT_SAY_RATES.includes(r) ? r : IMT_SAY_DEF; };   // page: khoá trang đã / đang đọc ⇒ không đọc lại khi imtShow gọi lần nữa
 // Xếp hàng: bong bóng chồng nhau theo chiều dọc ≥ 1/2 bề cao cái thấp hơn ⇒ cùng hàng (đọc phải ⇒ trái); hàng trên đọc trước
 function imtOrder(texts) {
   const rows = [];
@@ -439,6 +443,13 @@ function imtSayPaint() {
 function imtSayBind() {
   ir.say = lsGet('imt-say') === '1';
   imtSayPaint();
+  const rs = irQ('rdSayRate');
+  rs.value = imtSayRate();
+  for (const ev of ['click', 'pointerdown']) rs.parentElement.addEventListener(ev, (e) => e.stopPropagation()); // không đóng menu
+  rs.onchange = () => {
+    histSet('set:imgsayrate', { v: +rs.value });
+    if (imtSay.el) imtSay.el.defaultPlaybackRate = imtSay.el.playbackRate = imtSayRate();   // câu đang đọc đổi luôn
+  };
   irQ('rdSay').onclick = (e) => {
     e.stopPropagation();
     ir.say = !ir.say;
@@ -482,7 +493,7 @@ function imtSayPage(i) {
     a.onended = () => { n++; next(); };
     a.onerror = () => { if (v < 1) next(v + 1); else { n++; next(); } };   // lỗi tải ⇒ thử địa chỉ khác 1 lần rồi bỏ câu
     a.src = ttsUrl(parts[n], v);
-    a.defaultPlaybackRate = a.playbackRate = typeof subRate === 'function' ? subRate() : 1.4;
+    a.defaultPlaybackRate = a.playbackRate = imtSayRate();
     a.play().catch((e) => { if (e && e.name === 'NotAllowedError') imtStatus('Chạm nút Đọc lần nữa để cho phép phát tiếng', 3000); });
     imtStatus(`Đọc trang ${i + 1}: ${n + 1}/${parts.length}`, 0);
   };
