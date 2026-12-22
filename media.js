@@ -424,7 +424,11 @@ function mCnSeries(list) {
   }
   for (const g of groups.values()) {
     if (g.filter((x) => !x.v.dupOf).length < 2) continue;
-    const name = g.reduce((m, x) => (x.k.length < m.k.length ? x : m)).show.replace(/\//g, '／');
+    let name = g.reduce((m, x) => (x.k.length < m.k.length ? x : m)).show.replace(/\//g, '／');
+    // tên Anh + Trung ("Mom's Yoga 妈妈的瑜伽") ⇒ chỉ giữ phần chữ Trung: tên thư mục luôn dịch sang tiếng Việt (MTT_DIR_SEL),
+    // dịch cả 2 phần ra nghĩa lặp đôi ("Yoga của mẹ Yoga của mẹ")
+    const han = name.match(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}][\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{N}\s·,，!?！？]*/gu);
+    if (han && /[A-Za-z'’]{2,}[\s.]+[A-Za-z'’]{2,}/.test(name) && han.join('').length >= 3) name = han.join(' ').trim();
     for (const x of g) x.v._sg = name;
   }
 }
@@ -2066,16 +2070,20 @@ window.addEventListener('histchange', () => { mRefold(); if (!$('mediaView').hid
 // =====================================================================
 const MTT_SEL = '.mv .mcard .title, .mv .wtop h1, .mv .crumbs b, .mv .rd-title b, .mv .mg-info h1, .cmenu .cm-t, .mthumb + .qtext .qtitle';
 const MTT_VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i; // đã là tiếng Việt ⇒ bỏ qua
+// Tên thư mục chữ Trung / Nhật (thư mục con bộ truyện China, mCnSeries) ⇒ LUÔN dịch, kể cả khi tắt nút dịch tiêu đề
+// (anh Thai 2026-12-22). Chỉ đổi chữ hiện ra; đường dẫn thư mục (khoá hist "mf:") giữ tên gốc
+const MTT_DIR_SEL = '.mv .fcard .fname, .mv .crumbs a, .mv .crumbs b, .mv .toolbar h1';
+const MTT_CJK = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
 let mTtOn = lsGet('mv-tt') === '1', mTtCache = null, mTtBusy = false, mTtSaveT = 0;
 const mTtWait = new Set(), mTtFail = new Set(); // lỗi / Google trả rỗng ⇒ không thử lại trong phiên (kẻo gọi lặp mãi)
 const mTtStore = () => (mTtCache ??= (() => { try { return JSON.parse(lsGet('mv-tt-cache') || '{}'); } catch (e) { return {}; } })());
 function mTtScan() {
-  if (!mTtOn) return;
   const c = mTtStore();
-  for (const el of document.querySelectorAll(MTT_SEL)) {
+  for (const el of document.querySelectorAll(mTtOn ? MTT_SEL + ', ' + MTT_DIR_SEL : MTT_DIR_SEL)) {
     if (el.dataset.tto != null || el.children.length) continue;
     const t = el.textContent.trim();
     if (!t || MTT_VI.test(t) || !/\p{L}/u.test(t) || mTtFail.has(t)) continue;
+    if (!mTtOn && !MTT_CJK.test(t)) continue;   // nút dịch tắt ⇒ chỉ tên thư mục chữ Trung / Nhật
     if (c[t]) { el.dataset.tto = t; el.title = t; el.textContent = c[t]; } else mTtWait.add(t);
   }
   mTtPump();
@@ -2121,6 +2129,7 @@ $('ttBtn').onclick = () => {
   else {
     mTtWait.clear();
     document.querySelectorAll('[data-tto]').forEach((el) => { el.textContent = el.dataset.tto; el.removeAttribute('title'); delete el.dataset.tto; });
+    mTtScan();   // tên thư mục chữ Trung vẫn dịch
   }
 };
 mTtPaint();
@@ -2332,5 +2341,5 @@ $('mSchedBtn').onclick = mSchedModal;
 // Thẻ / trang vẽ lại ⇒ dịch phần mới hiện (gom theo khung hình)
 {
   let q = 0;
-  new MutationObserver(() => { if (mTtOn && !q) q = requestAnimationFrame(() => { q = 0; mTtScan(); }); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; mTtScan(); }); }).observe(document.body, { childList: true, subtree: true });
 }
