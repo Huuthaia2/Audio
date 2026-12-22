@@ -208,7 +208,8 @@ def _lens_part(part):
     for g in groups:
         t = _draw_upright(canvas, g)
         texts.append({'x0': min(it['x0'] for it in g), 'y0': min(it['y0'] for it in g),
-                      'x1': max(it['x1'] for it in g), 'y1': max(it['y1'] for it in g), 't': t})
+                      'x1': max(it['x1'] for it in g), 'y1': max(it['y1'] for it in g), 't': t,
+                      's': ' '.join(it['src'] for it in g)})
     return canvas.convert('RGB'), [x for x in texts if x['t'].strip()]
 
 
@@ -223,7 +224,8 @@ def _flat_texts(resp, W, H):
         if d.status.code != _tr._TRANSLATION_STATUS_SUCCESS or not d.translation.strip():
             continue
         xs, ys = zip(*_tr._box_corners(p.geometry.bounding_box, W, H))
-        out.append({'x0': min(xs), 'y0': min(ys), 'x1': max(xs), 'y1': max(ys), 't': d.translation.strip()})
+        out.append({'x0': min(xs), 'y0': min(ys), 'x1': max(xs), 'y1': max(ys), 't': d.translation.strip(),
+                    's': ''.join(w.plain_text + w.text_separator for ln in p.lines for w in ln.words).strip()})
     return out
 
 
@@ -244,7 +246,8 @@ def _lens(img_bytes):
             changed = True
             for x in res[1]:
                 texts.append({'x0': round(x['x0'] / W, 4), 'x1': round(x['x1'] / W, 4),
-                              'y0': round((x['y0'] + y0) / H, 4), 'y1': round((x['y1'] + y0) / H, 4), 't': x['t']})
+                              'y0': round((x['y0'] + y0) / H, 4), 'y1': round((x['y1'] + y0) / H, 4), 't': x['t'],
+                              's': x.get('s', '')})  # s: chữ gốc ⇒ web nhận ra logo / chữ ghi công để khỏi đọc
     if not changed:
         return b'', []
     buf = io.BytesIO()

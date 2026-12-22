@@ -377,12 +377,12 @@ function imtWrap(g, text, maxW, force = false) {
 }
 
 // =====================================================================
-// Nút Đọc (anh Thai 2026-12-22): trang dịch xong ⇒ đọc lời thoại bằng giọng Google (ttsUrl, tốc độ như mode Truyện),
-// thứ tự trái ⇒ phải, trên ⇒ dưới. Đọc hết trang thì DỪNG (anh chốt: không tự lật); sang trang khác khi nút đang bật ⇒
+// Nút Đọc (anh Thai 2026-12-22): trang dịch xong ⇒ đọc lời thoại bằng giọng Google (ttsUrl, tốc độ chung với đọc phụ đề
+// video: subRate, menu ⋯ của trang xem video), thứ tự như truyện tranh Nhật: PHẢI ⇒ TRÁI, trên ⇒ dưới. Đọc hết trang thì DỪNG (anh chốt: không tự lật); sang trang khác khi nút đang bật ⇒
 // đọc trang đó. Câu + vị trí: Lens (header X-Lens-Text) / Tesseract (imtPage) ⇒ res.texts.
 // =====================================================================
 const imtSay = { el: null, tok: 0, page: '' };   // page: khoá trang đã / đang đọc ⇒ không đọc lại khi imtShow gọi lần nữa
-// Xếp hàng: bong bóng chồng nhau theo chiều dọc ≥ 1/2 bề cao cái thấp hơn ⇒ cùng hàng (đọc trái ⇒ phải); hàng trên đọc trước
+// Xếp hàng: bong bóng chồng nhau theo chiều dọc ≥ 1/2 bề cao cái thấp hơn ⇒ cùng hàng (đọc phải ⇒ trái); hàng trên đọc trước
 function imtOrder(texts) {
   const rows = [];
   for (const t of [...texts].sort((a, b) => a.y0 - b.y0)) {
@@ -390,7 +390,32 @@ function imtOrder(texts) {
     if (r) { r.items.push(t); r.y0 = Math.min(r.y0, t.y0); r.y1 = Math.max(r.y1, t.y1); } else rows.push({ y0: t.y0, y1: t.y1, items: [t] });
   }
   rows.sort((a, b) => a.y0 - b.y0);
-  return rows.flatMap((r) => r.items.sort((a, b) => a.x0 - b.x0)).map((t) => t.t);
+  return rows.flatMap((r) => r.items.sort((a, b) => b.x1 - a.x1)).map((t) => t.t);
+}
+// Logo / watermark / chữ ghi công ⇒ không đọc (anh Thai 2026-12-22). Đo trên truyện thật: độ tương phản KHÔNG tách được
+// (lời dẫn nền tối chênh 16–55, logo 87–122) ⇒ dựa vào (1) địa chỉ web / mã kiểu "ACG414" / dòng ghi công nhóm dịch,
+// (2) CÙNG CHỖ + CÙNG CHỮ GỐC trên ≥ 3 trang của bộ (tên truyện chạy ở mép trang). Chỉ cùng chỗ thì không đủ: truyện hay
+// đặt khung lời dẫn cùng góc mọi trang (thử thật: bỏ nhầm lời dẫn). 2 trang chưa tính: có bộ trùng nguyên 1 cặp trang
+const IMT_MARK_RE = /\b[\w-]+\.(?:com|net|org|cc|me|io|xyz|top|info|moe|tv|vip|club|cn)\b|www\.|https?:|@\w{3,}|\b[A-Za-z]{2,}\d{3,}\b|翻[譯译]|校[對对]|嵌字|[汉漢]化|修[圖图]|scan(?:lat|ned)|translat(?:ed|or|ion)\s*(?:by|:)|raws?\b/i;
+const imtNk = (t) => (t.s || t.t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+// chữ gốc giống nhau (OCR đọc lệch vài chữ vẫn tính): trùng / chứa nhau / chung ≥ 70% số chữ khác nhau
+function imtSame(a, b) {
+  if (!a || !b) return false;
+  if (a === b || (Math.min(a.length, b.length) >= 3 && (a.includes(b) || b.includes(a)))) return true;
+  const A = new Set(a), B = new Set(b);
+  let n = 0;
+  for (const c of A) if (B.has(c)) n++;
+  return n / Math.max(A.size, B.size) >= 0.7;
+}
+function imtIsMark(t, i) {
+  if (IMT_MARK_RE.test(t.s || '') || IMT_MARK_RE.test(t.t)) return true;
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, k = imtNk(t);
+  let n = 1;
+  for (const v of imt.cache.values()) {
+    if (v.b !== ir.b.id || v.i === i || !v.texts) continue;
+    if (v.texts.some((u) => Math.abs((u.x0 + u.x1) / 2 - cx) < 0.03 && Math.abs((u.y0 + u.y1) / 2 - cy) < 0.03 && imtSame(k, imtNk(u))) && ++n >= 3) return true;
+  }
+  return false;
 }
 // Google đọc ≤ 200 ký tự / lần ⇒ cắt theo dấu câu, rồi theo dấu cách
 function imtChunks(lines) {
@@ -444,7 +469,7 @@ function imtSayPage(i) {
   if (imtSay.page) imtSayStop();   // đang đọc trang khác ⇒ dừng
   if (!res) return;                // chưa dịch xong ⇒ imtPump gọi lại khi xong
   imtSay.page = key;
-  const parts = imtChunks(imtOrder(res.texts || []));
+  const parts = imtChunks(imtOrder((res.texts || []).filter((t) => !imtIsMark(t, i))));
   if (!parts.length) {
     imtStatus(res.url && !res.texts ? `Trang ${i + 1}: bản dịch cũ chưa có lời để đọc` : `Trang ${i + 1}: không có lời thoại để đọc`, 2000);
     return;
@@ -457,7 +482,7 @@ function imtSayPage(i) {
     a.onended = () => { n++; next(); };
     a.onerror = () => { if (v < 1) next(v + 1); else { n++; next(); } };   // lỗi tải ⇒ thử địa chỉ khác 1 lần rồi bỏ câu
     a.src = ttsUrl(parts[n], v);
-    a.defaultPlaybackRate = a.playbackRate = typeof rate === 'number' ? rate : 1;
+    a.defaultPlaybackRate = a.playbackRate = typeof subRate === 'function' ? subRate() : 1.4;
     a.play().catch((e) => { if (e && e.name === 'NotAllowedError') imtStatus('Chạm nút Đọc lần nữa để cho phép phát tiếng', 3000); });
     imtStatus(`Đọc trang ${i + 1}: ${n + 1}/${parts.length}`, 0);
   };
