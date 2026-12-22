@@ -397,6 +397,15 @@ async function irOpen(data, id, params, root, web = null) {
   };
   const hide = () => { if (canHide()) { clearTimeout(ir?.hideT); R.classList.add('rd-idle'); } };
   ir.hideBar = hide; // lật từng trang không cuộn được để ẩn ⇒ irStep ẩn thanh trên mỗi lần lật (anh Thai 2026-12-20)
+  // Lật từng trang: thanh đã ẩn mà chạm dải trên cùng (chỗ thanh nằm) ⇒ hiện thanh, KHÔNG lật — trước đây chạm đó trúng vùng lật
+  // nên ảnh lật tiếp, thanh ẩn mãi, không thoát được (anh Thai 2026-12-22). Trang video: chạm giữa là bật tiếng ⇒ cũng nhờ dải này
+  // Trạng thái thanh lấy lúc ngón chạm xuống: chạm còn bắn mousemove giả trước click ⇒ bộ nghe mousemove mép trên đã hiện thanh rồi
+  let idleAtDown = false;
+  R.addEventListener('pointerdown', () => { idleAtDown = R.classList.contains('rd-idle'); }, true);
+  ir.topTap = (e) => {
+    if (!idleAtDown ||!(irCssLand() ? e.clientX > innerWidth - 110 : e.clientY < 110)) return false;
+    show(); return true;
+  };
   bar.addEventListener('mouseenter', () => { barHover = true; show(false); });
   bar.addEventListener('mouseleave', () => { barHover = false; show(); });
   R.addEventListener('mousemove', (e) => { if (irCssLand() ? e.clientX > innerWidth - 110 : e.clientY < 110) show(); });
@@ -549,8 +558,8 @@ function irBuild() {
   } else {
     // Lật từng trang: bấm nửa trái / phải, vuốt ngang rõ ràng (≥ 80px, nhanh < 600ms, 1 ngón), phím ← →
     body.innerHTML = '<div class="rd-stage" id="rdStage"></div><button class="rd-nav prev" aria-label="Trang trước"></button><button class="rd-nav next" aria-label="Trang sau"></button>';
-    body.querySelector('.rd-nav.prev').onclick = () => irStep(-1);
-    body.querySelector('.rd-nav.next').onclick = () => irStep(1);
+    body.querySelector('.rd-nav.prev').onclick = (e) => { if (!ir.topTap?.(e)) irStep(-1); };
+    body.querySelector('.rd-nav.next').onclick = (e) => { if (!ir.topTap?.(e)) irStep(1); };
     let sw = null;
     // gán thuộc tính (không addEventListener) ⇒ dựng lại (đổi kiểu đọc / xoay) không chồng thêm bộ nghe ⇒ 1 lần vuốt 1 trang
     body.ontouchstart = (e) => { const t = e.touches[0]; sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; };
