@@ -26,6 +26,7 @@ const M = {
   loading: {},        // kind ⇒ Promise
   loadAt: {},         // kind ⇒ lúc hỏi danh sách gần nhất
   sig: {},            // kind ⇒ dấu nội dung danh sách lần tải trước (không đổi ⇒ khỏi vẽ lại)
+  etag: {},           // kind ⇒ ETag của danh sách đã giải mã (trùng ⇒ khỏi tải / giải mã lại)
   hp: null,           // LCPlayer đang mở
   vid: null,          // <video> đang mở
 };
@@ -202,14 +203,23 @@ function mServerSet(info) {
 function mLoad(kind) {
   if (M.loading[kind] && Date.now() - (M.loadAt[kind] || 0) < 30e3) return M.loading[kind];
   M.loadAt[kind] = Date.now();
+  let et = null;
   return (M.loading[kind] = fetch(mU(`/media/list?kind=${kind}`), { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
+    // ETag trùng lần trước ⇒ danh sách không đổi: khỏi đọc / băm / giải mã lại ~25 MB (A10 mất 1–3 giây mỗi lần, anh Thai 2026-12-22).
+    // Không đọc được ETag (qua tunnel khác gốc) ⇒ so dấu nội dung như cũ
+    et = r.headers.get('ETag');
+    if (et && M.data[kind] && M.etag[kind] === et) { r.body?.cancel().catch(() => {}); return null; }
     return r.text();
   }).then((txt) => {
+    if (txt === null) return M.data[kind];
     // danh sách y hệt lần trước ⇒ giữ nguyên dữ liệu cũ (mRoute so .all để biết có cần vẽ lại không)
-    const sig = txt.length + ':' + mHash(txt);
-    if (M.data[kind] && M.sig[kind] === sig) return M.data[kind];
-    M.sig[kind] = sig;
+    // (có ETag mà khác lần trước ⇒ chắc chắn đã đổi ⇒ khỏi băm 25 MB)
+    if (!et) {
+      const sig = txt.length + ':' + mHash(txt);
+      if (M.data[kind] && M.sig[kind] === sig) return M.data[kind];
+      M.sig[kind] = sig;
+    }
     const list = JSON.parse(txt);
     for (const v of list) {
       v.f0 = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
@@ -217,7 +227,9 @@ function mLoad(kind) {
       mDramaFill(v);
     }
     if (kind === 'img') mDupMark(list);
-    return mFold(kind, list);
+    const d = mFold(kind, list);
+    M.etag[kind] = et; // ghi sau khi giải mã xong: lỗi giữa chừng ⇒ lần sau tải lại
+    return d;
   }).catch((e) => { M.loading[kind] = null; if (M.data[kind]) return M.data[kind]; throw e; }));
 }
 
@@ -740,7 +752,10 @@ function mRenderList(kind, params, root) {
     const top = new Set([...chips].sort((a, b) => b[1] - a[1]).slice(0, M_GENRE_TOP).map(([x]) => x));
     const open = sessionStorage.getItem('mv-gopen') === '1';
     const tog = (x) => link({ g: (g.includes(x) ? g.filter((y) => y !== x) : [...g, x]).join(','), page: 1 });
-    tagHtml = `<div class="gbox ${open ? 'open' : ''}" id="mgBox"><div class="tabs genres">${g.length ? `<a class="tab" href="${esc(link({ g: '', page: 1 }))}">${icon('x', 'sm')} Bỏ chọn</a>` : ''}${chips.map(([x, n]) =>
+    tagHtml = `<div class="gbox ${open ? 'open' : ''}" id="mgBox"><div class="tabs genres">${g.length ? `<a class="tab" href="${esc(link({ g: '', page: 1 }))}">${icon('x', 'sm')} Bỏ chọn</a>` : ''}${
+      // Thu gọn ⇒ chỉ dựng tag đang hiện (16 nhiều nhất + đang chọn): trước đây dựng đủ 5–10 nghìn tag rồi ẩn bằng CSS,
+      // A10 mất 2–3 giây mỗi lần vẽ (anh Thai 2026-12-22). Bấm "Tất cả tag" ⇒ mRoute vẽ lại với đủ tag
+      (open ? chips : chips.filter(([x]) => top.has(x) || g.includes(x))).map(([x, n]) =>
       `<a class="tab ${g.includes(x) ? 'active' : ''} ${top.has(x) || g.includes(x) ? '' : 'g-more'}" href="${esc(tog(x))}" data-g="${esc(mNorm(x))}">${g.includes(x) ? icon('check', 'sm') + ' ' : ''}${esc(x)} <span class="gn">${n}</span></a>`).join('')}</div>
       ${chips.length > M_GENRE_TOP ? `<div class="gtools"><button class="tab" id="mgMore" type="button">${open ? 'Thu gọn' : `Tất cả tag (${chips.length})`} ${icon(open ? 'chevronUp' : 'right', 'sm')}</button>
         <input id="mgFind" type="search" placeholder="Tìm tag..." autocomplete="off"></div>` : ''}</div>`;
