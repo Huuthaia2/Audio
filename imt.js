@@ -63,6 +63,7 @@ function imtBind() {
 function imtWant(i) {
   if (!ir || !ir.mt) return;
   imtShow(i);
+  imtSayPage(i);
   clearTimeout(imt.wantT);
   imt.wantT = setTimeout(() => imtWantNow(i), imt.busy ? 350 : 0);
 }
@@ -97,6 +98,7 @@ async function imtPump() {
       if (res.err && i === ir.cur) imtStatus(`Lỗi dịch trang ${i + 1}: ${res.err}`, 4000);
       else if (!res.err && !res.url && i === ir.cur) imtStatus(`Trang ${i + 1}: không thấy chữ để dịch`, 2500);
       imtShow(i);
+      imtSayPage(i);
       imtProgress();
     }
   } finally {
@@ -161,6 +163,7 @@ function imtTap(t) {
   return true;
 }
 function imtStop() {
+  imtSayStop();
   imt.q = [];
   clearTimeout(imt.wantT);
   for (const v of imt.run?.values() || []) v.ac.abort();
@@ -218,7 +221,8 @@ async function imtLens(src, signal) {
   const p = imtServerPath(src);
   if (!p || !(await imtLensOk())) return null;
   try {
-    const r = await fetch(mU('/media/lens?p=' + encodeURIComponent(p)), { signal });
+    // &t=1: bản server trả kèm các câu (X-Lens-Text) ⇒ khỏi dùng ảnh cũ trình duyệt đã lưu (không có câu)
+    const r = await fetch(mU('/media/lens?t=1&p=' + encodeURIComponent(p)), { signal });
     if (r.status === 204) return { url: '' };
     if (!r.ok) {
       const msg = (await r.text()).slice(0, 150) || 'HTTP ' + r.status;
@@ -226,13 +230,19 @@ async function imtLens(src, signal) {
       throw new Error(msg);
     }
     imt.lensFail = 0;
-    return { url: URL.createObjectURL(await r.blob()) };
+    return { url: URL.createObjectURL(await r.blob()), texts: imtLensTexts(r.headers.get('X-Lens-Text')) };
   } catch (e) {
     if (signal?.aborted) throw e;   // huỷ vì đã cuộn qua ⇒ không tính là Lens hỏng
     console.warn('[dịch ảnh] Lens lỗi ⇒ dùng Tesseract cho trang này:', e);
     if (++imt.lensFail >= 3) imt.lens = Promise.resolve(false);   // hỏng hẳn (Google đổi API?) ⇒ thôi gọi tới lúc đổi server
     return null;
   }
+}
+
+// Header X-Lens-Text: base64 của JSON utf-8 [{x0, y0, x1, y1 (tỉ lệ 0–1), t}]
+function imtLensTexts(h) {
+  if (!h) return [];
+  try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h), (c) => c.charCodeAt(0)))); } catch (e) { return []; }
 }
 
 async function imtPage(src, lang, signal) {
@@ -263,16 +273,16 @@ async function imtPage(src, lang, signal) {
   const bg = paras.map((p) => imtEdgeColor(g, p, W, H));
   // Cỡ chữ tối thiểu tính theo khổ hiện trên màn (ảnh 1500px hiện ở 400px ⇒ chữ ảnh phải to gấp ~3,7 mới đọc được)
   const scale = W / Math.min(900, innerWidth || 900);
-  let drawn = 0;
+  const texts = [];
   paras.forEach((p, n) => {
     const t = (tr[n] || '').trim();
     if (!t || t.toLowerCase() === p.text.toLowerCase()) return;
     imtDraw(g, p, t, bg[n], scale, W, H);
-    drawn++;
+    texts.push({ x0: p.x / W, y0: p.y / H, x1: (p.x + p.w) / W, y1: (p.y + p.h) / H, t });
   });
-  if (!drawn) return { url: '' };
+  if (!texts.length) return { url: '' };
   const out = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
-  return { url: URL.createObjectURL(out) };
+  return { url: URL.createObjectURL(out), texts };
 }
 
 // Tesseract hay gộp cả trang thành 1 đoạn ⇒ tự gom: lấy từng DÒNG (lọc dòng đọc kém = nét vẽ bị tưởng là chữ), dòng nằm sát
@@ -364,4 +374,92 @@ function imtWrap(g, text, maxW, force = false) {
   }
   if (line) out.push(line);
   return out;
+}
+
+// =====================================================================
+// Nút Đọc (anh Thai 2026-12-22): trang dịch xong ⇒ đọc lời thoại bằng giọng Google (ttsUrl, tốc độ như mode Truyện),
+// thứ tự trái ⇒ phải, trên ⇒ dưới. Đọc hết trang thì DỪNG (anh chốt: không tự lật); sang trang khác khi nút đang bật ⇒
+// đọc trang đó. Câu + vị trí: Lens (header X-Lens-Text) / Tesseract (imtPage) ⇒ res.texts.
+// =====================================================================
+const imtSay = { el: null, tok: 0, page: '' };   // page: khoá trang đã / đang đọc ⇒ không đọc lại khi imtShow gọi lần nữa
+// Xếp hàng: bong bóng chồng nhau theo chiều dọc ≥ 1/2 bề cao cái thấp hơn ⇒ cùng hàng (đọc trái ⇒ phải); hàng trên đọc trước
+function imtOrder(texts) {
+  const rows = [];
+  for (const t of [...texts].sort((a, b) => a.y0 - b.y0)) {
+    const r = rows.find((r) => Math.min(r.y1, t.y1) - Math.max(r.y0, t.y0) >= 0.5 * Math.min(r.y1 - r.y0, t.y1 - t.y0));
+    if (r) { r.items.push(t); r.y0 = Math.min(r.y0, t.y0); r.y1 = Math.max(r.y1, t.y1); } else rows.push({ y0: t.y0, y1: t.y1, items: [t] });
+  }
+  rows.sort((a, b) => a.y0 - b.y0);
+  return rows.flatMap((r) => r.items.sort((a, b) => a.x0 - b.x0)).map((t) => t.t);
+}
+// Google đọc ≤ 200 ký tự / lần ⇒ cắt theo dấu câu, rồi theo dấu cách
+function imtChunks(lines) {
+  const out = [];
+  for (const line of lines) {
+    for (let s of line.replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*["”']?\s*/g) || []) {
+      s = s.trim();
+      while (s.length > 180) { const k = s.lastIndexOf(' ', 180); out.push(s.slice(0, k > 40 ? k : 180)); s = s.slice(k > 40 ? k + 1 : 180); }
+      if ((s.match(/\p{L}/gu) || []).length >= 2) out.push(s);   // bỏ mẩu số / dấu lẻ ("15.") OCR nhặt nhầm
+    }
+  }
+  return out;
+}
+function imtSayPaint() {
+  const b = irQ('rdSay');
+  if (!b) return;
+  b.classList.toggle('on', !!ir.say);
+  b.innerHTML = icon(ir.say ? 'volume' : 'volumeX');
+  b.title = ir.say ? 'Tắt đọc lời thoại' : 'Đọc lời thoại (dịch xong đọc giọng Google)';
+}
+function imtSayBind() {
+  ir.say = lsGet('imt-say') === '1';
+  imtSayPaint();
+  irQ('rdSay').onclick = (e) => {
+    e.stopPropagation();
+    ir.say = !ir.say;
+    lsSet('imt-say', ir.say ? '1' : '0');
+    imtSayPaint();
+    if (!ir.say) { imtSayStop(); imtStatus('Đã tắt đọc', 1200); return; }
+    // tạo loa ngay trong lúc chạm (iPhone / Chrome chỉ cho phát tiếng sau thao tác của người dùng)
+    if (!imtSay.el) imtSay.el = new Audio();
+    imtSay.el.play().catch(() => {});
+    if (!ir.mt) irQ('rdMt').click();   // chưa bật dịch ⇒ bật luôn, dịch xong tự đọc
+    imtSay.page = '';
+    imtSayPage(ir.cur);
+  };
+  imtSay.page = '';
+  if (ir.say) imtSayPage(ir.cur);   // mở trình đọc khi nút đang bật ⇒ trang đã dịch sẵn thì đọc luôn
+}
+function imtSayStop() {
+  imtSay.tok++;
+  imtSay.page = '';
+  if (imtSay.el) { imtSay.el.onended = imtSay.el.onerror = null; imtSay.el.pause(); }
+}
+// imtWant (đổi trang) + imtPump (trang vừa dịch xong) gọi
+function imtSayPage(i) {
+  if (!ir || !ir.say || !ir.mt || i !== ir.cur) return;
+  const key = ir.b.id + '|' + imtKey(i);
+  if (imtSay.page === key) return;
+  const res = imt.cache.get(imtKey(i));
+  if (imtSay.page) imtSayStop();   // đang đọc trang khác ⇒ dừng
+  if (!res) return;                // chưa dịch xong ⇒ imtPump gọi lại khi xong
+  imtSay.page = key;
+  const parts = imtChunks(imtOrder(res.texts || []));
+  if (!parts.length) {
+    imtStatus(res.url && !res.texts ? `Trang ${i + 1}: bản dịch cũ chưa có lời để đọc` : `Trang ${i + 1}: không có lời thoại để đọc`, 2000);
+    return;
+  }
+  const my = ++imtSay.tok, a = imtSay.el || (imtSay.el = new Audio());
+  let n = 0;
+  const next = (v = 0) => {
+    if (my !== imtSay.tok || !ir) return;
+    if (n >= parts.length) { imtStatus(`Đọc xong trang ${i + 1}`, 1500); return; }
+    a.onended = () => { n++; next(); };
+    a.onerror = () => { if (v < 1) next(v + 1); else { n++; next(); } };   // lỗi tải ⇒ thử địa chỉ khác 1 lần rồi bỏ câu
+    a.src = ttsUrl(parts[n], v);
+    a.defaultPlaybackRate = a.playbackRate = typeof rate === 'number' ? rate : 1;
+    a.play().catch((e) => { if (e && e.name === 'NotAllowedError') imtStatus('Chạm nút Đọc lần nữa để cho phép phát tiếng', 3000); });
+    imtStatus(`Đọc trang ${i + 1}: ${n + 1}/${parts.length}`, 0);
+  };
+  next();
 }

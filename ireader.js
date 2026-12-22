@@ -336,6 +336,7 @@ async function irOpen(data, id, params, root, web = null) {
           <button class="rd-pageno" id="rdPageNo" title="Nhảy tới trang"></button>
           ${vidN ? `<a class="rd-pageno rd-sw" id="rdReels" href="#/img/reels/${id}" title="Lướt video">${icon('film', 'sm')} ${vidN}</a>` : ''}
           ${mFavBtn(web ? b.favKey : b.id, 'rd-btn')}
+          <button class="rd-btn" id="rdSay"></button>
           <button class="rd-btn" id="rdRot" title="Xoay ngang">${icon('rotateCw')}</button>
           <button class="rd-btn rd-morebtn" id="rdMoreBtn" title="Thêm" aria-label="Thêm">${icon('moreH')}</button>
           <div class="rd-more" id="rdMore">
@@ -429,6 +430,7 @@ async function irOpen(data, id, params, root, web = null) {
   show();
   irBuild();
   imtBind();
+  imtSayBind();
 }
 
 // Trang i: ảnh, hoặc mp4 (twitter) tự phát tắt tiếng lặp lại — bấm bật tiếng, có thanh tua

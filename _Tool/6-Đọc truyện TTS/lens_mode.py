@@ -46,7 +46,7 @@ _loop = None
 _api = None
 _lock = threading.Lock()
 _clock = threading.Lock()       # _cache dùng chung giữa các luồng của ThreadedHTTPServer
-_cache = OrderedDict()            # đường ảnh ⇒ bytes webp | b'' (không có chữ)
+_cache = OrderedDict()            # đường ảnh ⇒ (bytes webp | b'' (không có chữ), các câu đã dịch)
 
 
 def _font():
@@ -188,10 +188,12 @@ def _draw_upright(canvas, g):
     tile = _tr._render_text_block(lines, font, nw, h, color, _tr.outline_px(size) if outline else 0, outline,
                                   'center', grow=True)
     _tr._paste_rotated(canvas, tile, cx, (y0 + y1) / 2, 0)
+    return text
 
 
 def _lens_part(part):
-    """1 đoạn ảnh (RGB) ⇒ ảnh đã vẽ chữ Việt, None nếu không có chữ."""
+    """1 đoạn ảnh (RGB) ⇒ (ảnh đã vẽ chữ Việt, các câu [{x0, y0, x1, y1 (px trong đoạn), t}]), None nếu không có chữ.
+    Các câu cho nút Đọc của trình xem ảnh (anh Thai 2026-12-22): web xếp trái ⇒ phải, trên ⇒ dưới rồi đọc giọng Google."""
     buf = io.BytesIO()
     part.save(buf, 'JPEG', quality=92)
     r = asyncio.run_coroutine_threadsafe(_api.process_image(
@@ -199,32 +201,55 @@ def _lens_part(part):
     resp = r.get('raw_response_objects')
     if not r.get('translated_text') or resp is None:
         return None
-    groups = _upright_groups(resp, *part.size)
+    W, H = part.size
+    groups = _upright_groups(resp, W, H)
+    texts = _flat_texts(resp, W, H)   # đọc TRƯỚC khi vẽ (đoạn chữ dọc đã bị tắt trong _upright_groups ⇒ chỉ còn chữ ngang)
     canvas = _tr.render_translation_overlay(part, resp, font_path=_font(), manga_mode=True)
     for g in groups:
-        _draw_upright(canvas, g)
-    return canvas.convert('RGB')
+        t = _draw_upright(canvas, g)
+        texts.append({'x0': min(it['x0'] for it in g), 'y0': min(it['y0'] for it in g),
+                      'x1': max(it['x1'] for it in g), 'y1': max(it['y1'] for it in g), 't': t})
+    return canvas.convert('RGB'), [x for x in texts if x['t'].strip()]
+
+
+def _flat_texts(resp, W, H):
+    """Đoạn chữ ngang Lens dịch được (thư viện tự vẽ) ⇒ [{x0, y0, x1, y1, t}] theo px của đoạn ảnh."""
+    out = []
+    paras, gleams = resp.text.text_layout.paragraphs, resp.deep_gleams
+    for i, p in enumerate(paras):
+        if i >= len(gleams) or not gleams[i].HasField('translation') or not p.HasField('geometry'):
+            continue
+        d = gleams[i].translation
+        if d.status.code != _tr._TRANSLATION_STATUS_SUCCESS or not d.translation.strip():
+            continue
+        xs, ys = zip(*_tr._box_corners(p.geometry.bounding_box, W, H))
+        out.append({'x0': min(xs), 'y0': min(ys), 'x1': max(xs), 'y1': max(ys), 't': d.translation.strip()})
+    return out
 
 
 def _lens(img_bytes):
-    """Ảnh gốc (bytes) ⇒ bytes webp đã dịch, b'' nếu không có chữ."""
+    """Ảnh gốc (bytes) ⇒ (bytes webp đã dịch, các câu {x0, y0, x1, y1 (tỉ lệ 0–1 của cả ảnh), t}); b'' nếu không có chữ."""
     im = Image.open(io.BytesIO(img_bytes))
     if getattr(im, 'n_frames', 1) > 1:     # ảnh động: dịch là mất chuyển động ⇒ để nguyên
-        return b''
+        return b'', []
     im.load()
     im = im.convert('RGB')
     cuts = _cuts(im)
-    out, changed = im.copy(), False
+    out, changed, texts = im.copy(), False, []
+    W, H = im.size
     for y0, y1 in zip(cuts, cuts[1:]):
         res = _lens_part(im.crop((0, y0, im.width, y1)))
         if res is not None:
-            out.paste(res, (0, y0))
+            out.paste(res[0], (0, y0))
             changed = True
+            for x in res[1]:
+                texts.append({'x0': round(x['x0'] / W, 4), 'x1': round(x['x1'] / W, 4),
+                              'y0': round((x['y0'] + y0) / H, 4), 'y1': round((x['y1'] + y0) / H, 4), 't': x['t']})
     if not changed:
-        return b''
+        return b'', []
     buf = io.BytesIO()
     out.save(buf, 'WEBP', quality=85, method=0)  # method mặc định (4) nén chậm gấp ~5 (PC 216ms / trang ⇒ điện thoại 1-2s)
-    return buf.getvalue()
+    return buf.getvalue(), texts
 
 
 def translate_path(p):
@@ -238,7 +263,7 @@ def translate_path(p):
         raise RuntimeError(f'tải ảnh lỗi HTTP {r.status_code}')
     t0 = time.time()
     res = _lens(r.content)
-    print(f'[Lens] dịch ảnh {len(r.content) // 1024} KB trong {time.time() - t0:.1f}s' + ('' if res else ' (không có chữ)'))
+    print(f'[Lens] dịch ảnh {len(r.content) // 1024} KB trong {time.time() - t0:.1f}s' + ('' if res[0] else ' (không có chữ)'))
     with _clock:
         _cache[p] = res
         while len(_cache) > CACHE_MAX:
@@ -421,8 +446,14 @@ def handle(h, path, qs):
         print(f'[Lens] lỗi: {e}')
         media_proxy._send(h, 502, f'Lens lỗi: {e}'.encode('utf-8'), 'text/plain; charset=utf-8')
         return True
-    if not res:
+    img, texts = res
+    if not img:
         media_proxy._send(h, 204, b'', 'text/plain')
     else:
-        media_proxy._send(h, 200, res, 'image/webp', {'Cache-Control': 'max-age=604800'})
+        # các câu (cho nút Đọc) đi kèm trong header: JSON utf-8 ⇒ base64 (header chỉ nhận latin-1)
+        import base64
+        import json
+        tx = base64.b64encode(json.dumps(texts, ensure_ascii=False).encode('utf-8')).decode('ascii')
+        media_proxy._send(h, 200, img, 'image/webp', {'Cache-Control': 'max-age=604800', 'X-Lens-Text': tx,
+                                                      'Access-Control-Expose-Headers': 'X-Lens-Text'})
     return True
