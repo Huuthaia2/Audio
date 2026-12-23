@@ -72,7 +72,7 @@ function restoreLibState() {
     const old = st.tag || st.cat; // bản cũ chỉ lọc 1 tag (chuỗi)
     // Sắp xếp KHÔNG khôi phục từ bộ nhớ: mỗi lần mở / tải lại trang luôn về mặc định "Mới nhất" (anh Thai chốt 2026-11-30).
     // Đổi sort trong phiên rồi back từ trang truyện vẫn giữ — vì lúc đó dùng lib trong RAM, không chạy lại hàm này.
-    lib = { srcs: Array.isArray(st.srcs) ? st.srcs : st.src && st.src !== 'all' ? [st.src] : [], cats: Array.isArray(st.cats) ? st.cats : [], tags: Array.isArray(st.tags) ? st.tags : old && old !== 'all' ? [old] : [],
+    lib = { srcs: Array.isArray(st.srcs) ? st.srcs : st.src && st.src !== 'all' ? [st.src] : [], cats: Array.isArray(st.cats) ? st.cats : [], tags: Array.isArray(st.tags) ? capTags(st.tags) : old && old !== 'all' ? [old] : [],
       sort: 'new', rev: false, page: st.page || 1, hideDone: !!st.hideDone, dup: st.dup || '', q: st.q ?? st.search ?? '' };
     $('searchInput').value = lib.q;
     libScroll = st.scroll || 0;

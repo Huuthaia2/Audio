@@ -191,18 +191,21 @@ const STORIES_HOOKS = [];
 // Bỏ qua cụm [tác giả] (…) và số thứ tự đứng đầu: "[abc] 12. mẹ kế" ⇒ "[abc] 12. Mẹ kế"
 const CAP_RE = /^((?:\s*[\[【(（{][^\]】)）}]*[\]】)）}])*[^\p{L}\p{N}]*(?:\d+[^\p{L}\p{N}]+)*)(\p{Ll})/u;
 const capName = (s) => (typeof s === 'string' ? s.replace(CAP_RE, (m, a, b) => a + b.toUpperCase()) : s);
+// Tag (anh Thai 2026-12-23): viết hoa ngay lúc nạp dữ liệu ⇒ "harem" và "Harem" thành 1 tag, không ra 2 nút giống hệt nhau
+const capTags = (a) => (Array.isArray(a) ? [...new Set(a.map(capName))] : a);
 function loadStories() {
   if (STORIES_P) return STORIES_P;
   STORIES_P = fetch('stories.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
     const noEmpty = (s) => (s.size || 0) >= 100;   // bỏ truyện rỗng (< 100 byte, gần như không có nội dung)
     if (Array.isArray(d)) return d.filter(noEmpty);
     // tags: số thứ tự trong d.tags (ghi tên 1 lần cho nhẹ file) ⇒ đổi lại thành tên; nguồn có cờ gz ⇒ file nén .gz
+    d.tags = d.tags.map(capName);
     return d.stories.filter(noEmpty).map((s) => {
       const src = s.uid.slice(0, s.uid.indexOf('/'));
       const [base, sum_base, opt] = d.sources[src] || ['', ''];
       const tags = s.tags && s.tags.map((t) => (typeof t === 'number' ? d.tags[t] : t));
       // audio (book18): nội dung = JSON danh sách tập {"eps": [[tên, link, giây]]} ⇒ reader.js phát thẳng file, không TTS
-      return { ...s, title: capName(s.title), ...(tags ? { tags } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz), audio: !!(opt && opt.audio) };
+      return { ...s, title: capName(s.title), category: capName(s.category), ...(tags ? { tags: capTags(tags) } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz), audio: !!(opt && opt.audio) };
     });
   });
   STORIES_P.catch(() => { STORIES_P = null; }); // lỗi mạng ⇒ lần sau thử tải lại
@@ -260,12 +263,12 @@ $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.class
 paintThemeBtn();
 </script>
 <script src="history.js?v=9"></script>
-<script src="library.js?v=5"></script>
+<script src="library.js?v=6"></script>
 <script src="reader.js?v=2"></script>
 <script src="vplayer.js?v=21"></script>
-<script src="media.js?v=79"></script>
+<script src="media.js?v=80"></script>
 <script src="imt.js?v=8"></script>
-<script src="ireader.js?v=26"></script>
+<script src="ireader.js?v=27"></script>
 <script src="reels.js?v=15"></script>
 <script src="web.js?v=5"></script>
 <script>

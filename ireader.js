@@ -211,14 +211,14 @@ function irGallery(data, b, d, root) {
   const srcRoot = (b.f0 || b.f || '').split('/')[0];
   const tagHref = (g) => esc('#/img?' + new URLSearchParams({ f: srcRoot, g }));
   const row = (label, body) => (body ? `<tr><th>${label}:</th><td>${body}</td></tr>` : '');
-  const cat = m.cat || (b.tags || [])[0] || '';
+  const cat = capName(m.cat || (b.tags || [])[0] || '');
   // tag theo nhóm (meta.ntags "ns:tên"); chưa có ⇒ tag phẳng của index (bỏ thể loại đứng đầu)
   const groups = new Map();
   if (m.ntags?.length) for (const t of m.ntags) { const k = t.indexOf(':'); const ns = k > 0 ? t.slice(0, k) : 'misc'; (groups.get(ns) || groups.set(ns, []).get(ns)).push(t.slice(k + 1)); }
   else if (b.tags?.length) groups.set('misc', b.tags.filter((t) => t !== cat));
   const nsName = Object.fromEntries(IR_NS);
   const nsOrder = [...groups.keys()].sort((a, c) => (IR_NS.findIndex(([k]) => k === a) + 1 || 99) - (IR_NS.findIndex(([k]) => k === c) + 1 || 99));
-  const tagsHtml = nsOrder.map((ns) => `<tr><th>${esc(nsName[ns] || ns)}:</th><td>${groups.get(ns).map((t) =>
+  const tagsHtml = nsOrder.map((ns) => `<tr><th>${esc(nsName[ns] || ns)}:</th><td>${groups.get(ns).map(capName).map((t) =>
     `<a class="mg-chip eh-tag" href="${tagHref(t)}" title="Danh sách e-hentai có tag “${esc(t)}”">${esc(t)}</a>`).join('')}</td></tr>`).join('');
   const lang = m.lang || b.lang || '';
   const r = +m.rating || 0;

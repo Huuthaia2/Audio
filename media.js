@@ -238,14 +238,15 @@ function mLoad(kind) {
 // /media/list?f=2 (media_proxy._columns, 2026-12-22): { cols, words, wcols, rows } ⇒ mảng mục như cũ. Cột tag / tác giả
 // là số thứ tự trong words ⇒ đổi lại thành chữ (mọi mục dùng chung 1 bản chữ). Server cũ trả thẳng mảng ⇒ dùng luôn
 function mUncol(o) {
-  if (Array.isArray(o)) return o;
+  if (Array.isArray(o)) { for (const v of o) v.tags = capTags(v.tags); return o; }
   const { cols, words, rows } = o, isW = cols.map((c) => o.wcols.includes(c)), out = new Array(rows.length);
+  const tagJ = cols.indexOf('tags'), capW = words.map(capName); // viết hoa 1 lần / chữ, mọi mục dùng chung
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i], v = {};
     for (let j = 0; j < r.length; j++) {
       const x = r[j];
       if (x === null) continue;
-      v[cols[j]] = isW[j] && Array.isArray(x) ? x.map((n) => words[n]) : x;
+      v[cols[j]] = isW[j] && Array.isArray(x) ? (j === tagJ ? [...new Set(x.map((n) => capW[n]))] : x.map((n) => words[n])) : x;
     }
     out[i] = v;
   }
@@ -807,7 +808,7 @@ function mRenderList(kind, params, root) {
   const { all, tree } = M.data[kind], PER = mFitPer(kind, root), K = KINDS[kind];
   const f = tree.has(params.get('f') || '') ? params.get('f') || '' : '';
   const q = params.get('q') || '';
-  const g = (params.get('g') || '').split(',').filter(Boolean); // tag đang chọn: phải có ĐỦ các tag
+  const g = capTags((params.get('g') || '').split(',').filter(Boolean)); // tag đang chọn: phải có ĐỦ các tag
   const sorts = M_SORTS[kind];
   const sort = sorts[params.get('sort')] ? params.get('sort') : 'new';
   const directCount = all.filter((v) => v.f === f).length;
@@ -1797,7 +1798,7 @@ function mWatchCard(v) {
   const src = v.f.split('/')[0], L = (o) => esc('#/video?' + new URLSearchParams({ f: src, ...o }));
   const top = [v.views ? `${mCompact(v.views)} lượt xem` : '', v.likes ? `${mCompact(v.likes)} lượt thích` : '', (v.upd || v.at) ? `Cập nhật ${mAgo(v.upd || v.at)}` : '', v.dur ? mDur(v.dur) : '']
     .filter(Boolean).join(' • ');
-  const links = (arr) => [].concat(arr || []).map((x) => `<a href="${L({ q: x })}">${esc(x)}</a>`).join('');
+  const links = (arr) => [].concat(arr || []).map((x) => `<a href="${L({ q: x })}">${esc(capName(x))}</a>`).join('');
   const field = (label, body) => body ? `<div class="vc-f"><div class="vc-h">${label}</div><div class="vc-v">${body}</div></div>` : '';
   const grid = [['vtype', 'Loại phim'], ['censor', 'Kiểm duyệt'], ['year', 'Năm phát hành']].filter(([k]) => v[k] != null && v[k] !== '')
     .map(([k, l]) => field(l, `<a href="${L({ [k]: v[k] })}">${esc(v[k])}</a>`)).join('');
@@ -1834,7 +1835,7 @@ function mLiteItem(j) {
   j.f = o && o.f && o.f.split('/')[0] === j.f0.split('/')[0] ? o.f : j.f0;
   if (j.upd != null) j.upd = mSec(j.upd);
   mDramaFill(j);
-  j.title = capName(j.title); if (j.dname) j.dname = capName(j.dname);
+  j.title = capName(j.title); j.tags = capTags(j.tags); if (j.dname) j.dname = capName(j.dname);
   j._full = 1;
   return j;
 }
