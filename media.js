@@ -2307,7 +2307,7 @@ function mSchedModal() {
     m.className = 'modal'; m.id = 'mSchedModal';
     m.innerHTML = `<div class="modal-box log-box">
       <div class="modal-head">${icon('clock')} Hẹn giờ quét link mới<button class="ab-btn" data-close title="Đóng">${icon('x')}</button></div>
-      <p>Mỗi ngày tới giờ chọn, server tự quét mục mới của các nguồn đã tích rồi đẩy lên GitHub. Lúc đó máy / server tắt thì bật lên trong ngày sẽ chạy bù.</p>
+      <p>Mỗi ngày tới giờ chọn, server tự quét mục mới của các nguồn đã tích rồi đẩy lên GitHub. Lúc đó máy / server tắt thì bật lên trong ngày sẽ chạy bù. Ngày thường quét nhanh (gặp phần đã có là dừng), Chủ nhật quét đầy đủ.</p>
       <div class="msched-hour">Giờ chạy <select id="mSchedHour">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('')}</select></div>
       <div class="msched-list" id="mSchedList">Đang tải...</div>
       <div class="msched-last" id="mSchedLast"></div>

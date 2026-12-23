@@ -139,11 +139,11 @@ def _columns(lst):
     return {'v': 2, 'cols': cols, 'words': words, 'wcols': [c for c in cols if c in _LIST_WORDS], 'rows': rows}
 
 
-def _child(*args):
+def _child(*args, env=None):
     """Chạy `python media_proxy.py <args>` ở tiến trình riêng: việc ngốn RAM xong là trả hết RAM cho máy (2026-12-23: A10 1,8 GB,
     server phình 937 MB ⇒ Android tắt app Tailscale ⇒ web mất kết nối cả đêm). stderr đi chung nhật ký server."""
     return subprocess.Popen([sys.executable, os.path.abspath(__file__), *args], stdout=subprocess.PIPE,
-                            env=dict(os.environ, KHO_MEDIA_DIR=MEDIA_DIR, KHO_LINK_DIR=LINK_DIR, PYTHONIOENCODING='utf-8'),
+                            env=dict(os.environ, KHO_MEDIA_DIR=MEDIA_DIR, KHO_LINK_DIR=LINK_DIR, PYTHONIOENCODING='utf-8', **(env or {})),
                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
@@ -466,7 +466,7 @@ def handle(h, path, qs):
     elif path == '/media/sched/set':
         _json(h, sched_set(qs.get('on', [''])[0], qs.get('h', [''])[0]))
     elif path == '/media/sched/run':
-        _json(h, start_scan(_sched_cfg()['on'], 'quét ngay'))
+        _json(h, start_scan(_sched_cfg()['on'], 'quét ngay', full=qs.get('full', [''])[0] == '1'))
     elif path.startswith('/media/resolve/'):
         _resolve(h, path.rsplit('/', 1)[-1])
     elif path.startswith('/media/sub/ahead/'):
@@ -738,8 +738,9 @@ def _mc():
 
 def _begin():
     """Giữ chỗ chạy nền (thêm link / quét mới dùng chung nhật ký) ⇒ vị trí log bắt đầu, hoặc None nếu đang chạy việc khác."""
+    ku = sys.modules.get('kho_update')
     with _add_lock:
-        if _add['run']:
+        if _add['run'] or (ku and ku._st['run']):  # đang cập nhật từ GitHub (git reset) ⇒ chờ
             return None
         _add.update(run=True, res=None)
         _add['base'] += len(_add['log'])
@@ -768,7 +769,7 @@ def start_add(text, folder=''):
         return {'ok': False, 'err': f'Không nhận ra nguồn của link. Nguồn hỗ trợ: {names}'}
     frm = _begin()
     if frm is None:
-        return {'ok': False, 'err': 'Server đang thêm link / quét mới, chờ xong đã.'}
+        return {'ok': False, 'err': 'Server đang thêm link / quét mới / cập nhật từ GitHub, chờ xong đã.'}
     threading.Thread(target=_run_add, args=(mc, groups, bad, folder.strip().strip('/')), daemon=True).start()
     return {'ok': True, 'from': frm}
 
@@ -903,7 +904,7 @@ def sched_set(on, hour):
     return sched_info()
 
 
-def start_scan(srcs, why):
+def start_scan(srcs, why, full=False):
     try:
         mc = _mc()
     except Exception as e:
@@ -913,14 +914,14 @@ def start_scan(srcs, why):
         return {'ok': False, 'err': 'Chưa tích nguồn nào quét được.'}
     frm = _begin()
     if frm is None:
-        return {'ok': False, 'err': 'Server đang thêm link / quét mới, chờ xong đã.'}
-    threading.Thread(target=_run_scan, args=(mc, ads, why), daemon=True).start()
+        return {'ok': False, 'err': 'Server đang thêm link / quét mới / cập nhật từ GitHub, chờ xong đã.'}
+    threading.Thread(target=_run_scan, args=(mc, ads, why, full), daemon=True).start()
     return {'ok': True, 'from': frm}
 
 
-def _scan_child(src):
+def _scan_child(src, full=False):
     """Quét 1 nguồn ở tiến trình riêng ⇒ (số mục mới, tổng). Mỗi dòng stdout: "@log <json>" / "@end <json>" / chữ adapter tự in."""
-    p, end = _child('scan', src), None
+    p, end = _child('scan', src, env={'KHO_SCAN_FULL': '1' if full else ''}), None
     with p.stdout:
         for b in p.stdout:
             s = b.decode('utf-8', 'replace').rstrip('\r\n')
@@ -957,17 +958,27 @@ def _scan_main(src):
         out('end', {'err': f'{type(e).__name__}: {e}'})
 
 
-def _run_scan(mc, ads, why):
+def _full_due(c):
+    """Hằng ngày quét nhanh; Chủ nhật quét đầy đủ (vớt mục sót). Chủ nhật bị lỡ / dở giữa chừng ⇒ quá 7 ngày thì hôm sau quét bù."""
+    now = time.localtime()
+    try:
+        late = time.time() - time.mktime(time.strptime(c['full'], '%Y-%m-%d')) >= 8 * 86400
+    except (KeyError, TypeError, ValueError):
+        late = False
+    return now.tm_wday == 6 or late
+
+
+def _run_scan(mc, ads, why, full=False):
     res = {'added': 0, 'src': {}}
     _add['last'] = time.time()
     threading.Thread(target=_heartbeat, daemon=True).start()
     try:
-        _add_log(f'⏰ Quét mục mới ({why}): {", ".join(a.NAME for a in ads)}')
+        _add_log(f'⏰ Quét mục mới ({why}, {"đầy đủ" if full else "nhanh"}): {", ".join(a.NAME for a in ads)}')
         paths = []
         for ad in ads:
             _add_log(f'===== {ad.NAME}: quét mục mới =====')
             try:
-                n, total = _scan_child(ad.SRC)
+                n, total = _scan_child(ad.SRC, full)
                 res['added'] += n
                 res['src'][ad.SRC] = n
                 _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {total}) =====')
@@ -980,6 +991,8 @@ def _run_scan(mc, ads, why):
         try:
             c = _sched_cfg()
             c['last'] = {'at': time.strftime('%Y-%m-%d %H:%M'), 'why': why, 'added': res['added'], 'src': res['src']}
+            if full:
+                c['full'] = time.strftime('%Y-%m-%d')
             _sched_save(c)
         except Exception as e:
             print('[hẹn giờ] không ghi được kết quả:', e)
@@ -994,7 +1007,7 @@ def _sched_loop():
             c = _sched_cfg()
             today = time.strftime('%Y-%m-%d')
             if c['on'] and time.localtime().tm_hour >= c['hour'] and c.get('day') != today and not _add['run']:
-                r = start_scan(c['on'], 'hẹn giờ')
+                r = start_scan(c['on'], 'hẹn giờ', _full_due(c))
                 if r.get('ok'):
                     c = _sched_cfg()
                     c['day'] = today

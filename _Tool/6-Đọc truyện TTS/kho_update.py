@@ -67,9 +67,13 @@ def start(full=False, why='bấm nút'):
     """Chạy nền (lần đầu so cả 3 GB truyện mất vài phút) — web hỏi /media/upd/state."""
     if not enabled():
         return {'ok': False, 'err': 'Chỉ server điện thoại mới tự cập nhật từ GitHub (PC đã có code mới nhất).'}
-    if _st['run']:
-        return {'ok': True, 'run': True}
-    _st.update(run=True, step='Bắt đầu...', res=None, at=time.time())
+    import media_proxy
+    with media_proxy._add_lock:  # cùng khoá với media_proxy._begin ⇒ cập nhật và quét / thêm link không bao giờ chạy chồng nhau
+        if _st['run']:
+            return {'ok': True, 'run': True}
+        if media_proxy._add['run']:  # git_sync reset --hard ⇒ mất link vừa quét chưa kịp commit (lỗi thật 2026-12-23)
+            return {'ok': False, 'err': 'Server đang quét / thêm link, chờ xong rồi cập nhật (link đang quét chưa kịp lưu lên GitHub).'}
+        _st.update(run=True, step='Bắt đầu...', res=None, at=time.time())
     threading.Thread(target=_run, args=(full, why), daemon=True).start()
     return {'ok': True, 'run': True}
 
