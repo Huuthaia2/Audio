@@ -425,23 +425,32 @@ async function renderHistory(params) {
 }
 
 // =====================================================================
-// Trang yêu thích — #/favorites?page=  (bỏ ♡ ngay trên trang: hàng vẫn còn để bấm lại hoàn tác, lần mở sau mới mất)
+// Trang yêu thích — #/favorites?s=<nguồn>&page=  (hàng nút nguồn như Yêu thích của Video / Ảnh, anh Thai 2026-12-23;
+// bỏ ♡ ngay trên trang: hàng vẫn còn để bấm lại hoàn tác, lần mở sau mới mất)
 // =====================================================================
 async function renderFavorites(params) {
   if (!(await ensureStories())) return;
   document.title = 'Yêu thích – Kho Truyện';
-  const list = favList().filter((uid) => byUid.has(uid));
+  const all = favList().filter((uid) => byUid.has(uid)), cnt = new Map(); // nguồn ⇒ số truyện yêu thích
+  for (const uid of all) { const k = sourceOf(byUid.get(uid)); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const src = params.get('s') || '';
+  if (src && !cnt.has(src)) cnt.set(src, 0);
+  const list = src ? all.filter((uid) => sourceOf(byUid.get(uid)) === src) : all;
+  const link = (s, n) => { const p = new URLSearchParams(); if (s) p.set('s', s); if (n > 1) p.set('page', n); return '#/favorites' + (p.size ? '?' + p : ''); };
+  const tab = (k, label, n) => `<a class="tab${k === src ? ' active' : ''}" href="${esc(link(k))}">${esc(label)} <span class="gn">${n}</span></a>`;
+  const srcTabs = cnt.size > 1 || src ? `<div class="tabs fav-src">${tab('', 'Tất cả', all.length)}${[...cnt].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => tab(k, capName(k), n)).join('')}</div>` : '';
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
   const cur = Math.min(Math.max(1, +params.get('page') || 1), pages);
   $('histView').innerHTML = `
     <div class="crumbs"><a href="#/">${icon('bookOpen', 'sm')} Kho truyện</a> <span class="sep">${icon('right', 'sm')}</span> <b>Yêu thích</b></div>
-    <div class="toolbar"><h1>${icon('heart')} Yêu thích</h1><span class="count">${list.length} truyện</span></div>
+    ${srcTabs}
+    <div class="toolbar"><h1>${icon('heart')} Yêu thích${src ? ' · ' + esc(capName(src)) : ''}</h1><span class="count">${list.length} truyện</span></div>
     ${list.length ? `<div class="alist">${list.slice((cur - 1) * PER_PAGE, cur * PER_PAGE).map((uid) => rowHtml(byUid.get(uid))).join('')}</div>`
-      : '<div class="empty">Chưa có truyện yêu thích nào.<br><small>Bấm nút ♡ trên hàng truyện để thêm vào đây.</small></div>'}
+      : `<div class="empty">Chưa có truyện yêu thích nào${src ? ' ở ' + esc(capName(src)) : ''}.<br><small>Bấm nút ♡ trên hàng truyện để thêm vào đây.</small></div>`}
     <div class="pager" id="histPager">${pagerHtml(cur, pages)}</div>`;
   libMarkPlaying();
   window.scrollTo(0, 0);
-  const go = (n) => { location.hash = `#/favorites?page=${n}`; };
+  const go = (n) => { location.hash = link(src, n); };
   $('histPager').onclick = (e) => { const b = e.target.closest('button[data-page]'); if (b && !b.disabled) go(+b.dataset.page); };
   $('histPager').onsubmit = (e) => { e.preventDefault(); const v = parseInt(e.target.querySelector('input').value); if (v) go(v); };
 }

@@ -982,7 +982,7 @@ function mRenderFav(kind, params, root) {
   const list = src ? favAll.filter((v) => mSrcOf(v) === src) : favAll;
   const models = src ? modelAll.filter((p) => p.split('/')[0] === src) : modelAll;
   const tab = (x, label, n) => `<a class="tab ${x === src ? 'active' : ''}" href="${esc(mFavHref(kind, x))}">${esc(label)} <span class="gn">${n}</span></a>`;
-  const srcTabs = cnt.size > 1 || src ? `<div class="tabs genres" style="margin:4px 0 14px">${tab('', 'Tất cả', favAll.length + modelAll.length)}${[...cnt].sort((a, b) => b[1] - a[1] || M_COLL.compare(a[0], b[0])).map(([x, n]) => tab(x, x, n)).join('')}</div>` : '';
+  const srcTabs = cnt.size > 1 || src ? `<div class="tabs genres" style="margin:4px 0 14px">${tab('', 'Tất cả', favAll.length + modelAll.length)}${[...cnt].sort((a, b) => b[1] - a[1] || M_COLL.compare(a[0], b[0])).map(([x, n]) => tab(x, capName(x), n)).join('')}</div>` : '';
   const alts = new Map();
   for (const p of models) for (const [k, v] of mModelCovers(kind, p.slice(0, p.lastIndexOf('/')))) if (k === p) alts.set(k, v);
   const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(Math.max(1, +params.get('page') || 1), pages);
@@ -991,9 +991,9 @@ function mRenderFav(kind, params, root) {
     ${srcTabs}
     ${models.length ? `<h2 class="section-h">${icon('user', 'sm')} Người mẫu yêu thích (${models.length})</h2>
       <div class="mgrid album">${models.map((p) => mModelCardHtml(kind, p, alts)).join('')}</div>` : ''}
-    <div class="toolbar"><h1>${icon('heart')} Yêu thích${src ? ' · ' + esc(src) : ''}</h1><span class="count">${list.length} ${K.unit}</span></div>
+    <div class="toolbar"><h1>${icon('heart')} Yêu thích${src ? ' · ' + esc(capName(src)) : ''}</h1><span class="count">${list.length} ${K.unit}</span></div>
     ${list.length ? `<div class="mgrid${kind === 'img' ? ' album' : ''}">${list.slice((cur - 1) * PER, cur * PER).map((v) => mItem(kind, v, true)).join('')}</div>`
-      : models.length ? '' : `<div class="empty">Chưa có mục yêu thích nào${src ? ' ở ' + esc(src) : ''}.<br><small>Bấm ♡ trên thẻ, hoặc giữ thẻ / chuột phải.</small></div>`}
+      : models.length ? '' : `<div class="empty">Chưa có mục yêu thích nào${src ? ' ở ' + esc(capName(src)) : ''}.<br><small>Bấm ♡ trên thẻ, hoặc giữ thẻ / chuột phải.</small></div>`}
     ${mPager(cur, pages, (n) => mFavHref(kind, src, n))}`;
   mBindPager(root);
   mWatchThumbs(root);
