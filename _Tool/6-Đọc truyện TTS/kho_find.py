@@ -8,6 +8,7 @@ Bảng dựng ở tiến trình riêng (python kho_find.py <loại>), tự dựn
 Cột: id, P = mọi chữ bỏ dấu (như mSearchNorm của web), A = chữ tiếng Việt CÓ dấu (tên gốc hoặc bản dịch), V = A bỏ dấu, O = tên + tag gốc.
 """
 import json
+import mmap
 import os
 import re
 import subprocess
@@ -86,7 +87,12 @@ def build(kind):
             o = words(' | '.join(x for x in src if not tr_vi.VI.search(x)))
             pl = plain(' '.join([*src, *(str(x) for x in extra if x)]))
             f.write('\t'.join((iid, ' '.join(pl.split()), a, plain(a), o)) + '\n')
-    os.replace(p + '.tmp', p)
+    for i in range(20):
+        try:
+            return os.replace(p + '.tmp', p)
+        except PermissionError:   # Windows: đang có lượt tìm đọc file này
+            time.sleep(0.5)
+    raise PermissionError(p)
 
 
 def ready(wait=True):
@@ -103,7 +109,7 @@ def ready(wait=True):
     if not old:
         return
     miss = [k for k in old if not os.path.exists(os.path.join(OUT, k + '.txt'))]
-    if not miss and media_proxy._add['run']:   # đang quét: đừng thêm việc nặng, danh mục còn đổi nữa
+    if not miss and (media_proxy._add['run'] or _lock.locked()):   # đang quét (danh mục còn đổi nữa) / đang dựng rồi
         return
     t = threading.Thread(target=_rebuild, daemon=True)
     t.start()
@@ -158,6 +164,10 @@ def find(q):
         else:
             tests.append((plain(w).encode(), (plain(a)[:-1] if last else plain(a)).encode()))
     phrase = (' ' + plain(q)).encode() if len(ws) > 1 else None   # tên / tag gốc viết không dấu ("me ke")
+    # dòng đáng xét = có từ dài nhất / cả cụm / câu tiếng khác. Tìm thẳng trong file bằng mmap.find (C) rồi mới tách cột:
+    # A10 đọc từng dòng bằng Python mất > 4 giây
+    p, w = max(tests, key=lambda t: len(t[1]))
+    need = {w, *al} | ({p} if p else set()) | ({phrase[1:]} if phrase else set())
     out = {'q': q, 'alts': alts}
     for k in KINDS:
         ids = out[k] = []
@@ -165,10 +175,16 @@ def find(q):
             f = open(os.path.join(OUT, k + '.txt'), 'rb')
         except OSError:
             continue
-        with f:
-            f.readline()
-            for line in f:
-                c = line.split(b'\t')
+        with f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+            head, hit = m.find(b'\n') + 1, {}
+            for n in need:
+                at = m.find(n, head)
+                while at >= 0:
+                    end = m.find(b'\n', at)
+                    hit[m.rfind(b'\n', 0, at) + 1] = end
+                    at = m.find(n, end)
+            for at in sorted(hit):
+                c = m[at:hit[at]].split(b'\t')
                 if len(c) != 5:
                     continue
                 if all((w in c[2]) if p is None else (p in c[1] or w in c[3]) for p, w in tests) \
