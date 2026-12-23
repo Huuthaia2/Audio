@@ -640,7 +640,7 @@ def _ts_watch(port, handler, first_ip):
     Giờ cứ 15s tự gọi thử IP Tailscale:9999, không vào được ⇒ đóng socket cũ, mở lại trên IP hiện tại.
     Tailscale chưa bật lúc chạy server ⇒ bật lên sau cũng tự mở.
     Mất IP Tailscale quá 30s ⇒ gọi app Tailscale nối lại, mỗi phút 1 lần (lỗi thật 2026-12-23: A10 cạn RAM lúc quét 3h ⇒ Android
-    tắt app Tailscale ⇒ web mất tới 9h sáng; "Luôn bật VPN" của Android KHÔNG tự kéo app dậy, đã thử)."""
+    tắt app Tailscale ⇒ web mất tới 9h sáng; "Luôn bật VPN" của Android có lần kéo app dậy, có lần không)."""
     import shutil
     import socket
     import subprocess
