@@ -22,7 +22,9 @@ import ipaddress
 import re
 import json
 import os
+import pickle
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -76,26 +78,6 @@ def src_headers(src, url):
 
 
 # ---------------------------------------------------------------- danh mục
-def _load_jsonl(path, items=None):
-    items = {} if items is None else items
-    with open(path, 'r', encoding='utf-8') as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                it = json.loads(line)
-            except ValueError:
-                continue
-            if not it.get('id'):
-                continue
-            if it.get('_del'):
-                items.pop(it['id'], None)
-            else:
-                items[it['id']] = it
-    return items
-
-
 # Danh sách video chỉ để vẽ thẻ / tìm / lọc ⇒ bỏ phần chỉ trang xem cần (2026-12-12: list ~74 MB thô, 17 MB gzip, 28s qua
 # Tailscale; bình luận viet69 chiếm 33 MB). Trang xem lấy đủ qua /media/item/<id>. Link có hạn (expire) cũng bỏ: trang xem
 # lấy lại từ /media/item rồi mới phát; link không hạn giữ lại cho xem trước khi rê chuột.
@@ -157,11 +139,57 @@ def _columns(lst):
     return {'v': 2, 'cols': cols, 'words': words, 'wcols': [c for c in cols if c in _LIST_WORDS], 'rows': rows}
 
 
+def _child(*args):
+    """Chạy `python media_proxy.py <args>` ở tiến trình riêng: việc ngốn RAM xong là trả hết RAM cho máy (2026-12-23: A10 1,8 GB,
+    server phình 937 MB ⇒ Android tắt app Tailscale ⇒ web mất kết nối cả đêm). stderr đi chung nhật ký server."""
+    return subprocess.Popen([sys.executable, os.path.abspath(__file__), *args], stdout=subprocess.PIPE,
+                            env=dict(os.environ, KHO_MEDIA_DIR=MEDIA_DIR, KHO_LINK_DIR=LINK_DIR, PYTHONIOENCODING='utf-8'),
+                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+
+
+_OFF = 1 << 40  # vị trí 1 mục = số thứ tự file * _OFF + byte đầu dòng (1 số nguyên, nhẹ hơn tuple)
+
+
+def _build_index(kind, files):
+    """Đọc mọi .jsonl ⇒ vị trí từng mục + 2 body danh sách đã nén. Chỉ giữ bản gọn của mỗi mục, không giữ bình luận / mô tả."""
+    slim, loc = {}, {}
+    for i, f in enumerate(files):   # đọc dồn ⇒ dòng xoá / link mới ở file sau áp được lên phần cũ
+        pos = 0
+        try:
+            with open(f, 'rb') as fh:
+                for line in fh:
+                    at, pos = pos, pos + len(line)
+                    try:
+                        it = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(it, dict) or not it.get('id'):
+                        continue
+                    if it.get('_del'):
+                        slim.pop(it['id'], None)
+                        loc.pop(it['id'], None)
+                    else:
+                        slim[it['id']] = (_slim if kind == 'video' else _slim_img)(it)
+                        loc[it['id']] = i * _OFF + at
+        except OSError as e:
+            print(f'[media] Không đọc được {f}: {e}', file=sys.stderr)
+    if kind == 'img':
+        _fill_vids(slim)
+    lst = list(slim.values())
+    out = {'loc': loc}
+    for n, data in (('', lst), ('2', _columns(lst))):
+        raw = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        out['body' + n] = gzip.compress(raw, 6)
+        out['etag' + n] = '"' + hashlib.md5(raw).hexdigest() + ('-2"' if n else '"')
+    return out
+
+
 class _Kind:
-    """Gộp mọi <nguồn>.jsonl của 1 loại; đọc lại khi file đổi (mtime/size). Giữ sẵn body gzip + ETag."""
+    """Gộp mọi <nguồn>.jsonl của 1 loại; đọc lại khi file đổi (mtime/size). Giữ sẵn body gzip + ETag.
+    RAM chỉ giữ VỊ TRÍ từng mục (loc), nội dung đọc từ file khi cần (get) — trước giữ cả ~107k mục, ~500 MB."""
 
     def __init__(self, kind):
-        self.kind, self.sig, self.items, self.body, self.etag = kind, None, {}, b'', ''
+        self.kind, self.sig, self.files, self.loc, self.body, self.etag = kind, None, [], {}, b'', ''
         self.body2, self.etag2 = b'', ''   # dạng cột (?f=2)
         self.lock = threading.Lock()
 
@@ -183,21 +211,39 @@ class _Kind:
         with self.lock:
             if sig == self.sig:
                 return
-            items = {}
-            for f in files:
-                try:
-                    _load_jsonl(f, items)   # đọc dồn ⇒ dòng xoá / link mới ở file sau áp được lên phần cũ
-                except OSError as e:
-                    print(f'[media] Không đọc được {f}: {e}')
-            if self.kind == 'img':
-                _fill_vids(items)
-            lst = [(_slim if self.kind == 'video' else _slim_img)(it) for it in items.values()]
-            raw = json.dumps(lst, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-            raw2 = json.dumps(_columns(lst), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-            self.items, self.body, self.body2 = items, gzip.compress(raw, 6), gzip.compress(raw2, 6)
-            self.etag = '"' + hashlib.md5(raw).hexdigest() + '"'
-            self.etag2 = '"' + hashlib.md5(raw2).hexdigest() + '-2"'
+            try:
+                p = _child('index', self.kind, *files)
+                out = p.communicate()[0]
+                if p.returncode:
+                    raise RuntimeError(f'mã thoát {p.returncode}')
+                r = pickle.loads(out)
+            except Exception as e:
+                print(f'[media] Dựng danh mục {self.kind} ở tiến trình riêng lỗi ({e}) ⇒ dựng ngay trong server')
+                r = _build_index(self.kind, files)
+            self.files, self.loc = files, r['loc']
+            self.body, self.body2, self.etag, self.etag2 = r['body'], r['body2'], r['etag'], r['etag2']
             self.sig = sig
+
+    def get(self, iid):
+        """1 mục đủ trường, đọc thẳng từ file. File vừa bị viết lại (git, compact) ⇒ vị trí lệch ⇒ dựng lại rồi đọc lần nữa."""
+        for _ in range(2):
+            with self.lock:
+                at, files = self.loc.get(iid), self.files
+            if at is None:
+                return None
+            try:
+                with open(files[at // _OFF], 'rb') as f:
+                    f.seek(at % _OFF)
+                    it = json.loads(f.readline())
+                if it.get('id') == iid:
+                    if self.kind == 'img':
+                        _fill_vids({iid: it})
+                    return it
+            except (OSError, ValueError, AttributeError):
+                pass
+            self.sig = None
+            self.refresh()
+        return None
 
 
 _VIDS = {}  # đường dẫn file bộ ⇒ (mtime, số video)
@@ -231,8 +277,9 @@ KINDS = {'video': _Kind('video'), 'img': _Kind('img')}
 def find_item(iid):
     for k in KINDS.values():
         k.refresh()
-        if iid in k.items:
-            return k.kind, k.items[iid]
+        it = k.get(iid)
+        if it:
+            return k.kind, it
     return None, None
 
 
@@ -359,7 +406,7 @@ def handle(h, path, qs):
     if path == '/media/ping':
         for k in KINDS.values():
             k.refresh()
-        _json(h, {'ok': True, 'video': len(KINDS['video'].items), 'img': len(KINDS['img'].items)})
+        _json(h, {'ok': True, 'video': len(KINDS['video'].loc), 'img': len(KINDS['img'].loc)})
     elif path == '/media/list':
         k = KINDS.get(qs.get('kind', ['video'])[0])
         if not k:
@@ -624,7 +671,7 @@ def git_sync():
         k.refresh()
     print(f'[media] Đồng bộ git: {old[:8]} ⇒ {new[:8]}, đẩy {pushed} commit')
     return {'ok': True, 'changed': old != new, 'commit': new[:8], 'pushed': pushed,
-            'video': len(KINDS['video'].items), 'img': len(KINDS['img'].items)}
+            'video': len(KINDS['video'].loc), 'img': len(KINDS['img'].loc)}
 
 
 def update_media():
@@ -871,6 +918,45 @@ def start_scan(srcs, why):
     return {'ok': True, 'from': frm}
 
 
+def _scan_child(src):
+    """Quét 1 nguồn ở tiến trình riêng ⇒ (số mục mới, tổng). Mỗi dòng stdout: "@log <json>" / "@end <json>" / chữ adapter tự in."""
+    p, end = _child('scan', src), None
+    with p.stdout:
+        for b in p.stdout:
+            s = b.decode('utf-8', 'replace').rstrip('\r\n')
+            if s.startswith('@log '):
+                _add_log(json.loads(s[5:]))
+            elif s.startswith('@end '):
+                end = json.loads(s[5:])
+            elif s:
+                print(s)
+    code = p.wait()
+    if not end:
+        raise RuntimeError(f'tiến trình quét dừng giữa chừng (mã {code})')
+    if 'err' in end:
+        raise RuntimeError(end['err'])
+    return end['n'], end['total']
+
+
+def _scan_main(src):
+    """python media_proxy.py scan <nguồn> (do _scan_child gọi)."""
+    lock = threading.Lock()   # adapter ghi log từ nhiều luồng ⇒ 1 dòng / lần ghi, không xen nhau
+
+    def out(tag, v):
+        with lock:
+            sys.stdout.write(f'\n@{tag} {json.dumps(v, ensure_ascii=False)}\n')
+            sys.stdout.flush()
+    try:
+        mc = _mc()
+        ad = adapter(src)
+        cat = mc.Catalog(ad.KIND, ad.SRC)
+        before = len(cat.items)
+        ad.scan_new(cat, lambda s='': out('log', str(s)), lambda: False)
+        out('end', {'n': len(cat.items) - before, 'total': len(cat.items)})
+    except Exception as e:
+        out('end', {'err': f'{type(e).__name__}: {e}'})
+
+
 def _run_scan(mc, ads, why):
     res = {'added': 0, 'src': {}}
     _add['last'] = time.time()
@@ -881,13 +967,10 @@ def _run_scan(mc, ads, why):
         for ad in ads:
             _add_log(f'===== {ad.NAME}: quét mục mới =====')
             try:
-                cat = mc.Catalog(ad.KIND, ad.SRC)
-                before = len(cat.items)
-                ad.scan_new(cat, _add_log, lambda: False)
-                n = len(cat.items) - before
+                n, total = _scan_child(ad.SRC)
                 res['added'] += n
                 res['src'][ad.SRC] = n
-                _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {len(cat.items)}) =====')
+                _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {total}) =====')
             except Exception as e:
                 res['src'][ad.SRC] = f'lỗi: {type(e).__name__}: {e}'[:200]
                 _add_log(f'[LỖI] {ad.NAME}: {type(e).__name__}: {e}')
@@ -1226,7 +1309,7 @@ def _resolve(h, iid):
 
 
 def _patch_after_append(kind, path, before, line):
-    """Dòng vừa ghi chỉ đổi link của 1 mục ⇒ sửa thẳng trong RAM + chữ ký file, KHỎI để refresh() đọc lại cả danh mục.
+    """Dòng vừa ghi chỉ đổi link của 1 mục ⇒ sửa thẳng vị trí trong RAM + chữ ký file, KHỎI để refresh() đọc lại cả danh mục.
     Đo 2026-12-14: đọc lại ~40k video trên A10 mất 14–16s ⇒ mỗi lần mở video có hạn, request kế tiếp (/media/item,
     /media/list) đứng 15s, ETag danh sách cũng đổi ⇒ máy xem tải lại cả danh sách. Chỉ làm khi danh sách gọn (_slim) không
     chứa link (mục expire) và file chưa bị ai đổi trước đó (chữ ký cũ khớp) — không thì để refresh() đọc lại như cũ."""
@@ -1239,7 +1322,7 @@ def _patch_after_append(kind, path, before, line):
             if f == path and (m, s) == before:
                 st = os.stat(path)
                 sig[i] = (f, st.st_mtime, st.st_size)
-                k.items[line['id']] = line
+                k.loc[line['id']] = i * _OFF + before[1]   # dòng mới nằm ngay sau cuối file cũ
                 k.sig = tuple(sig)
                 return
 
@@ -1553,3 +1636,8 @@ if __name__ == '__main__':  # start.sh (điện thoại): python media_proxy.py 
         r = git_sync()
         print('Media:', 'đã cập nhật' if r.get('ok') else '[!] ' + r.get('err', ''),
               f"— đẩy {r['pushed']} commit link lên GitHub" if r.get('pushed') else '')
+    elif sys.argv[1:2] == ['index']:   # _Kind.refresh gọi: index <loại> <file>... ⇒ pickle ra stdout
+        sys.stdout.buffer.write(pickle.dumps(_build_index(sys.argv[2], sys.argv[3:]), pickle.HIGHEST_PROTOCOL))
+        sys.stdout.flush()
+    elif sys.argv[1:2] == ['scan']:
+        _scan_main(sys.argv[2])

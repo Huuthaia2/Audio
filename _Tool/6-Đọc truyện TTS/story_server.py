@@ -638,10 +638,15 @@ def _ts_watch(port, handler, first_ip):
     quét link lâu...) ⇒ Android gỡ IP 100.x khỏi card VPN và HUỶ luôn socket đang nghe trên IP đó ⇒ máy khác bị
     "Connection refused" dù server vẫn chạy (127.0.0.1 vẫn sống) ⇒ trước đây phải Ctrl+C bật lại kho.
     Giờ cứ 15s tự gọi thử IP Tailscale:9999, không vào được ⇒ đóng socket cũ, mở lại trên IP hiện tại.
-    Tailscale chưa bật lúc chạy server ⇒ bật lên sau cũng tự mở."""
+    Tailscale chưa bật lúc chạy server ⇒ bật lên sau cũng tự mở.
+    Mất IP Tailscale quá 30s ⇒ gọi app Tailscale nối lại, mỗi phút 1 lần (lỗi thật 2026-12-23: A10 cạn RAM lúc quét 3h ⇒ Android
+    tắt app Tailscale ⇒ web mất tới 9h sáng; "Luôn bật VPN" của Android KHÔNG tự kéo app dậy, đã thử)."""
+    import shutil
     import socket
+    import subprocess
     from tunnel import tailscale_ip
     srv, ip = None, ''
+    am, lost = shutil.which('am'), 0   # am chỉ có trên Termux ⇒ PC bỏ qua
 
     def bind(new_ip):
         nonlocal srv, ip
@@ -662,8 +667,14 @@ def _ts_watch(port, handler, first_ip):
         time.sleep(15)
         try:
             cur = tailscale_ip()
-            if not cur:
-                continue  # Tailscale đang tắt / đang kết nối lại ⇒ chờ
+            if not cur:  # Tailscale đang tắt / đang kết nối lại ⇒ chờ, lâu quá thì gọi dậy
+                lost += 1
+                if am and lost % 4 == 2:
+                    print(f"[tailscale] {time.strftime('%H:%M:%S')} mất kết nối ⇒ gọi app Tailscale nối lại", flush=True)
+                    subprocess.run([am, 'broadcast', '-a', 'com.tailscale.ipn.CONNECT_VPN', '-n', 'com.tailscale.ipn/.IPNReceiver'],
+                                   stdout=subprocess.DEVNULL, timeout=30)
+                continue
+            lost = 0
             if srv and cur == ip:
                 try:
                     socket.create_connection((ip, port), timeout=5).close()
