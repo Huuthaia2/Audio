@@ -133,7 +133,7 @@ function renderFilters() {
   // Nguồn = ô tích chọn gọn (anh Thai chốt 2026-11-27): tích nhiều nguồn ⇒ truyện thuộc 1 trong các nguồn đã tích; không tích = tất cả
   lib.srcs = lib.srcs.filter((k) => srcCount[k]);
   $('srcList').innerHTML = `<button class="src-ck${lib.srcs.length ? '' : ' on'}" data-src="all"><span class="box">${icon('check')}</span>Tất cả<small>${allStories.length}</small></button>`
-    + srcs.map((k) => `<button class="src-ck${lib.srcs.includes(k) ? ' on' : ''}" data-src="${esc(k)}"><span class="box">${icon('check')}</span>${esc(k)}<small>${srcCount[k]}</small></button>`).join('');
+    + srcs.map((k) => `<button class="src-ck${lib.srcs.includes(k) ? ' on' : ''}" data-src="${esc(k)}"><span class="box">${icon('check')}</span>${esc(capName(k))}<small>${srcCount[k]}</small></button>`).join('');
 
   const on = catOn();
   $('catSec').hidden = !on;
@@ -229,7 +229,8 @@ function applyFilter(resetPage = true) {
   for (const st of allStories) if (srcOk(st)) for (const k in SORT_KEY) if (st[SORT_KEY[k]]) has[k] = true;
   document.querySelectorAll('#sortChips .chip').forEach((b) => { b.hidden = b.dataset.sort in SORT_KEY && !has[b.dataset.sort]; });
   if (lib.sort in SORT_KEY && !has[lib.sort]) { lib.sort = has.new ? 'new' : 'name'; lib.rev = false; }
-  const q = lib.q, words = qWords(q);
+  const q = lib.q, words = qWords(q), fd = qFind(q);
+  if (q && !fd && typeof mFind === 'function') mFind(q).then((d) => { if (d && lib.q === q) applyFilter(false); });
   let sorted;
   if (lib.sort === 'new' && lib.rev) {
     sorted = sortedByOld;                        // Cũ nhất: ngày tăng dần, truyện không có ngày xuống cuối (không reverse)
@@ -240,8 +241,9 @@ function applyFilter(resetPage = true) {
   const base = sorted.filter((s) => srcOk(s)
     && (!lib.hideDone || !histGet(s.uid)?.done)
     && dupOk(s)
-    && qMatch(s, words));
+    && qMatch(s, words, fd));
   filtered = lib.tags.length ? base.filter((s) => lib.tags.every((t) => s._tags.has(t))) : base;
+  $('findTabs').innerHTML = typeof mFindTabs === 'function' ? mFindTabs(q, 'story', filtered.length) : '';
   renderTags(base.length);
 
   document.querySelectorAll('#sortChips .chip').forEach((b) => {
@@ -251,7 +253,7 @@ function applyFilter(resetPage = true) {
   });
   $('hideDone').checked = lib.hideDone;
   $('dupFilter').value = lib.dup;
-  const parts = [lib.srcs.join(', '), lib.cats.map((c) => CAT_MENU[c] || c).join(' + '), lib.tags.join(' + ')].filter(Boolean);
+  const parts = [lib.srcs.map(capName).join(', '), lib.cats.map((c) => CAT_MENU[c] || c).join(' + '), lib.tags.join(' + ')].filter(Boolean);
   $('viewTitle').textContent = q ? `Kết quả: “${q}”` : (parts.join(' · ') || 'Tất cả truyện');
   $('viewCount').textContent = `${filtered.length} truyện`;
   $('statsText').textContent = `${allStories.length} truyện`;
@@ -284,8 +286,8 @@ function rowHtml(s, extraSub = '') {
 
 // 📁 trên hàng: truyện có nhiều tag ⇒ 2 tag cụ thể đầu; truyện chỉ có thể loại ⇒ thể loại
 function rowTags(s) {
-  if (!s.tags || s.tags.length < 2) return s.category; // nguồn có nhiều tag (alicesw, sosing…) ⇒ 2 tag cụ thể đầu
-  return s.tags.filter((t) => t !== 'Mẹ con' && !SKIP_TAGS.has(t)).slice(0, 2).join(', ') || s.category;
+  if (!s.tags || s.tags.length < 2) return capName(s.category); // nguồn có nhiều tag (alicesw, sosing…) ⇒ 2 tag cụ thể đầu
+  return s.tags.filter((t) => t !== 'Mẹ con' && !SKIP_TAGS.has(t)).slice(0, 2).map(capName).join(', ') || capName(s.category);
 }
 
 // Bấm tag trên trang truyện ⇒ về danh sách, lọc đúng nguồn + tag đó; q = chữ tìm sẵn (bấm tác giả ⇒ tên tác giả)
@@ -392,7 +394,7 @@ async function renderHistory(params) {
     groups[groups.length - 1].items.push([byUid.get(uid), h]);
   }
   const time = (ms) => new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  const sub = (s, h) => `${icon('folder', 'sm')} ${esc(s.category)} · `
+  const sub = (s, h) => `${icon('folder', 'sm')} ${esc(capName(s.category))} · `
     + (h.done ? `${icon('check', 'sm')} Đã nghe xong` : `đang nghe chương ${(h.ch || 0) + 1}${h.n ? ` · ${Math.round(histPct(h, storyChapters(s) || 1) * 100)}%` : ''}`)
     + ` · ${time(h.t)}`;
 
@@ -585,7 +587,9 @@ $('tagSearch').addEventListener('input', () => { clearTimeout(tqTimer); tqTimer 
 // Khớp: mọi từ (bỏ dấu) đều có trong tên / tên file / tag ⇒ số "Xem tất cả N" = số truyện ở danh sách kết quả.
 // =====================================================================
 const qWords = (q) => removeAccents(q.trim()).split(/\s+/).filter(Boolean);
-const qMatch = (s, words) => words.every((w) => s._q.includes(w));
+// fd = kết quả server tìm cả bản dịch (media.js mFind); chưa có / server tắt ⇒ tìm theo tên gốc
+const qMatch = (s, words, fd) => (fd && words.length ? fd.story.has(s.uid) : words.every((w) => s._q.includes(w)));
+const qFind = (q) => (typeof mFindGet === 'function' && q ? mFindGet(q) : null);
 const qDrop = document.createElement('div');
 qDrop.className = 'qdrop'; qDrop.hidden = true;
 $('searchBox').append(qDrop);
@@ -599,9 +603,11 @@ function qSuggest() {
   // Xếp gợi ý: tên chứa nguyên cụm đã gõ ⇒ tên có đủ các từ (đầu từ) ⇒ còn lại (khớp tag / tên file)
   const phrase = words.join(' '), best = [[], [], []];
   let n = 0;
+  const fd = qFind($('searchInput').value);
+  if (!fd && typeof mFindSoon === 'function') mFindSoon($('searchInput').value);
   for (const s of sortedByName) {
     // Gợi ý theo đúng bộ lọc đang chọn (Nguồn đã tích, Tag, Ẩn truyện đã nghe) ⇒ "Xem tất cả N" = số ở danh sách kết quả
-    if (!srcOk(s) || (lib.hideDone && histGet(s.uid)?.done) || !dupOk(s) || !lib.tags.every((t) => s._tags.has(t)) || !qMatch(s, words)) continue;
+    if (!srcOk(s) || (lib.hideDone && histGet(s.uid)?.done) || !dupOk(s) || !lib.tags.every((t) => s._tags.has(t)) || !qMatch(s, words, fd)) continue;
     n++;
     const t = s._t ??= ' ' + removeAccents(s.title).replace(/[^a-z0-9]+/g, ' ');
     const r = t.includes(' ' + phrase) ? 0 : words.every((w) => t.includes(' ' + w)) ? 1 : 2;
@@ -612,7 +618,7 @@ function qSuggest() {
     const ch = storyChapters(s);
     return `<a class="qitem" href="${readLink(s.uid, s.has_raw ? 'raw' : 'sum')}">
       <span class="acover" style="--h:${coverHue(s)}">${icon('headphones')}</span>
-      <span class="qtext"><span class="qtitle">${esc(s.title)}</span><span class="qsub">${esc(sourceOf(s))} · ${esc(rowTags(s))} · ${Math.max(1, ch)} chương · ${fmtListen(s.size)}</span></span>
+      <span class="qtext"><span class="qtitle">${esc(s.title)}</span><span class="qsub">${esc(capName(sourceOf(s)))} · ${esc(rowTags(s))} · ${Math.max(1, ch)} chương · ${fmtListen(s.size)}</span></span>
     </a>`;
   }).join('') + `<button type="button" class="qall">Xem tất cả ${n} kết quả</button>`
     : '<div class="qnone">Không có kết quả</div>';

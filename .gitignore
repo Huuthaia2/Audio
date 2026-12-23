@@ -49,6 +49,9 @@ tunnel_secret.json
 # Hen gio quet link moi (media_proxy) - rieng tung may
 media_sched.json
 media_hist.json
+# Bang tra o tim + ten da dich (kho_find / tr_vi) - tu dung lai
+find_data/
+tr_names.json
 cloudflared*.exe
 cloudflared*.exe.part
 

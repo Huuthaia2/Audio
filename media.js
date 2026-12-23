@@ -92,7 +92,7 @@ const mSeeded = (seed) => { let x = seed; return () => (x = (x * 16807) % 214748
 const mNewSeed = () => Math.floor(Math.random() * 2147483645) + 1;
 // Tên hiển thị của thư mục: bỏ "_" đầu (thư mục e-hentai lấy từ Local Cinema: "_ManAI"…, anh Thai 2026-12-20).
 // Chỉ đổi chữ hiện ra — đường dẫn (v.f, "mf:" / "mdir:" trong hist) giữ nguyên ⇒ bộ đã chuyển / thư mục tự tạo không lệch
-const mSeg = (s) => s.replace(/^_+(?=.)/, '');
+const mSeg = (s) => capName(s.replace(/^_+(?=.)/, ''));
 const mLast = (f) => mSeg(f.split('/').pop());
 const mIn = (v, f) => !f || v.f === f || v.f.startsWith(f + '/');
 const mFolderLink = (kind, f) => KINDS[kind].base + '?' + new URLSearchParams(f ? { f } : {});
@@ -228,6 +228,7 @@ function mLoad(kind) {
       mDramaFill(v);
     }
     if (kind === 'img') { mDupMark(list); mCnDup(list); mCnSeries(list); }
+    for (const v of list) { v.title = capName(v.title); if (v.dname) v.dname = capName(v.dname); } // sau mCnSeries: tên bộ (khoá thư mục) lấy từ tên gốc
     const d = mFold(kind, list);
     M.etag[kind] = et; // ghi sau khi giải mã xong: lỗi giữa chừng ⇒ lần sau tải lại
     return d;
@@ -816,7 +817,9 @@ function mRenderList(kind, params, root) {
   const modelMode = params.get('mode') === 'model' && mModelPar(kind, f) === f; // BuonDua: lưới thẻ người mẫu
 
   const words = mNorm(q).split(/\s+/).filter(Boolean);
-  const qOk = (v) => !words.length || words.every((w) => mSearchNorm(v).includes(w));
+  const fd = q && mFindGet(q); // server tìm cả bản dịch; chưa trả lời ⇒ tạm tìm theo tên gốc, có thì vẽ lại
+  if (q && !fd) { const h0 = location.hash; mFind(q).then((d) => { if (d && location.hash === h0) mRoute(); }); }
+  const qOk = (v) => !words.length || (fd ? fd[kind].has(v.id) : words.every((w) => mSearchNorm(v).includes(w)));
   const gOk = (v) => !g.length || g.every((x) => v.tags && v.tags.includes(x));
   const fx = Object.fromEntries(M_FACETS.map(([k]) => [k, params.get(k) || '']));
   const fxOk = (v, skip) => M_FACETS.every(([k]) => k === skip || !fx[k] || String(v[k] ?? '') === fx[k]);
@@ -893,6 +896,7 @@ function mRenderList(kind, params, root) {
       <span class="spacer"></span>
       <div class="tabs">${mModelTabHtml(kind, f, modelMode)}${mSortTabs(kind, sort, modelMode, link)}</div>
     </div>
+    ${mFindTabs(q, kind, list.length)}
     ${facetHtml}
     ${modelMode ? '' : tagHtml}
     ${modelMode ? mModelGridHtml(kind, f, sort) : items.length ? `<div class="${gridCls}">${items.map((v) => mItem(kind, v, v.f !== f)).join('')}</div>` : `<div class="empty">${all.length ? 'Không có mục nào khớp.' : K.empty + '<br><small>Chạy _Tool/9. Lấy link video ảnh.bat để lấy link.</small>'}</div>`}
@@ -1830,6 +1834,7 @@ function mLiteItem(j) {
   j.f = o && o.f && o.f.split('/')[0] === j.f0.split('/')[0] ? o.f : j.f0;
   if (j.upd != null) j.upd = mSec(j.upd);
   mDramaFill(j);
+  j.title = capName(j.title); if (j.dname) j.dname = capName(j.dname);
   j._full = 1;
   return j;
 }
@@ -1952,6 +1957,47 @@ async function mRenderWatch(id, root, lite, load) {
 }
 
 // =====================================================================
+// Tìm tiếng Việt ra mọi thứ tiếng, cả 3 mode (anh Thai 2026-12-23): server tra bảng tên gốc + bản dịch (kho_find.py)
+// ⇒ { alts, video, img, story: Set id }. Chưa có trả lời / server tắt ⇒ vẫn tìm theo tên gốc như cũ.
+// =====================================================================
+const mFindC = new Map(); // câu tìm ⇒ kết quả | Promise đang chờ
+const mFindKey = (q) => q.trim().toLowerCase().normalize('NFC');
+const mFindGet = (q) => { const r = mFindC.get(mFindKey(q)); return r && !r.then ? r : null; };
+function mFind(q) {
+  const k = mFindKey(q);
+  if (!k) return Promise.resolve(null);
+  if (mFindC.has(k)) return Promise.resolve(mFindC.get(k));
+  const p = M_READY.then(() => (M.ok ? fetch(mU('/media/find?q=' + encodeURIComponent(k)), { cache: 'no-store' }) : null))
+    .then((r) => (r && r.ok ? r.json() : null)).then((d) => {
+      if (!d || !d.story) { mFindC.delete(k); return null; }
+      const o = { alts: d.alts, at: Date.now() };
+      for (const x of ['video', 'img', 'story']) o[x] = new Set(d[x]);
+      if (mFindC.size > 30) mFindC.delete(mFindC.keys().next().value);
+      mFindC.set(k, o);
+      setTimeout(() => mFindC.delete(k), 600e3); // 10 phút sau hỏi lại (có thể đã quét thêm mục mới)
+      return o;
+    }).catch(() => { mFindC.delete(k); return null; });
+  mFindC.set(k, p);
+  return p;
+}
+// Hàng "Truyện 12 · Hình ảnh 340 · Video 20" ở trang kết quả: bấm ⇒ sang mode đó, giữ nguyên chữ đang tìm
+function mFindTabs(q, cur, n) { // n = số mục trang đang mở thật sự hiện (đã gộp tập / bản trùng, lọc thư mục)
+  const d = q && mFindGet(q);
+  if (!d) return '';
+  const tab = (k, label, ic) => `<a class="tab ${k === cur ? 'active' : ''}" href="${k === 'story' ? '#/' : `${KINDS[k].base}?q=${encodeURIComponent(q)}`}" data-find="${k}" data-q="${esc(q)}">${icon(ic, 'sm')} ${label} <span class="gn">${k === cur ? n : d[k].size}</span></a>`;
+  return `<div class="tabs find-tabs">${tab('story', 'Truyện', 'headphones')}${tab('img', 'Hình ảnh', 'image')}${tab('video', 'Video', 'film')}</div>${
+    d.alts.length ? `<div class="find-alts">Tìm cả: ${esc(d.alts.join(' · '))}</div>` : ''}`;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-find="story"]');
+  if (!a) return;
+  if (!libReady) restoreLibState(); // chưa mở mode Truyện lần nào ⇒ lấy trạng thái đã nhớ trước, kẻo lát nữa nó đè mất chữ đang tìm
+  Object.assign(lib, { q: a.dataset.q, page: 1, srcs: [], cats: [], tags: [] }); // bỏ bộ lọc cũ ⇒ đúng số đã báo
+  libScroll = 0; saveLibState();
+  if (libReady) applyFilter();
+});
+
+// =====================================================================
 // Điều hướng (index.html route() gọi mRoute khi hash bắt đầu bằng #/video hoặc #/img)
 // =====================================================================
 const mIsRoute = (h) => /^#\/(video|img|web)(\/|\?|$)/.test(h);
@@ -1963,6 +2009,12 @@ function mHeadScope() {
   const params = new URLSearchParams(m[2] || ''), f = params.get('f') || ''; // m[2] chỉ có ở trang danh sách
   return { kind: m[1], f: M.data[m[1]]?.tree.has(f) ? f : '', params };
 }
+// Đang gõ: ngừng tay 0,4 giây mới hỏi server, có kết quả ⇒ vẽ lại gợi ý (nếu ô tìm còn đúng chữ đó)
+let mFindT = 0;
+function mFindSoon(text) {
+  clearTimeout(mFindT);
+  mFindT = setTimeout(() => mFind(text).then((d) => { if (d && $('searchInput').value === text && document.activeElement === $('searchInput') && !qDrop.hidden) qSuggest(); }), 400);
+}
 function mHeadSuggest(drop, text) {
   if (location.hash.startsWith('#/web')) { drop.hidden = true; return; } // mode Web: Enter mới lướt / lọc (web.js)
   const { kind, f } = mHeadScope(), d = M.data[kind];
@@ -1970,8 +2022,10 @@ function mHeadSuggest(drop, text) {
   if (!words.length || !d) { drop.hidden = true; return; }
   const phrase = ' ' + words.join(' '), best = [[], [], []];
   let n = 0;
+  const fd = mFindGet(text);
+  if (!fd) mFindSoon(text);
   for (const v of d.all) {
-    if (!mIn(v, f) || !words.every((w) => mSearchNorm(v).includes(w))) continue;
+    if (!mIn(v, f) || !(fd ? fd[kind].has(v.id) : words.every((w) => mSearchNorm(v).includes(w)))) continue;
     n++;
     const t = ' ' + mNorm(v.title);
     const r = t.includes(phrase) ? 0 : words.every((w) => t.includes(' ' + w)) ? 1 : 2;
@@ -2094,7 +2148,8 @@ const MTT_VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽê�
 const MTT_DIR_SEL = '.mv .fcard .fname, .mv .crumbs a, .mv .crumbs b, .mv .toolbar h1';
 const MTT_CJK = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
 let mTtOn = lsGet('mv-tt') === '1', mTtCache = null, mTtBusy = false, mTtSaveT = 0;
-const mTtWait = new Set(), mTtFail = new Set(); // lỗi / Google trả rỗng ⇒ không thử lại trong phiên (kẻo gọi lặp mãi)
+const mTtWait = new Set(), mTtFail = new Set(); // Google trả rỗng ⇒ không thử lại trong phiên (kẻo gọi lặp mãi)
+let mTtErr = 0; // số lần lỗi mạng liền nhau ⇒ thử lại sau 5, 10, 20… giây (trước đây lỗi 1 lần là tên giữ chữ Trung cả phiên)
 const mTtStore = () => (mTtCache ??= (() => { try { return JSON.parse(lsGet('mv-tt-cache') || '{}'); } catch (e) { return {}; } })());
 function mTtScan() {
   const c = mTtStore();
@@ -2103,7 +2158,7 @@ function mTtScan() {
     const t = el.textContent.trim();
     if (!t || MTT_VI.test(t) || !/\p{L}/u.test(t) || mTtFail.has(t)) continue;
     if (!mTtOn && !MTT_CJK.test(t)) continue;   // nút dịch tắt ⇒ chỉ tên thư mục chữ Trung / Nhật
-    if (c[t]) { el.dataset.tto = t; el.title = t; el.textContent = c[t]; } else mTtWait.add(t);
+    if (c[t]) { el.dataset.tto = t; el.title = t; el.textContent = capName(c[t]); } else mTtWait.add(t);
   }
   mTtPump();
 }
@@ -2114,14 +2169,28 @@ async function mTtPump() {
   for (const t of mTtWait) { if (batch.length >= 40 || batch.join('\n').length + t.length > 1800) break; batch.push(t); }
   batch.forEach((t) => mTtWait.delete(t));
   try {
-    const tr = await mTtGoogle(batch.map((t) => t.replace(/\s*\n\s*/g, ' ')));
+    const tr = await mTtServer(batch) || await mTtGoogle(batch.map((t) => t.replace(/\s*\n\s*/g, ' ')));
+    mTtErr = 0;
     const c = mTtStore();
-    batch.forEach((t, i) => { if (tr[i]) c[t] = tr[i]; else mTtFail.add(t); });
+    batch.forEach((t, i) => { if (tr[i] && !(MTT_CJK.test(tr[i]) && !MTT_VI.test(tr[i]))) c[t] = tr[i]; else mTtFail.add(t); });
     clearTimeout(mTtSaveT);
     mTtSaveT = setTimeout(() => lsSet('mv-tt-cache', JSON.stringify(c)), 1000);
-  } catch (e) { console.warn('Dịch tiêu đề lỗi:', e); batch.forEach((t) => mTtFail.add(t)); }
+  } catch (e) {
+    console.warn('Dịch tiêu đề lỗi:', e);
+    if (++mTtErr <= 6) { setTimeout(() => { mTtBusy = false; mTtScan(); }, 2500 * 2 ** mTtErr); return; } // còn "bận" tới lúc thử lại
+    batch.forEach((t) => mTtFail.add(t));
+  }
   mTtBusy = false;
   mTtScan(); // gắn bản dịch vừa có + dịch tiếp phần còn chờ
+}
+// Nhờ server dịch (tr_vi.names: cổng Google rộng hơn, nhớ chung cho mọi máy). Server tắt / bản cũ / thiếu câu ⇒ null ⇒ gtx
+async function mTtServer(list) {
+  if (!M.ok) return null;
+  try {
+    const r = await fetch(mU('/media/tr'), { method: 'POST', body: JSON.stringify(list) });
+    const d = r.ok && await r.json();
+    return d && list.every((t) => d[t]) ? list.map((t) => d[t]) : null;
+  } catch (e) { return null; }
 }
 // Trả mảng bản dịch cùng thứ tự; số dòng trả về lệch (hiếm) ⇒ dịch lại từng câu
 async function mTtGoogle(lines) {

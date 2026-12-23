@@ -566,3 +566,6 @@ html.wb-on #abar, html.wb-on .fold-btn { display: none !important; }
 .mv-dir svg { flex: none; color: var(--muted); }
 .mv-new { display: flex; gap: 8px; margin-top: 10px; }
 .mv-new input { flex: 1; font-family: inherit; }
+/* Trang kết quả tìm: Truyện / Hình ảnh / Video + câu tìm ở tiếng khác (mFindTabs) */
+.find-tabs { margin-bottom: 8px; }
+.find-alts { margin-bottom: 12px; color: var(--muted); font-size: 13px; }

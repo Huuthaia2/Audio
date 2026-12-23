@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="ui.css?v=6">
-<link rel="stylesheet" href="media.css?v=38">
+<link rel="stylesheet" href="media.css?v=39">
 <link rel="stylesheet" href="vplayer.css?v=17">
 </head>
 <body>
@@ -104,6 +104,7 @@
       <label class="toggle"><input type="checkbox" id="hideDone"> Ẩn truyện đã nghe</label>
       <select id="dupFilter" class="dup-filter" title="Lọc truyện trùng"><option value="">Trùng: tất cả</option><option value="yes">Có trùng</option><option value="no">Không trùng</option></select>
     </div>
+    <div id="findTabs"></div>
     <!-- Bấm chip đang chọn 1 lần nữa ⇒ đảo chiều (data-fwd ⇄ data-rev). Nhãn tự đổi theo chiều. -->
     <div class="chips" id="sortChips">
       <button class="chip" data-sort="name" data-fwd="Tên A-Z" data-rev="Tên Z-A">Tên A-Z</button>
@@ -186,6 +187,10 @@ const sourceOf = (s) => s.uid.split('/')[0];
 // onStoriesLoaded(fn): chạy fn khi danh sách đã tải (bởi ai đó khác), KHÔNG tự kích tải.
 let STORIES_P = null;
 const STORIES_HOOKS = [];
+// Tên truyện / ảnh / video / thư mục luôn viết hoa chữ cái đầu (anh Thai 2026-12-23) — chỉ chữ HIỆN RA, không đổi khoá thư mục.
+// Bỏ qua cụm [tác giả] (…) và số thứ tự đứng đầu: "[abc] 12. mẹ kế" ⇒ "[abc] 12. Mẹ kế"
+const CAP_RE = /^((?:\s*[\[【(（{][^\]】)）}]*[\]】)）}])*[^\p{L}\p{N}]*(?:\d+[^\p{L}\p{N}]+)*)(\p{Ll})/u;
+const capName = (s) => (typeof s === 'string' ? s.replace(CAP_RE, (m, a, b) => a + b.toUpperCase()) : s);
 function loadStories() {
   if (STORIES_P) return STORIES_P;
   STORIES_P = fetch('stories.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
@@ -197,7 +202,7 @@ function loadStories() {
       const [base, sum_base, opt] = d.sources[src] || ['', ''];
       const tags = s.tags && s.tags.map((t) => (typeof t === 'number' ? d.tags[t] : t));
       // audio (book18): nội dung = JSON danh sách tập {"eps": [[tên, link, giây]]} ⇒ reader.js phát thẳng file, không TTS
-      return { ...s, ...(tags ? { tags } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz), audio: !!(opt && opt.audio) };
+      return { ...s, title: capName(s.title), ...(tags ? { tags } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz), audio: !!(opt && opt.audio) };
     });
   });
   STORIES_P.catch(() => { STORIES_P = null; }); // lỗi mạng ⇒ lần sau thử tải lại
@@ -255,14 +260,14 @@ $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.class
 paintThemeBtn();
 </script>
 <script src="history.js?v=9"></script>
-<script src="library.js?v=4"></script>
-<script src="reader.js"></script>
+<script src="library.js?v=5"></script>
+<script src="reader.js?v=2"></script>
 <script src="vplayer.js?v=21"></script>
-<script src="media.js?v=78"></script>
+<script src="media.js?v=79"></script>
 <script src="imt.js?v=8"></script>
-<script src="ireader.js?v=25"></script>
+<script src="ireader.js?v=26"></script>
 <script src="reels.js?v=15"></script>
-<script src="web.js?v=4"></script>
+<script src="web.js?v=5"></script>
 <script>
 // ---- Điều hướng theo #hash ----
 let inApp = 0; // số lần đã chuyển màn trong app ⇒ nút ‹ dùng history.back() cho đúng chỗ cuộn

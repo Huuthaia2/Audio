@@ -448,6 +448,9 @@ def handle(h, path, qs):
             except ValueError:
                 pass
         _send(h, 200, body, extra={'Cache-Control': 'no-cache'})
+    elif path == '/media/find':  # tìm tiếng Việt ra mọi thứ tiếng, cả 3 mode (kho_find.py)
+        import kho_find
+        _json(h, kho_find.find(qs.get('q', [''])[0]))
     elif path == '/media/update':
         _json(h, update_media())
     elif path == '/media/upd':  # nút "Cập nhật từ GitHub": code + web + truyện + link (kho_update.py, chạy nền)
@@ -968,6 +971,19 @@ def _full_due(c):
     return now.tm_wday == 6 or late
 
 
+def _translate_new(paths):
+    """Dịch sẵn tiêu đề / tag mục mới ⇒ ô tìm tiếng Việt thấy được (tr_vi.py, tiến trình riêng; ghi Media/vi, commit chung)."""
+    import tr_vi
+    try:
+        r = subprocess.run([sys.executable, tr_vi.__file__], stdout=subprocess.PIPE, timeout=1200, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+                           env=dict(os.environ, KHO_MEDIA_DIR=MEDIA_DIR, KHO_LINK_DIR=LINK_DIR, PYTHONIOENCODING='utf-8'))
+        for ln in r.stdout.decode('utf-8', 'replace').splitlines()[-3:]:
+            _add_log(ln)
+        paths.append(tr_vi.path(MEDIA_DIR))
+    except Exception as e:
+        _add_log(f'[!] Dịch tiêu đề mới: {type(e).__name__}: {e}')
+
+
 def _run_scan(mc, ads, why, full=False):
     res = {'added': 0, 'src': {}}
     _add['last'] = time.time()
@@ -986,6 +1002,8 @@ def _run_scan(mc, ads, why, full=False):
                 res['src'][ad.SRC] = f'lỗi: {type(e).__name__}: {e}'[:200]
                 _add_log(f'[LỖI] {ad.NAME}: {type(e).__name__}: {e}')
             paths += _src_paths(mc, ad)
+        if res['added']:
+            _translate_new(paths)
         _commit_push(paths, res, f'Media: quét mới trên điện thoại ({why})')
     finally:
         try:
@@ -1022,6 +1040,8 @@ def start_sched():
     threading.Thread(target=_sched_loop, daemon=True).start()
     # nạp sẵn danh mục ngay lúc bật server (A10 mất ~12s) ⇒ lần mở web / video đầu tiên khỏi đứng chờ
     threading.Thread(target=lambda: [k.refresh() for k in KINDS.values()], daemon=True).start()
+    import kho_find
+    kho_find.start()
 
 
 # ---------------------------------------------------------------- lịch sử đọc dùng chung (2026-12-09)
@@ -1154,6 +1174,15 @@ def handle_post(h, path, qs):
         return True
     if path.startswith('/media/sub/live/'):
         sub_live_save(h, path.rsplit('/', 1)[-1])
+        return True
+    if path == '/media/tr':   # web nhờ dịch tên đang hiện: mảng chữ ⇒ {chữ gốc: tiếng Việt} (tr_vi.names)
+        import tr_vi
+        try:
+            n = int(h.headers.get('Content-Length') or 0)
+            a = json.loads(h.rfile.read(n)) if 0 < n < 100_000 else []
+            _json(h, tr_vi.names([str(x)[:500] for x in a[:60]]))
+        except (ValueError, TypeError) as e:
+            _json(h, {'error': str(e)}, 400)
         return True
     if path != '/media/hist':
         return False

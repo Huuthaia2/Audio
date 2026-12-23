@@ -378,8 +378,8 @@ function renderReader() {
   $('readView').innerHTML = `
     <div class="crumbs">
       <a href="#/">${icon('bookOpen', 'sm')} Kho truyện</a> <span class="sep">${icon('right', 'sm')}</span>
-      <a href="#/" data-crumb-src>${esc(sourceOf(story))}</a> <span class="sep">${icon('right', 'sm')}</span>
-      <a href="#/" data-crumb-tag>${esc(story.category)}</a> <span class="sep">${icon('right', 'sm')}</span> <b>${esc(story.title)}</b>
+      <a href="#/" data-crumb-src>${esc(capName(sourceOf(story)))}</a> <span class="sep">${icon('right', 'sm')}</span>
+      <a href="#/" data-crumb-tag>${esc(capName(story.category))}</a> <span class="sep">${icon('right', 'sm')}</span> <b>${esc(story.title)}</b>
     </div>
     <div class="sd-head">
       <div class="sd-cover" style="--h:${hue}">${icon('headphones')}</div>
@@ -389,8 +389,8 @@ function renderReader() {
         <h1>${esc(story.title)}</h1>
         <div class="meta">
           ${raw ? `<span id="metaChs">${icon('fileText', 'sm')} ${s.loading ? `${s.chapters.length}+` : s.chapters.length} ${s.audio ? 'tập' : 'chương'}</span>` : ''}
-          <span class="meta-link" data-meta-src title="Xem truyện cùng nguồn">${icon('folder', 'sm')} ${esc(sourceOf(story))}</span>
-          <span class="meta-link" data-meta-tag title="Xem truyện cùng thể loại">${icon('list', 'sm')} ${esc(story.category)}</span>
+          <span class="meta-link" data-meta-src title="Xem truyện cùng nguồn">${icon('folder', 'sm')} ${esc(capName(sourceOf(story)))}</span>
+          <span class="meta-link" data-meta-tag title="Xem truyện cùng thể loại">${icon('list', 'sm')} ${esc(capName(story.category))}</span>
           <span>${icon('headphones', 'sm')} ${fmtListen(story.size)}</span>
           ${story.author ? `<span class="meta-link" data-meta-author title="Tìm truyện cùng tác giả">✍ ${esc(story.author)}</span>` : ''}
           ${story.t ? `<span title="Cập nhật">${icon('calendar', 'sm')} ${story.t.split('-').reverse().join('/')}</span>` : ''}
@@ -594,7 +594,7 @@ async function showDupModal(story, list) {
     return `<a class="dup-row" href="${readLink(uid, s.has_raw ? 'raw' : 'sum')}">
       <span class="dup-pct">${pct}%</span>
       <span class="dup-main"><span class="dup-t">${esc(s.title)}</span>
-      <span class="dup-s">${esc(sourceOf(s))} · ${fmtListen(s.size)}${s.ch > 1 ? ` · ${s.ch} chương` : ''}</span></span>
+      <span class="dup-s">${esc(capName(sourceOf(s)))} · ${fmtListen(s.size)}${s.ch > 1 ? ` · ${s.ch} chương` : ''}</span></span>
       ${icon('right', 'sm')}</a>`;
   }).filter(Boolean).join('');
   let m = $('dupModal');

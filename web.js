@@ -180,7 +180,7 @@ async function renderWebHome(params, root, fav = false) {
     const prog = mDone(h) ? `${icon('check', 'sm')} Đã đọc xong` : h ? `Đang đọc trang ${(h.pos || 0) + 1}/${c.count}` : `${c.count} trang`;
     return `<a class="wrow${sub ? ' wrow-sub' : ''}" href="${esc(webChapHref(c))}">
       ${sub ? '' : `<span class="wcover"><img loading="lazy" src="${esc(mU('/media/web/cover/' + c.id))}" alt="" onerror="this.remove()"></span>`}
-      <span class="winfo"><span class="title">${esc(c.title)}</span><span class="sub">${extra}${prog}</span></span>
+      <span class="winfo"><span class="title">${esc(capName(c.title))}</span><span class="sub">${extra}${prog}</span></span>
       ${sub ? '' : favB(c)}
       <button class="wdel" data-wdel="${c.id}" title="Xoá chương này khỏi danh sách">${icon('x', 'sm')}</button>
       ${mPct(h) ? `<span class="aprog" style="width:${mPct(h) * 100}%"></span>` : ''}
@@ -223,7 +223,7 @@ async function renderWebHome(params, root, fav = false) {
     return `<div class="wgroup">
       <a class="wrow" href="${esc(webChapHref(last))}" title="Đọc tiếp chương gần nhất">
         <span class="wcover"><img loading="lazy" src="${esc(mU('/media/web/cover/' + last.id))}" alt="" onerror="this.remove()"></span>
-        <span class="winfo"><span class="title">${esc(g.length > 1 ? webStoryTitle(g) : last.title)}</span>
+        <span class="winfo"><span class="title">${esc(capName(g.length > 1 ? webStoryTitle(g) : last.title))}</span>
           <span class="sub">${newBadge(g)}Đang đọc: ${esc(curT)} · ${g.length}/${nAll} chương</span></span>
         ${favB(last)}
         <button class="wtog" data-wtog title="Xem các chương">${icon('chevronUp', 'sm')}</button>
@@ -492,7 +492,7 @@ async function webView(id, params, root) {
   const chapters = Array.isArray(c.chapters) && c.chapters.length > 1
     ? c.chapters.map((x) => ({ t: x.t, href: webGoHref(x.u), cur: nrm(x.u) === nrm(c.url) })) : [];
   const web = {
-    b: { id, title: c.title, src: 'web', f: c.host, page: c.url, favKey: webSeriesKey(c) },
+    b: { id, title: capName(c.title), src: 'web', f: c.host, page: c.url, favKey: webSeriesKey(c) },
     files: c.pages,
     prevB: c.prev ? { href: webGoHref(c.prev), title: 'Chương trước' } : null,
     nextB: c.next ? { href: webGoHref(c.next), title: 'Chương sau' } : null,

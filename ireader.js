@@ -231,7 +231,7 @@ function irGallery(data, b, d, root) {
   const vers = (data.raw || data.all).filter((x) => x !== b && x.src === b.src && key(x) === key(b));
   const verRow = (x) => `<a class="mg-rel" href="${mAlbumHref(x)}" data-id="${x.id}">
     <span class="mg-rc"><img src="${esc(mP(x.src, x.cover))}" alt="" loading="lazy" onerror="this.remove()"></span>
-    <span class="mg-rt"><b>${esc(x.orig || x.title)}</b><span class="mg-rd">${esc(IR_LANG_VI[x.lang] || x.lang || '')}${x.lang ? ' · ' : ''}${x.count || 0} ảnh${x.newer ? ' · bản cũ' : ''}</span></span></a>`;
+    <span class="mg-rt"><b>${esc(capName(x.orig || x.title))}</b><span class="mg-rd">${esc(IR_LANG_VI[x.lang] || x.lang || '')}${x.lang ? ' · ' : ''}${x.count || 0} ảnh${x.newer ? ' · bản cũ' : ''}</span></span></a>`;
   const { same, like } = irRelated(data, b);
   root.innerHTML = `
     ${mCrumbs('img', b.f, esc(b.title))}
@@ -241,7 +241,7 @@ function irGallery(data, b, d, root) {
         <div class="mg-info">
           <div class="mg-head">
             <h1>${esc(b.title)}</h1>
-            ${b.orig && b.orig !== b.title ? `<div class="mg-alt">${esc(b.orig)}</div>` : ''}
+            ${b.orig && capName(b.orig) !== b.title ? `<div class="mg-alt">${esc(capName(b.orig))}</div>` : ''}
             ${m.jtitle ? `<div class="mg-alt">${esc(m.jtitle)}</div>` : ''}
           </div>
           <div class="eh-grid">
