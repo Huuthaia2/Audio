@@ -117,7 +117,8 @@ function histMerge(remote) {
 // trả bản chung, tự ghi lên Gist bằng token của nó. Server tắt ⇒ chỉ đọc Gist, thay đổi giữ trên máy, bật lại là đẩy tiếp.
 // =====================================================================
 const GIST_ID = '6b5a7dab10d46263338dd3c790004f72', GIST_OWNER = 'huuthaia2';
-const sync = { state: 'off', msg: '', dirty: false, busy: null, timer: null, gistAt: 0 };
+const sync = { state: 'off', msg: '', dirty: false, busy: null, timer: null, gistAt: 0, base: {}, ctl: null, startAt: 0, hiddenAt: 0, woke: false, tries: 0, retryT: null };
+// base = { khoá: t } bản server đã có (lần đồng bộ gần nhất) ⇒ biết mục nào server chưa có (histDelta)
 try { localStorage.removeItem('gistToken'); localStorage.removeItem('gistId'); } catch (e) {}
 
 // Đọc Gist không token: GitHub cho 60 lần / giờ / IP ⇒ tối đa 1 lần / phút
@@ -145,16 +146,31 @@ async function pullGist() {
 
 const histServer = () => (typeof mHistServer === 'function' ? mHistServer() : null);
 
-async function serverHist(keepalive = false) {
+async function serverHist(keepalive = false, body = JSON.stringify(hist), signal = undefined) {
   const r = histServer();
   if (!r) throw new Error('Server đang tắt');
   // text/plain ⇒ request "đơn giản", trình duyệt không hỏi preflight CORS
   const res = await fetch(r.url.replace(/\/+$/, '') + '/media/hist?k=' + encodeURIComponent(r.key || ''), {
-    method: 'POST', keepalive, cache: 'no-store', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(hist),
+    method: 'POST', keepalive, cache: 'no-store', headers: { 'Content-Type': 'text/plain' }, body, signal,
   });
   if (!res.ok) throw new Error(`Server báo lỗi ${res.status}`);
   return res.json();
 }
+
+// Chỉ các mục server chưa có, mới nhất trước, tối đa ~60 KB: trình duyệt CHẶN request keepalive > 64 KB (lỗi thật 2026-12-23: cả
+// lịch sử đã 77 KB ⇒ lần gửi lúc tắt màn hình luôn hỏng ⇒ máy khác mở lên vẫn thấy vị trí cũ)
+function histDelta(max = 60000) {
+  const out = {}, enc = new TextEncoder();
+  let size = 2, all = true;
+  for (const [k, h] of Object.entries(hist).filter(([k, h]) => sync.base[k] !== (h.t || 0)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))) {
+    const n = enc.encode(JSON.stringify(k) + JSON.stringify(h)).length + 2;
+    if (size + n > max) { all = false; break; }
+    size += n;
+    out[k] = h;
+  }
+  return { out, all };
+}
+const histMarkSent = (h) => { for (const k in h) sync.base[k] = h[k].t || 0; };
 
 function setSyncState(st, msg = '') {
   sync.state = st;
@@ -166,19 +182,36 @@ async function syncNow() {
   if (sync.busy) return sync.busy;
   sync.busy = (async () => {
     setSyncState('busy');
-    const send = async () => { sync.dirty = false; histMerge(await serverHist()); };
+    sync.startAt = Date.now();
+    clearTimeout(sync.retryT);
+    const send = async () => {
+      sync.dirty = false;
+      const ctl = sync.ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000); // treo mạng ⇒ bỏ, không kẹt mọi lần sau
+      try {
+        const r = await serverHist(false, undefined, ctl.signal);
+        sync.base = {};
+        histMarkSent(r);
+        histMerge(r);
+      } finally { clearTimeout(t); }
+    };
     try {
       if (!histServer()) await pullGist();
       await send();
       setSyncState('ok');
     } catch (e) {
       sync.dirty = true;
+      if (sync.woke) return; // vừa mở lại app: bỏ request cũ đang treo, visibilitychange gọi lại ngay
       try {
         const before = JSON.stringify(histServer());
         if (await pullGist() && JSON.stringify(histServer()) !== before) { await send(); setSyncState('ok'); return; }
         setSyncState(histServer() ? 'err' : 'off', e.message);
       } catch (e2) { setSyncState('err', e2.message); }
-    } finally { sync.busy = null; }
+    } finally {
+      sync.busy = null;
+      // Mở điện thoại mà Tailscale chưa kịp nối ⇒ lần đầu hay lỗi ⇒ tự thử lại (trước đây thôi luôn, hiện lịch sử cũ trong máy)
+      if (sync.state === 'ok') sync.tries = 0;
+      else if (!sync.woke && !document.hidden && sync.tries < 8) sync.retryT = setTimeout(syncNow, [2, 4, 8, 15, 30][sync.tries++] * 1000 || 60000);
+    }
   })();
   return sync.busy;
 }
@@ -192,12 +225,34 @@ function syncSoon(soon = false) {
   sync.timer = setTimeout(() => { sync.timer = null; syncNow(); }, delay);
 }
 
-// Rời tab / tắt màn hình ⇒ gửi ngay (keepalive: trình duyệt vẫn gửi nốt dù trang bị đóng băng; giới hạn 64 KB)
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') {
-    if (sync.dirty && histServer()) { sync.dirty = false; clearTimeout(sync.timer); sync.timer = null; serverHist(true).catch(() => { sync.dirty = true; }); }
-  } else syncNow();
+// Rời tab / tắt màn hình ⇒ gửi ngay phần server chưa có (keepalive: trình duyệt vẫn gửi nốt dù trang bị đóng băng).
+// Nghe ở window (sau document) ⇒ video / truyện tranh kịp lưu vị trí cuối (media.js, ireader.js) rồi mới gửi.
+window.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    sync.hiddenAt = Date.now();
+    clearTimeout(sync.retryT);
+    if (!sync.dirty || !histServer()) return;
+    const { out, all } = histDelta();
+    clearTimeout(sync.timer); sync.timer = null;
+    sync.dirty = !all;
+    serverHist(true, JSON.stringify(out)).then(() => histMarkSent(out)).catch(() => { sync.dirty = true; });
+  } else syncWake();
 });
+// Mở lại app ⇒ lấy bản chung ngay. Request bắt đầu từ trước lúc tắt màn hình có thể treo mãi ⇒ huỷ, gửi cái mới
+async function syncWake() {
+  sync.tries = 0;
+  if (sync.busy && sync.startAt < sync.hiddenAt) {
+    sync.woke = true;
+    sync.ctl?.abort();
+    await sync.busy;
+    sync.woke = false;
+  }
+  return syncNow();
+}
+addEventListener('online', syncWake);
+addEventListener('pageshow', (e) => { if (e.persisted) syncWake(); });
 
 setSyncState('off');
-syncNow();
+// Chờ media.js nạp xong (mHistServer = địa chỉ server) — gọi sớm hơn ⇒ tưởng chưa có server, phải đi vòng qua GitHub trước, GitHub lỗi là thôi
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => syncNow());
+else syncNow();

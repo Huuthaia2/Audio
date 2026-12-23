@@ -1749,7 +1749,31 @@ function mNeedHls() {
   if (window.Hls) return Promise.resolve(); // nạp cả khi có HLS gốc: hls.js mới chọn được độ phân giải
   return (mHlsP ||= new Promise((ok) => { const s = document.createElement('script'); s.src = 'vendor/hls.min.js'; s.onload = s.onerror = ok; document.head.appendChild(s); }));
 }
-function mSavePlayer() { if (M.vid && M.vidId && M.vid.currentTime > 0) mSave(M.vidId, M.vid.currentTime, M.vid.duration || M.data.video.byId.get(M.vidId)?.dur); }
+// Chỉ lưu khi vị trí THẬT SỰ đổi so với lần lưu / lần nhảy tới gần nhất (vidSaved): trang mở sẵn đang dừng ở chỗ cũ mà ghi lại lúc thoát
+// ⇒ mang giờ mới, đè mất vị trí mới của máy khác (2026-12-23)
+function mSavePlayer() {
+  if (!M.vid || !M.vidId || !(M.vid.currentTime > 0)) return;
+  const t = M.vid.currentTime;
+  if (M.vidSaved != null && Math.abs(t - M.vidSaved) < 1) return;
+  M.vidSaved = t; M.vidMoved = true;
+  mSave(M.vidId, t, M.vid.duration || M.data.video.byId.get(M.vidId)?.dur);
+}
+function mResumeAt(pos) {
+  M.vidSaved = pos;
+  M.vid.currentTime = pos;
+  const note = $('mResumeNote');
+  if (!note) return;
+  note.innerHTML = `${icon('play', 'fill sm')} Đang xem tiếp từ ${mDur(pos)}`;
+  note.hidden = false;
+}
+// Lịch sử máy khác vừa về ⇒ video đang dừng (hoặc vừa mở, chưa xem thêm) nhảy tới chỗ mới. Đang xem ⇒ máy này là bản mới nhất
+addEventListener('histchange', () => {
+  const vid = M.vid, h = vid && mH(M.vidId);
+  if (!h || vid.readyState < 1 || (!vid.paused && M.vidMoved)) return;
+  if (Math.abs(vid.currentTime - (M.vidSaved || 0)) >= 5 || Math.abs(h.pos - vid.currentTime) < 5) return;
+  if (mPartial(h) && h.pos < vid.duration - 10) mResumeAt(h.pos);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) mSavePlayer(); });
 function mDestroyPlayer() {
   mSavePlayer();
   if (M.hp) { M.hp.destroy(); M.hp = null; }
@@ -1875,7 +1899,7 @@ async function mRenderWatch(id, root, lite, load) {
   };
   M.hp = LCPlayer.mount($('mPlayerBox'), opts);
   const vid = M.hp.video, alive = () => M.vid === vid;
-  M.vid = vid; M.vidId = id;
+  M.vid = vid; M.vidId = id; M.vidSaved = null; M.vidMoved = false;
   mLoadSub(id, vid);
   const fillSide = () => {
     if (!alive()) return;
@@ -1900,12 +1924,7 @@ async function mRenderWatch(id, root, lite, load) {
   // Xem tiếp từ chỗ cũ — đọc hist LÚC video sẵn sàng (lịch sử máy khác có thể vừa đồng bộ về)
   vid.addEventListener('loadedmetadata', () => {
     const h = mH(id);
-    if (alive() && mPartial(h) && h.pos < vid.duration - 10) {
-      vid.currentTime = h.pos;
-      const note = $('mResumeNote');
-      note.innerHTML = `${icon('play', 'fill sm')} Đang xem tiếp từ ${mDur(h.pos)}`;
-      note.hidden = false;
-    }
+    if (alive() && mPartial(h) && h.pos < vid.duration - 10) mResumeAt(h.pos);
   }, { once: true });
   let last = 0;
   vid.addEventListener('timeupdate', () => { if (alive() && Math.abs(vid.currentTime - last) >= 5) { last = vid.currentTime; mSavePlayer(); } });

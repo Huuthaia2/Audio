@@ -325,7 +325,7 @@ async function irOpen(data, id, params, root, web = null) {
   document.title = b.title + ' – Kho Truyện';
   const hp = histPage - off;
   const start = params.get('p') ? Math.min(files.length - 1, Math.max(0, +params.get('p') - 1)) : hp >= 0 && hp < files.length ? hp : 0;
-  ir = { b, ck, web, files, off, chap, total: vidN ? files.length : d.files.length, cur: start, mode: irLs.get('mv-rmode', 'scroll'), obs: [], prevB, nextB, saveT: null, hideT: null };
+  ir = { b, ck, web, files, off, chap, total: vidN ? files.length : d.files.length, cur: start, saved: h0 ? histPage : -1, mode: irLs.get('mv-rmode', 'scroll'), obs: [], prevB, nextB, saveT: null, hideT: null };
 
   root.innerHTML = `
     <div class="rd" id="rd">
@@ -640,7 +640,22 @@ function irSetCur(i, silent = false) {
   clearTimeout(ir.saveT);
   ir.saveT = setTimeout(irSave, 1000);
 }
-function irSave() { if (ir) mSave(ir.b.id, irFileIdx(ir.cur), ir.total, true); }
+// saved = trang đã lưu / trang mở lại theo lịch sử ⇒ chưa lật trang nào thì KHÔNG ghi (ghi ⇒ trang cũ mang giờ mới, đè vị trí mới của máy khác)
+function irSave() {
+  if (!ir || irFileIdx(ir.cur) === ir.saved) return;
+  ir.saved = irFileIdx(ir.cur);
+  mSave(ir.b.id, ir.saved, ir.total, true);
+}
+// Lịch sử máy khác vừa về ⇒ bộ đang mở mà chưa lật thêm trang nào thì nhảy tới trang mới (cùng chương)
+addEventListener('histchange', () => {
+  const h = ir && mH(ir.b.id);
+  if (!h || mDone(h) || irFileIdx(ir.cur) !== Math.max(0, ir.saved) || h.pos === ir.saved) return;
+  const i = h.pos - ir.off;
+  if (i < 0 || i >= ir.files.length) return;
+  ir.saved = h.pos;
+  irGo(i);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && ir && ir.cur > 0) irSave(); });
 
 // ---- Dải ảnh trang (bấm "n / N"): ảo hoá, chỉ dựng ô quanh vùng đang thấy ±40, tải tối đa 2 ảnh / lần ----
 function irStripOpen() {

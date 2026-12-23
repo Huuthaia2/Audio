@@ -48,6 +48,7 @@ _Tool/2-Cập nhật web/chapter_cache.json
 tunnel_secret.json
 # Hen gio quet link moi (media_proxy) - rieng tung may
 media_sched.json
+media_hist.json
 cloudflared*.exe
 cloudflared*.exe.part
 

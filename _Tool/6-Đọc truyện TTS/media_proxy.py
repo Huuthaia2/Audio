@@ -1017,6 +1017,7 @@ def start_sched():
 # (t lớn hơn thắng, mục xoá cũng mang t) ⇒ trả bản gộp; server ghi lên Gist bằng token của nó, gom HIST_PUSH giây / lần.
 HIST_FILE = 'kho-truyen-history.json'
 HIST_PUSH = 20
+HIST_LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_hist.json')  # riêng từng máy, không git
 _hist = {'data': None, 'pulled': 0.0, 'timer': None}
 _hist_lock = threading.Lock()
 
@@ -1070,25 +1071,60 @@ def _hist_later(delay):
             t.start()
 
 
+def _hist_pull(cfg):
+    """Đọc bản lịch sử trên Gist."""
+    f = (_gist(cfg).get('files') or {}).get(HIST_FILE) or {}
+    txt = f.get('content') or ''
+    if f.get('truncated'):
+        txt = requests.get(f['raw_url'], timeout=20).text
+    return json.loads(txt or '{}')
+
+
+def _hist_save():
+    """Lưu bản chung ngay trên máy (gọi khi đang giữ _hist_lock): server bật lại trước khi kịp ghi Gist cũng không mất."""
+    try:
+        with open(HIST_LOCAL + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(_hist['data'], f, ensure_ascii=False)
+        os.replace(HIST_LOCAL + '.tmp', HIST_LOCAL)
+    except OSError as e:
+        print(f'[hist] không lưu được trên máy: {e}')
+
+
+def _hist_pull_bg(cfg):
+    try:
+        g = _hist_pull(cfg)
+    except Exception as e:
+        print(f'[hist] đọc Gist lỗi (vẫn dùng bản trên máy): {e}')
+        return
+    with _hist_lock:
+        if _hist_merge(_hist['data'], g):
+            _hist_save()
+        newer = any((v.get('t') or 0) > ((g.get(k) or {}).get('t') or 0) for k, v in _hist['data'].items())
+    if newer:   # lần trước tắt server trước khi kịp ghi Gist
+        _hist_later(HIST_PUSH)
+
+
 def hist_sync(remote):
-    """Gộp lịch sử máy gửi lên vào bản chung, trả bản chung (bytes JSON). Bản chung đọc lại Gist tối đa 1 lần / phút
-    (có thể có máy chủ khác cùng ghi Gist)."""
+    """Gộp lịch sử máy gửi lên vào bản chung, trả bản chung (bytes JSON). Bản chung giữ trong RAM + file trên máy ⇒ trả NGAY;
+    Gist đọc lại ở nền, tối đa 1 lần / phút (trước 2026-12-23 chờ GitHub rồi mới trả ⇒ mạng chậm là web hiện lịch sử cũ)."""
     cfg = _gist_cfg()
     if not cfg:
         raise RuntimeError('Server chưa có token / Gist (chạy tunnel.py 1 lần)')
     with _hist_lock:
-        if _hist['data'] is None or time.time() - _hist['pulled'] > 60:
-            f = (_gist(cfg).get('files') or {}).get(HIST_FILE) or {}
-            txt = f.get('content') or ''
-            if f.get('truncated'):
-                txt = requests.get(f['raw_url'], timeout=20).text
-            g = json.loads(txt or '{}')
-            if _hist['data'] is None:
-                _hist['data'] = g
-            else:
-                _hist_merge(_hist['data'], g)
+        if _hist['data'] is None:
+            try:
+                with open(HIST_LOCAL, encoding='utf-8') as f:
+                    _hist['data'] = json.load(f)
+            except (OSError, ValueError):   # máy chưa có bản lưu ⇒ lần đầu phải chờ Gist
+                _hist['data'] = _hist_pull(cfg)
+                _hist['pulled'] = time.time()
+                _hist_save()
+        if time.time() - _hist['pulled'] > 60:
             _hist['pulled'] = time.time()
+            threading.Thread(target=_hist_pull_bg, args=(cfg,), daemon=True).start()
         changed = _hist_merge(_hist['data'], remote)
+        if changed:
+            _hist_save()
         out = json.dumps(_hist['data'], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     if changed:
         _hist_later(HIST_PUSH)
