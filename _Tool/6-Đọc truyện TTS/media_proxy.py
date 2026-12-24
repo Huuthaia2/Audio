@@ -1740,12 +1740,23 @@ THUMB_BAD_TTL = 1800    # hỏng ⇒ 30 phút sau mới thử lại nguồn
 
 
 def _thumb(h, src, url):
-    if not url or not _public_src(src, url):
+    if not url:
         _send(h, 400, b'bad url', 'text/plain')
         return
     k = hashlib.sha1(f'{src}|{url}'.encode('utf-8')).hexdigest()
     p = os.path.join(THUMB_DIR, k[:2], k + '.webp')
     cache = {'Cache-Control': 'public, max-age=2592000, immutable'}
+    # đã có trên đĩa ⇒ trả luôn, khỏi hỏi DNS (_public_src) trước: DNS PC chập chờn (2026-12-24) làm ảnh đã lưu cũng báo 400
+    if os.path.exists(p):
+        try:
+            os.utime(p)
+            with open(p, 'rb') as fh:
+                return _send(h, 200, fh.read(), 'image/webp', cache)
+        except OSError:
+            pass
+    if not _public_src(src, url):
+        _send(h, 400, b'bad url', 'text/plain')
+        return
     # vừa hỏng ⇒ báo hỏng ngay, khỏi chờ nguồn ~10s lần nữa (2026-12-12: ảnh bìa huangguoai chết giữ chỗ 10–20s/ảnh)
     if time.time() - _th_bad.get(k, 0) < THUMB_BAD_TTL:
         _send(h, 404, b'no image', 'text/plain', {'Cache-Control': 'max-age=600'})
@@ -1756,6 +1767,11 @@ def _thumb(h, src, url):
         try:
             if not os.path.exists(p):
                 body, ctype = _thumb_make(src, url, p)
+                if body is None and ctype == 'neterr':
+                    # 2026-12-24: DNS PC chập chờn ⇒ 26/45 avatar diễn viên bị nhớ "hỏng" 30 phút dù nguồn vẫn sống ⇒ lỗi mạng
+                    # không nhớ, lần sau thử lại
+                    _send(h, 503, b'network error', 'text/plain', {'Cache-Control': 'no-store'})
+                    return
                 if body is None:
                     if len(_th_bad) > 20000:
                         _th_bad.clear()
@@ -1801,7 +1817,7 @@ def _thumb_make(src, url, p):
         r = _session().get(url, headers=src_headers(src, url), stream=True, timeout=(5, 15), allow_redirects=True)
     except requests.RequestException as e:
         print(f'[media] ảnh bìa lỗi {url[:80]}: {e}')
-        return None, None
+        return None, 'neterr'   # lỗi mạng / DNS tạm thời ⇒ _thumb không nhớ là ảnh hỏng
     try:
         ctype = r.headers.get('Content-Type', '').lower()
         if r.status_code != 200 or ctype.startswith(('video/', 'text/', 'application/vnd.apple')) \
