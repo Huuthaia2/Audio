@@ -42,7 +42,7 @@ const M_SORTS = {
 // Cặp sắp xếp ngược chiều gộp thành 1 nút (anh Thai 2026-12-17: ảnh): nút hiện chiều đang chọn, bấm lần nữa ⇒ đảo chiều
 const M_SORT_PAIR = { img: { new: 'old', many: 'few' }, video: { new: 'old', long: 'short' } };
 const M_PER = { video: 24, img: 30 };
-const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai', missav: 'MissAV' };
+const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai', javcc: 'JavCC' };
 
 // ---- Tiện ích (giống app.js Local Cinema) ----
 const mNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -551,13 +551,11 @@ function mPortrait(img) {
 // =====================================================================
 // HTML dùng chung
 // =====================================================================
-// ext (missav, 2026-12-24): máy chủ video chặn phát ngoài trang họ ⇒ bấm là mở trang nguồn ở tab mới
-const mVidLink = (v) => (v.ext && v.page ? `href="${esc(v.page)}" target="_blank" rel="noopener noreferrer"` : `href="#/video/watch/${v.id}"`);
 function mCardHtml(v, showFolder, extraSub = '') {
   const h = mH(v.id), pct = mPct(h) * 100;
   const tNew = v.drama ? v.upd || v.at : v.at; // phim nhiều tập (thẻ bộ + thẻ tập ở lịch sử…): theo ngày ra tập, không theo ngày lấy link
   const isNewV = tNew && Date.now() / 1000 - tNew < 7 * 86400;
-  return `<a class="mcard" ${mVidLink(v)} data-id="${v.id}">
+  return `<a class="mcard" href="#/video/watch/${v.id}" data-id="${v.id}">
     <div class="thumb">
       <img data-thumb="${esc(mThumb(v))}" alt="">${v.thumb ? '' : icon('film')}
       ${mFavBtn(mFavId(v))}
@@ -612,8 +610,8 @@ function mFolderCardHtml(kind, p) {
 // BuonDua (anh Thai 2026-12-10: 42 thư mục con = 42 người mẫu ⇒ điện thoại cuộn ~3000px mới tới danh sách bộ) ⇒ KHÔNG hiện
 // khối thẻ thư mục; danh sách hiện thẳng mọi bộ (dưới thẻ có tên người mẫu) + ô chọn "Người mẫu" trên thanh công cụ.
 // Chỉ BuonDua (anh Thai chốt) — E-Hentai và thư mục khác vẫn hiện thẻ thư mục như cũ.
-// MissAV (2026-12-24): như vậy với diễn viên (video).
-const M_PICK = { BuonDua: 'Người mẫu', MissAV: 'Diễn viên' };
+// JavCC (2026-12-24): như vậy với diễn viên (video).
+const M_PICK = { BuonDua: 'Người mẫu', JavCC: 'Diễn viên' };
 const mFoldersHtml = (kind, f, subs) => M_PICK[f] ? ''
   : `<h2 class="section-h">Thư mục (${subs.length})</h2><div class="folders">${subs.map((p) => mFolderCardHtml(kind, p)).join('')}</div>`;
 // Nút "Người mẫu" (đầu hàng sắp xếp, anh Thai chọn chỗ này) ⇒ BuonDua?mode=model: lưới thẻ MỖI NGƯỜI MẪU 1 THẺ
@@ -1894,10 +1892,6 @@ async function mRenderWatch(id, root, lite, load) {
   const expAt = (() => { const m = /[?&,](?:e|end|expires?)=(\d{10,13})\b/.exec(v.media || ''); return m ? +m[1] * (m[1].length > 10 ? 1 : 1000) : 0; })();
   if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) $('mPlayerBox').innerHTML = '<div class="mwait"><div class="spinner"></div>Đang lấy link mới từ trang nguồn...</div>';
   if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) { try { if (await mResolve(v)) v._fresh = 1; } catch (e) {} }
-  if (v.ext) { // mở bằng link cũ: không có player, chỉ có bìa + nút sang trang nguồn
-    $('mPlayerBox').innerHTML = `<a class="mwait" ${mVidLink(v)}>${icon('globe')} Xem trên trang nguồn</a>`;
-    return;
-  }
   if (v.kind === 'hls') await mNeedHls();
   if (!$('mPlayerBox')) return; // đã rời trang trong lúc chờ
   // Chưa có danh sách ⇒ nút trước/sau luôn hiện, bấm lúc danh sách chưa về thì thôi; thẻ "Tiếp theo" gắn khi danh sách về
@@ -1910,15 +1904,21 @@ async function mRenderWatch(id, root, lite, load) {
     next: nextCard(),
     onFail: () => mResolve(v),
   };
-  M.hp = LCPlayer.mount($('mPlayerBox'), opts);
-  const vid = M.hp.video, alive = () => M.vid === vid;
-  M.vid = vid; M.vidId = id; M.vidSaved = null; M.vidMoved = false;
-  mLoadSub(id, vid);
+  // frame (javcc, 2026-12-24): nguồn chỉ cho phát bằng trình phát của họ ⇒ nhúng iframe, không có <video> của mình
+  // (không lưu chỗ xem dở, không phụ đề). Đừng thêm sandbox: trình phát của họ báo 404.
+  const box = $('mPlayerBox');
+  if (v.frame) box.innerHTML = `<iframe class="mframe" src="${esc(v.frame)}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`;
+  else M.hp = LCPlayer.mount(box, opts);
+  const vid = v.frame ? null : M.hp.video, alive = () => box.isConnected && M.vid === vid;
+  if (vid) {
+    M.vid = vid; M.vidId = id; M.vidSaved = null; M.vidMoved = false;
+    mLoadSub(id, vid);
+  }
   const fillSide = () => {
     if (!alive()) return;
     // phim nhiều tập: bỏ tập cùng bộ (đã có lưới chọn tập), bộ khác gộp thành 1 thẻ
     const rel = mDramaCollapse(mRelated(all, v, 60).filter((x) => !dk || mDramaKey(x) !== dk)).slice(0, 24), side = rel.slice(0, 10), more = rel.slice(10);
-    $('mSide').innerHTML = `<h2>Video liên quan</h2>${side.map((x) => `<a class="mcard row" ${mVidLink(x)} data-id="${x.id}">
+    $('mSide').innerHTML = `<h2>Video liên quan</h2>${side.map((x) => `<a class="mcard row" href="#/video/watch/${x.id}" data-id="${x.id}">
       <div class="thumb"><img data-thumb="${esc(mThumb(x))}" alt="">${x.dur ? `<span class="badge">${mDur(x.dur)}</span>` : ''}${mPct(mH(x.id)) ? `<span class="progress" style="width:${mPct(mH(x.id)) * 100}%"></span>` : ''}</div>
       <div><div class="title">${esc(x.title)}</div><div class="sub">${esc(mLast(x.f))}</div></div></a>`).join('')}`;
     $('mMore').outerHTML = more.length ? `<section class="more"><h2>Có thể bạn thích</h2><div class="mgrid">${more.map((x) => mCardHtml(x, true)).join('')}</div></section>` : '';
@@ -1926,7 +1926,7 @@ async function mRenderWatch(id, root, lite, load) {
   };
   if (all) setTimeout(fillSide, 0);
   // danh sách (vài MB) giành băng thông với hls.js + đoạn video đầu ⇒ chờ phim chạy (tối đa 4s) rồi mới tải
-  else if (load) new Promise((ok) => { vid.addEventListener('playing', ok, { once: true }); setTimeout(ok, 4000); }).then(load).then(() => {
+  else if (load) new Promise((ok) => { if (!vid) return ok(); vid.addEventListener('playing', ok, { once: true }); setTimeout(ok, 4000); }).then(load).then(() => {
     if (!alive() || !M.data.video) return;
     nav();
     if (!eps && !prev && !next) { opts.onPrev = opts.onNext = null; $('mPlayerBox').querySelector('.lcp-prev')?.remove(); $('mPlayerBox').querySelector('.lcp-nextbtn')?.remove(); }
@@ -1934,6 +1934,7 @@ async function mRenderWatch(id, root, lite, load) {
     const box = $('mEps'); if (box) box.innerHTML = epsOf();
     fillSide();
   }, () => {});
+  if (vid) {
   // Xem tiếp từ chỗ cũ — đọc hist LÚC video sẵn sàng (lịch sử máy khác có thể vừa đồng bộ về)
   vid.addEventListener('loadedmetadata', () => {
     const h = mH(id);
@@ -1944,6 +1945,7 @@ async function mRenderWatch(id, root, lite, load) {
   vid.addEventListener('pause', () => { if (alive()) mSavePlayer(); });
   vid.addEventListener('seeked', () => { if (alive()) { last = vid.currentTime; mSavePlayer(); } });
   vid.addEventListener('ended', () => { if (!alive()) return; mSave(id, vid.duration, vid.duration); });
+  }
   // Video phát ⇒ dừng đọc truyện TTS (mỗi lúc chỉ 1 thứ phát)
   $('mVTog').onclick = (e) => { const c = $('mVCard'), on = c.classList.toggle('open'); e.currentTarget.textContent = on ? 'Thu gọn' : 'Xem thêm'; };
   // Điện thoại: Thể loại chỉ hiện 2 dòng + nút "+N thể loại" (anh Thai 2026-12-11)
@@ -2041,7 +2043,7 @@ function mHeadSuggest(drop, text) {
   }
   const hits = best.flat().slice(0, 8);
   drop.innerHTML = hits.length ? hits.map((v) => {
-    const href = kind === 'video' ? mVidLink(v) : `href="${mAlbumHref(v)}"`;
+    const href = kind === 'video' ? `href="#/video/watch/${v.id}"` : `href="${mAlbumHref(v)}"`;
     const sub = [mLast(v.f), kind === 'video' ? (v.dur ? mDur(v.dur) : '') : v.chapN ? `${v.chapN} chap` : `${v.count || 0} ảnh`].filter(Boolean).join(' · ');
     return `<a class="qitem" ${href}>
       <span class="acover mthumb">${icon(kind === 'video' ? 'film' : 'image')}<img src="${esc(mThumb(v))}" alt="" loading="lazy" onerror="this.remove()"></span>
@@ -2116,7 +2118,7 @@ async function mRoute() {
   }
   const key = kind + '|' + (page || '') + '|' + (id || '');
   $('favBtn').href = mFavHref(kind, id ? mSrcOf(M.data[kind].byId.get(id)) : params.get(page === 'fav' ? 's' : 'f')?.split('/')[0]);
-  if (page === 'watch') { if (key !== mLastKey || !M.hp) { mDestroyPlayer(); await mRenderWatch(id, root); } }
+  if (page === 'watch') { if (key !== mLastKey || (!M.hp && !root.querySelector('.mframe'))) { mDestroyPlayer(); await mRenderWatch(id, root); } }
   else if (page === 'view') irOpen(M.data.img, id, params, root);
   else if (page === 'manga') irManga(M.data.img, id, root);
   else if (page === 'reels') rlOpen(M.data.img, id, root);

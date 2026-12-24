@@ -93,7 +93,7 @@ def _slim(it):
         d.pop('media', None)
     elif 'expire' in d:
         del d['expire']   # False ⇒ bỏ (web chỉ xét có / không)
-    if not d.get('ext') and d.pop('page', None):   # ext (missav): không phát được trên web, thẻ mở thẳng trang nguồn ⇒ giữ page
+    if d.pop('page', None):
         d['pg'] = 1       # menu "Mở trang nguồn" / trang xem lấy page qua /media/item
     return d
 
@@ -857,8 +857,8 @@ def add_status(frm):
 # giờ ⇒ bật lên trong ngày vẫn chạy bù. Nhật ký chung với "Thêm link" (/media/add/log) ⇒ 2 việc không chạy cùng lúc.
 SCHED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_sched.json')  # riêng từng máy, không git
 # e-hentai quét được từ 2026-12-20 (link danh sách dán ở "Thêm tay" được nhớ + kiểm tra bản mới hơn) ⇒ không bỏ nguồn nào
-# missav: chỉ quét trên PC (anh Thai chốt 2026-12-24)
-SCHED_SKIP = {'missav'}
+# javcc: chỉ quét trên PC (anh Thai chốt 2026-12-24)
+SCHED_SKIP = {'javcc'}
 
 
 def _sched_cfg():
