@@ -152,23 +152,106 @@
     let hls = null;
     // Segment = ảnh PNG giả + MPEG-TS ghép sau (pornavhd, tải thẳng tiktokcdn — server chế độ 'hlsjs-seg') ⇒ cắt tới hết
     // chunk IEND (+4 byte CRC) trước khi đưa hls.js. Segment không bắt đầu bằng chữ ký PNG ⇒ để nguyên.
+    function pngStrip(d) {
+      const u = d instanceof ArrayBuffer && d.byteLength > 16 ? new Uint8Array(d, 0, Math.min(d.byteLength, 65536)) : null;
+      if (u && u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4e && u[3] === 0x47) {
+        for (let i = 8; i < u.length - 8; i++) {
+          if (u[i] === 0x49 && u[i + 1] === 0x45 && u[i + 2] === 0x4e && u[i + 3] === 0x44) return d.slice(i + 8);
+        }
+      }
+      return d;
+    }
     function pngStripLoader() {
       return class extends Hls.DefaultConfig.loader {
         load(ctx, cfg, cbs) {
           super.load(ctx, cfg, Object.assign({}, cbs, {
-            onSuccess(res, stats, c, net) {
-              const d = res.data;
-              const u = d instanceof ArrayBuffer && d.byteLength > 16 ? new Uint8Array(d, 0, Math.min(d.byteLength, 65536)) : null;
-              if (u && u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4e && u[3] === 0x47) {
-                for (let i = 8; i < u.length - 8; i++) {
-                  if (u[i] === 0x49 && u[i + 1] === 0x45 && u[i + 2] === 0x4e && u[i + 3] === 0x44) { res.data = d.slice(i + 8); break; }
-                }
-              }
-              cbs.onSuccess(res, stats, c, net);
-            },
+            onSuccess(res, stats, c, net) { res.data = pngStrip(res.data); cbs.onSuccess(res, stats, c, net); },
           }));
         }
       };
+    }
+    // Bộ tải đoạn phim (2026-12-24, anh Thai: "xem hết đoạn đã tải thì đứng chờ"). hls.js tải TỪNG đoạn một và chờ 1 đoạn treo tới
+    // 120s; CDN (đo thật ở pat) lâu lâu treo 1 đoạn 8–20s trong khi đoạn khác chỉ ~0,5s ⇒ phim đứng. Cách sửa:
+    //   - đoạn hls.js cần + SEG_AHEAD đoạn kế tải song song (đoạn tải trước giữ trong `ahead`, hls.js hỏi tới là có)
+    //     CHỈ khi đã đệm sẵn ≥ SEG_SAFE giây: đệm ít mà chia mạng ⇒ đoạn đang cần về chậm ⇒ hls.js hạ độ phân giải (đo thật: tụt 240p)
+    //   - không nhận thêm byte nào trong SEG_STALL ms ⇒ bỏ kết nối, tải lại ngay (lần sau chờ lâu hơn, phòng khi mạng chậm thật)
+    const SEG_AHEAD = 2, SEG_STALL = 4000, SEG_TRIES = 4, SEG_SAFE = 8;
+    function segLoader(getHls) {
+      const ahead = new Map(); // khoá đoạn ⇒ lượt tải trước
+      let rx = 0;              // tổng byte đã nhận của mọi luồng (tính tốc độ mạng chung cho việc tự chọn độ phân giải)
+      const keyOf = (url, a, b) => url + '|' + (a || 0) + '-' + (b || 0);
+      function fetchSeg(url, a, b) {
+        const job = { stats: null, onEnd: null, end: null, t0: performance.now(), first: 0, loaded: 0, total: 0, tries: 0 };
+        let xhr = null, timer = 0;
+        const sync = () => { const s = job.stats; if (s) { s.loading.start = job.t0; s.loading.first = job.first; s.loaded = job.loaded; s.total = job.total; s.retry = job.tries - 1; } };
+        const finish = (r) => { clearTimeout(timer); xhr = null; job.end = r; if (job.onEnd) job.onEnd(r); };
+        const arm = () => { clearTimeout(timer); timer = setTimeout(stalled, SEG_STALL * job.tries); };
+        const drop = () => { clearTimeout(timer); if (xhr) { const x = xhr; xhr = null; x.onprogress = x.onload = x.onerror = null; x.abort(); } };
+        function stalled() { drop(); if (job.tries < SEG_TRIES) start(); else finish({ timeout: true }); }
+        function start() {
+          job.tries++; job.first = job.loaded = job.total = 0; job.t0 = performance.now();
+          const rx0 = rx, x = xhr = new XMLHttpRequest();
+          const got = (n) => { if (!job.first) job.first = performance.now(); if (n > job.loaded) { rx += n - job.loaded; job.loaded = n; } };
+          x.open('GET', url, true);
+          x.responseType = 'arraybuffer';
+          if (b) x.setRequestHeader('Range', 'bytes=' + a + '-' + (b - 1));
+          x.onprogress = (e) => { got(e.loaded); if (e.lengthComputable) job.total = e.total; sync(); arm(); };
+          x.onerror = () => finish({ code: 0, text: 'network' });
+          x.onload = () => {
+            if (x.status < 200 || x.status >= 300 || !x.response) { finish({ code: x.status, text: x.statusText }); return; }
+            got(x.response.byteLength); job.total = job.loaded;
+            // nhiều luồng chia nhau đường truyền ⇒ co thời gian lại theo phần của đoạn này, không thì hls.js tưởng mạng chậm mà hạ độ phân giải
+            const now = performance.now(), share = Math.min(1, job.loaded / Math.max(1, rx - rx0));
+            finish({ data: x.response, url: x.responseURL || url, code: x.status, ms: Math.max(1, (now - job.first) * share), wait: job.first - job.t0 });
+          };
+          x.send(); sync(); arm();
+        }
+        job.abort = () => { job.onEnd = null; drop(); };
+        start();
+        job.sync = sync;
+        return job;
+      }
+      function prefetch(frag) {
+        const h = getHls(), d = h && h.levels[frag.level] && h.levels[frag.level].details;
+        const i = d ? d.fragments.indexOf(frag) : -1;
+        const buf = h && h.mainForwardBufferInfo;
+        const want = new Map(i < 0 || !buf || buf.len < SEG_SAFE ? [] : d.fragments.slice(i + 1, i + 1 + SEG_AHEAD).filter((f) => f.url && !f.gap)
+          .map((f) => [keyOf(f.url, f.byteRangeStartOffset, f.byteRangeEndOffset), f]));
+        for (const [k, j] of ahead) if (!want.has(k)) { j.abort(); ahead.delete(k); } // đã tua / đổi mức / sắp hết đệm
+        for (const [k, f] of want) if (!ahead.has(k)) ahead.set(k, fetchSeg(f.url, f.byteRangeStartOffset, f.byteRangeEndOffset));
+      }
+      const Loader = class {
+        constructor() {
+          this.context = null; this.job = null;
+          this.stats = { aborted: false, loaded: 0, retry: 0, total: 0, chunkCount: 0, bwEstimate: 0, loading: { start: 0, first: 0, end: 0 }, parsing: { start: 0, end: 0 }, buffering: { start: 0, first: 0, end: 0 } };
+        }
+        load(ctx, cfg, cbs) {
+          this.context = ctx;
+          const st = this.stats, f = ctx.frag, k = keyOf(ctx.url, ctx.rangeStart, ctx.rangeEnd);
+          let job = ahead.get(k);
+          ahead.delete(k);
+          if (job && job.end && !job.end.data) job = null; // tải trước bị lỗi ⇒ tải lại
+          job = this.job = job || fetchSeg(ctx.url, ctx.rangeStart, ctx.rangeEnd);
+          job.stats = st; job.sync();
+          const done = (r) => {
+            if (this.job !== job) return;
+            this.job = null;
+            if (r.timeout) { cbs.onTimeout(st, ctx, null); return; }
+            if (!r.data) { cbs.onError({ code: r.code, text: r.text }, ctx, null, st); return; }
+            const now = performance.now();
+            st.loading.end = now; st.loading.first = now - r.ms; st.loading.start = st.loading.first - r.wait;
+            cbs.onSuccess({ url: r.url, data: pngStrip(r.data), code: r.code }, st, ctx, null);
+          };
+          if (job.end) Promise.resolve(job.end).then(done); else job.onEnd = done;
+          if (f && f.type === 'main' && typeof f.sn === 'number') prefetch(f);
+        }
+        abort() { if (this.job) { this.stats.aborted = true; this.job.abort(); this.job = null; } }
+        destroy() { this.abort(); this.context = null; }
+        getCacheAge() { return null; }
+        getResponseHeader() { return null; }
+      };
+      Loader.clear = () => { ahead.forEach((j) => j.abort()); ahead.clear(); };
+      return Loader;
     }
     // Danh sách mức có thể trộn nhiều kiểu nén (nguồn pat: H.264 = TS, tiếng + hình 2 bộ đệm; AV1 / H.265 = mp4, chung 1 bộ đệm).
     // hls.js nhảy từ kiểu này sang kiểu kia ⇒ "audio SourceBuffer does not exist" ⇒ phim đứng ⇒ chỉ giữ 1 kiểu, ưu tiên H.264.
@@ -193,7 +276,10 @@
       // Ưu tiên hls.js kể cả khi trình duyệt phát HLS gốc (Chrome mới, Safari): HLS gốc tự chọn mức, mở ở 240–360p, không cho chọn
       if (kind === 'hls' && window.Hls && Hls.isSupported()) {
         // abrEwmaDefaultEstimate mặc định 500 kbps ⇒ luôn mở ở 240–360p rồi leo rất chậm (qua proxy máy càng chậm) ⇒ đoán 8 Mbps
-        hls = new Hls({ maxBufferLength: 30, startPosition: at > 0 ? at : -1, abrEwmaDefaultEstimate: 8e6, fLoader: pngStripLoader() });
+        // maxBufferLength 90: nguồn không ghi bitrate (1 mức) thì hls.js chỉ giữ sẵn đúng số giây này
+        const segs = segLoader(() => hls);
+        hls = new Hls({ maxBufferLength: 90, startPosition: at > 0 ? at : -1, abrEwmaDefaultEstimate: 8e6, fLoader: segs });
+        hls.on(Hls.Events.DESTROYING, segs.clear);
         hls.on(Hls.Events.MANIFEST_PARSED, () => { oneCodec(hls); const i = qIndex(); if (i >= 0) hls.currentLevel = hls.startLevel = i; });
         hls.on(Hls.Events.LEVEL_SWITCHED, () => showRes());
         hls.on(Hls.Events.ERROR, (_, d) => {
