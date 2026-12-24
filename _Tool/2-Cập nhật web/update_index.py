@@ -311,6 +311,8 @@ def main():
                 "author": a["author"],
                 "done": a["done"],
                 **({"v": stv[0], "f": stv[1]} if stv else {}),
+                # su: mã truyện trên trang nguồn ⇒ web ghép link "Trang nguồn" (alicesw.com/books/<su>); không có ⇒ link /novel/ cũ đã chết
+                **({"su": a["book_no"]} if a.get("book_no") else {}),
             })
 
     # 4 nguồn thêm 2026-11-27 (sync_nguon_khac.py tạo, cùng kiểu file nén như alicesw)
@@ -328,6 +330,17 @@ def main():
                 views = json.load(f)
         except FileNotFoundError:
             views = {}
+        # Link trang nguồn (su, web ghép thành link — reader.js storyUrl). book18 / doctruyen14 web tự suy từ uid / tên file.
+        # 18mh: uid là băm link ⇒ mã truyện lấy từ 18mh_state.json (khớp theo tên file). 18av / fsnovel / langyou: uid cũng là băm
+        # ⇒ cần "url" trong index.json (sync_nguon_khac.py ghi khi có thư mục alicesw gốc) ⇒ su = link đầy đủ
+        mh_nid = {}
+        if key == "18mh":
+            try:
+                with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "1-Tải truyện", "18mh_state.json"),
+                          encoding="utf-8") as f:
+                    mh_nid = {v.get("file"): k for k, v in json.load(f).get("novels", {}).items() if v.get("file")}
+            except (FileNotFoundError, ValueError):
+                pass
         for nid, a in idx.items():
             tags = a["tags"]
             st = {
@@ -342,6 +355,8 @@ def main():
                 "ch": a["ch"] or 1,
             }
             if a.get("author"): st["author"] = a["author"]
+            if key == "18mh" and mh_nid.get(st["file"]): st["su"] = mh_nid[st["file"]]
+            elif a.get("url") and key not in ("book18", "doctruyen14"): st["su"] = a["url"]
             if nid in views:
                 st["v"] = views[nid][0]
                 if len(views[nid]) > 2 and views[nid][2]: st["f"] = views[nid][2]  # lượt thích (18mh)

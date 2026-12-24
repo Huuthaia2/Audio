@@ -20,6 +20,35 @@ const mP = (src, url) => (url ? `${MAPI}/m?s=${encodeURIComponent(src)}&u=${enco
 // Ảnh bìa trên thẻ: server thu nhỏ WebP ~360px + lưu đĩa (media_proxy _thumb) ⇒ nhẹ hơn 5–10× so với ảnh gốc qua tunnel
 const mPT = (src, url) => (url ? `${MAPI}/media/thumb?s=${encodeURIComponent(src)}&u=${encodeURIComponent(url)}${mK('&')}` : '');
 
+// SubViet trong khung javcc (/media/frame, sandbox không có localStorage) ⇒ cài đặt + bản dịch lưu ở đây, khoá 'sv:<khoá GM>'.
+// Khung hỏi {svget} lúc mở ⇒ gửi cài đặt + bản dịch của đúng phim đó; {svset:[khoá, giá trị|null]} ⇒ lưu / xoá.
+// Bản dịch (cues2:<mã>) giữ 30 phim gần nhất; đầy bộ nhớ ⇒ bỏ phim cũ nhất rồi thử lại.
+addEventListener('message', (e) => {
+  const f = document.querySelector('iframe.mframe'), d = e.data;
+  if (!f || e.source !== f.contentWindow || !d || typeof d !== 'object') return;
+  const P = 'sv:', ORD = 'svOrder';
+  const order = () => { try { return JSON.parse(localStorage.getItem(ORD)) || []; } catch (_) { return []; } };
+  if (d.svget) {
+    const o = {}, mine = 'cues2:' + (f.dataset.code || '');
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith(P) || (k.startsWith(P + 'cues2:') && k !== P + mine)) continue;
+      try { o[k.slice(P.length)] = JSON.parse(localStorage.getItem(k)); } catch (_) {}
+    }
+    f.contentWindow.postMessage({ svdata: o }, '*');
+  } else if (Array.isArray(d.svset) && typeof d.svset[0] === 'string' && d.svset[0].length < 200) {
+    const [k, v] = d.svset, isCue = k.startsWith('cues2:');
+    if (v == null) { localStorage.removeItem(P + k); return; }
+    let ord = isCue ? [...order().filter((x) => x !== k), k] : order();
+    const drop = (n) => { for (const x of ord.splice(0, n)) localStorage.removeItem(P + x); };
+    if (ord.length > 30) drop(ord.length - 30);
+    for (let i = 0; i < 10; i++) {
+      try { localStorage.setItem(P + k, JSON.stringify(v)); break; } catch (_) { if (ord.length <= 1) break; drop(1); }
+    }
+    if (isCue) localStorage.setItem(ORD, JSON.stringify(ord));
+  }
+});
+
 const M = {
   ok: false,          // server media trả lời /media/ping
   data: {},           // kind ⇒ { all, byId, tree }
@@ -162,8 +191,19 @@ async function mTry(base, key, ms) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
     const r = await fetch(base + '/media/ping' + (key ? '?k=' + encodeURIComponent(key) : ''), { signal: ctl.signal, cache: 'no-store' });
     clearTimeout(t);
-    return !!(await r.json()).ok;
+    const j = await r.json();
+    return j && j.ok ? j : false;   // {ok, host…} — host: tên thiết bị chạy server (mHostLogo)
   } catch (e) { return false; }
+}
+// Logo "Kho Truyện" ⇒ tên thiết bị đang chạy server (anh Thai 2026-12-24: thai-pc / galaxy-a10…), phần sau dấu "-"
+// tô màu nhấn như chữ "Truyện" cũ. Không có server ⇒ giữ "Kho Truyện".
+function mHostLogo(host) {
+  const a = document.querySelector('header .logo');
+  if (!a) return;
+  if (!host) { a.innerHTML = 'Kho<span>Truyện</span>'; a.title = ''; return; }
+  const i = host.indexOf('-');
+  a.innerHTML = i > 0 ? `${esc(host.slice(0, i))}<span>${esc(host.slice(i))}</span>` : `${esc(host)}`;
+  a.title = 'Kho Truyện — máy chủ: ' + host;
 }
 // Link tunnel đã biết (lưu từ lần đồng bộ Gist trước): {url, key, t}
 const mRemote = () => { try { const j = JSON.parse(lsGet('mServer')); return j && j.url ? j : null; } catch (e) { return null; } };
@@ -181,7 +221,8 @@ async function mPing() {
   ]);
   if (loc) { MAPI = MLOCAL; MKEY = ''; }               // máy đang chạy server ⇒ đi thẳng, nhanh hơn qua Cloudflare
   else if (ok) { MAPI = rem.url.replace(/\/+$/, ''); MKEY = rem.key || ''; }
-  M.ok = loc || ok;
+  M.ok = !!(loc || ok);
+  mHostLogo((loc || ok || {}).host || '');
   for (const b of ['vidBtn', 'audBtn', 'imgBtn', 'webBtn', 'ttBtn', 'mUpdBtn', 'mAddBtn', 'mHidBtn', 'mSchedBtn']) $(b).hidden = !M.ok;
   return M.ok;
 }
@@ -228,6 +269,7 @@ function mLoad(kind) {
       mDramaFill(v);
     }
     if (kind === 'img') { mDupMark(list); mCnDup(list); mCnSeries(list); }
+    if (kind === 'video') mJavDup(list);
     for (const v of list) { v.title = capName(v.title); if (v.dname) v.dname = capName(v.dname); } // sau mCnSeries: tên bộ (khoá thư mục) lấy từ tên gốc
     const d = mFold(kind, list);
     M.etag[kind] = et; // ghi sau khi giải mã xong: lỗi giữa chừng ⇒ lần sau tải lại
@@ -304,7 +346,32 @@ function mLangOf(o, lang) {
   for (const [, g] of o.matchAll(/[[(]([^\])]*)[\])]/g)) for (const [k, re] of M_LANGS) if (re.test(g)) return k;
   return 'ja';
 }
-const mDedupOn = (kind) => kind === 'img' && lsGet('mv-dedup-img') !== '0';
+const mDedupOn = (kind) => (kind === 'img' || kind === 'video') && lsGet('mv-dedup-' + kind) !== '0';
+// Video JAV (javcc, anh Thai 2026-12-24): cùng mã phim nhiều bản (SOE-503-RM / SOE-503 / SOE-503-SUB) ⇒ chỉ hiện 1 bản,
+// ưu tiên RM (giảm khảm) ⇒ bản thường ⇒ SUB (phụ đề Anh cứng — phụ đề Việt làm từ subtitlecat theo mã nên bản nào cũng có).
+// Mã + hậu tố lấy từ chữ đầu của tên (= đuôi link trang javcc.me/soe-503-rm). Cùng hạng ⇒ bản thêm sau cùng. Tắt bằng ô "Gộp bản trùng".
+const M_JAV_SRC = new Set(['javcc']);
+function mJavDup(list) {
+  // đuôi link: soe-503 / soe-503-rm / -sub / -us / -un (đếm 2026-12-24: 5455 / 3686 / 1205 / 69 / 4); mã lạ (t28-498, start-285v)
+  // ⇒ bỏ hậu tố đã biết, phần còn lại là mã. us / un (chưa rõ nghĩa) xếp sau bản thường, trước SUB
+  const rank = { rm: 0, '': 1, us: 1.5, un: 1.5, sub: 2 };
+  const groups = new Map();
+  for (const v of list) {
+    if (!M_JAV_SRC.has(v.src)) continue;
+    delete v.dupOf;
+    // danh sách /media/list bỏ page (_slim, chỉ còn cờ pg) ⇒ lấy chữ đầu của tên ("SOE-597-RM [Giảm…" / "SOE-597 Đừng…")
+    const slug = (v.page ? String(v.page).replace(/\/+$/, '').split('/').pop() : String(v.title || '').trim().split(/[\s[(【]/)[0]).toLowerCase();
+    const m = /^(.+?)(?:-(rm|sub|us|un))?$/.exec(slug);
+    if (!m || !/\d/.test(m[1])) continue;
+    const k = m[1].replace(/-/g, '');   // trang ghi lẫn có / không gạch (soe503 / soe-503, t-38002 / t38-002)
+    (groups.get(k) || groups.set(k, []).get(k)).push({ v, r: rank[m[2] || ''] });
+  }
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => a.r - b.r || (b.v.at || 0) - (a.v.at || 0));
+    for (const x of g.slice(1)) x.v.dupOf = g[0].v.id;
+  }
+}
 function mDupMark(list) {
   // bỏ [..] {..} (ngôn ngữ, nhóm dịch, Digital…) và (..) không có số (tên parody / sự kiện); (..) có số giữ lại:
   // ngày đăng, số trang, số tập phân biệt các bộ khác nhau của cùng tác giả
@@ -638,10 +705,19 @@ function mModelCovers(kind, par) { // thư mục người mẫu ⇒ bìa vài b�
   }
   return alts;
 }
+// Ảnh đại diện diễn viên JavCC (anh Thai 2026-12-24: thẻ diễn viên dùng avatar thay bìa phim). Ảnh của FANZA/DMM
+// pics.dmm.co.jp/mono/actjpgs/<họ>_<tên>.jpg (phiên âm kiểu kunrei: tsu⇒tu, shi⇒si…). Dò tự động 2026-12-24 được 41/46;
+// javcc phiên âm sai vài tên ⇒ tra tên Nhật: 新村あかり = Niimura (javcc ghi Aramura), 流川莉央 = Rukawa (Nagarekawa),
+// めぐり = 美ノ嶋めぐり (Minoshima). Mia Kamiki: DMM không có ⇒ bìa phim như cũ. Diễn viên mới: thêm 1 dòng ở đây.
+const M_AVATAR = {"Aika Yumeno":"yumeno_aika","Aimi Yoshikawa":"yosikawa_aimi","Akari Aramura":"niimura_akari","Aki Sasaki":"sasaki_aki","Akiho Yoshizawa":"yosizawa_akiho","Aoi Kururugi":"kururugi_aoi","Asuna Kawai":"kawai_asuna","Ayane Sezaki":"sezaki_ayane","Azu Amatsuki":"amatuki_azu","Hinako Mori":"mori_hinako","Honoka Ashina":"asina_honoka","Jun Kakei":"kakei_jun","Kaho Yukishiro":"yukisiro_kaho","Karen Yuzuriha":"yuzuriha_karen","Mami Mashiro":"masiro_mami","Mayuki Itou":"ito_mayuki","Meguri":"minosima_meguri","Mei Itsukaichi":"itukaiti_mei","Mei Satsuki":"satuki_mei","Mina Kitano":"kitano_mina","Mirei Shinonome":"sinonome_mirei","Moka Haruhi":"haruhi_moka","Momoka Nishina":"nisina_momoka","Monami Takarada":"takarada_monami","Nami Kuroki":"kuroki_nami","Nao Satsuki":"satuki_nao","Nene Tanaka":"tanaka_nene","Niko Kawagoe":"kawagoe_niko","Non Ohana":"ohana_non","Nozomi Ishihara":"isihara_nozomi2","Rei Kamiki":"kamiki_rei","Rikka Ono":"ono_rikka","Rin Hachimitsu":"hatimitu_rin","Rio Nagarekawa":"rukawa_rio","Sana Matsunaga":"matunaga_sana","Sayuri Hayama":"hayama_sayuri","Shouko Akiyama":"akiyama_syouko","Shuri Yamamoto":"yamamoto_syuri","Tsubaki Sannomiya":"sannomiya_tubaki","Tsubasa Amami":"amami_tubasa","Ururu Jun":"zyun_ururu","Yua Mikami":"mikami_yua","Yui Azusa":"azusa_yui","Yume Nikaidou":"nikaido_yume","Yuuko Ono":"ono_yuko"};
+// qua /media/thumb của server (lưu đĩa, đi được qua tunnel; ảnh tải với crossOrigin mà DMM không mở CORS)
+const mAvatar = (p) => (p.split('/')[0] === SRC_NAME.javcc && M_AVATAR[mLast(p)] ? mPT('javcc', `https://pics.dmm.co.jp/mono/actjpgs/${M_AVATAR[mLast(p)]}.jpg`) : '');
 function mModelCardHtml(kind, p, alts) {
-  const n = M.data[kind].tree.get(p), cov = n.cover;
+  const n = M.data[kind].tree.get(p), cov = n.cover, av = mAvatar(p);
+  // avatar lỗi (DMM đổi / mạng) ⇒ data-alt thử bìa phim như cũ
+  const alt = [...(av && cov ? [mThumb(cov)] : []), ...(alts.get(p) || [])];
   return `<a class="mcard" ${kind === 'img' ? 'data-album="1" ' : ''}href="${esc(mFolderLink(kind, p))}">
-      <div class="thumb">${cov ? `<img data-thumb="${esc(mThumb(cov))}" data-alt="${esc((alts.get(p) || []).join('\n'))}" alt="">` : icon('user')}${mFavBtn(mModelId(p))}<span class="badge">${n.count}</span></div>
+      <div class="thumb${av ? ' avatar' : ''}">${av || cov ? `<img data-thumb="${esc(av || mThumb(cov))}" data-alt="${esc(alt.join('\n'))}" alt="">` : icon('user')}${mFavBtn(mModelId(p))}<span class="badge">${n.count}</span></div>
       <div class="title">${esc(mLast(p))}</div><div class="sub">${n.count} ${KINDS[kind].unit}</div></a>`;
 }
 function mModelGridHtml(kind, par, sort) {
@@ -830,7 +906,7 @@ function mRenderList(kind, params, root) {
   const tagBase = list.filter((v) => v.tags && v.tags.length);
   list = list.filter(gOk);
   // số bộ bị gộp trong thư mục đang mở (đếm cả khi đang tắt gộp, để ô bật / tắt vẫn hiện)
-  const dupN = kind === 'img' ? M.data[kind].raw.filter((v) => v.dupOf && !mHidOn(v) && (only ? v.f === f : mIn(v, f))).length : 0;
+  const dupN = kind === 'img' || kind === 'video' ? M.data[kind].raw.filter((v) => v.dupOf && !mHidOn(v) && (only ? v.f === f : mIn(v, f))).length : 0;
   const hideKey = 'mv-hidedone-' + kind, hideDone = lsGet(hideKey) === '1';
   if (hideDone) list = list.filter((v) => !mDone(mH(v.id)));
   list = kind === 'video' ? mDramaCollapse(list) : [...list];
@@ -894,7 +970,7 @@ function mRenderList(kind, params, root) {
       <h1>${q ? `Kết quả: “${esc(q)}”` : g.length ? esc(g.join(' + ')) : f ? esc(mLast(f)) : K.allLabel}</h1><span class="count">${modelMode ? `${tree.get(f).children.size} ${M_PICK[f].toLowerCase()}` : `${list.length} ${K.unit}`}</span>
       ${subs.length && directCount ? `<label class="toggle"><input type="checkbox" id="mOnly" ${only ? 'checked' : ''}> Chỉ thư mục này (${directCount})</label>` : ''}
       <label class="toggle"><input type="checkbox" id="mHideDone" ${hideDone ? 'checked' : ''}> ${kind === 'img' ? 'Ẩn bộ đã đọc' : 'Ẩn video đã xem'}</label>
-      ${dupN ? `<label class="toggle" title="E-hentai: cùng truyện nhiều bản (khác ngôn ngữ / tải lại) ⇒ chỉ hiện 1 bản, ưu tiên tiếng Anh"><input type="checkbox" id="mDedup" ${mDedupOn(kind) ? 'checked' : ''}> Gộp bản trùng (${dupN})</label>` : ''}
+      ${dupN ? `<label class="toggle" title="${kind === 'img' ? 'E-hentai: cùng truyện nhiều bản (khác ngôn ngữ / tải lại) ⇒ chỉ hiện 1 bản, ưu tiên tiếng Anh' : 'JAV: cùng mã phim nhiều bản ⇒ chỉ hiện 1 bản, ưu tiên RM ⇒ bản thường ⇒ SUB'}"><input type="checkbox" id="mDedup" ${mDedupOn(kind) ? 'checked' : ''}> Gộp bản trùng (${dupN})</label>` : ''}
       <span class="spacer"></span>
       <div class="tabs">${mModelTabHtml(kind, f, modelMode)}${mSortTabs(kind, sort, modelMode, link)}</div>
     </div>
@@ -909,7 +985,7 @@ function mRenderList(kind, params, root) {
   $('searchInput').value = q;
   if (f) $('searchInput').placeholder = `Tìm trong “${mLast(f)}”...`;
   $('mHideDone').onchange = (e) => { lsSet(hideKey, e.target.checked ? '1' : '0'); mRoute(); };
-  if ($('mDedup')) $('mDedup').onchange = (e) => { lsSet('mv-dedup-img', e.target.checked ? '1' : '0'); mRefold(); mRoute(); };
+  if ($('mDedup')) $('mDedup').onchange = (e) => { lsSet('mv-dedup-' + kind, e.target.checked ? '1' : '0'); mRefold(); mRoute(); };
   if ($('mOnly')) $('mOnly').onchange = (e) => { location.hash = link({ only: e.target.checked === onlyDefault ? '' : e.target.checked ? '1' : '0', page: 1 }); };
   if ($('mgMore')) {
     $('mgMore').onclick = () => { sessionStorage.setItem('mv-gopen', sessionStorage.getItem('mv-gopen') === '1' ? '0' : '1'); mRoute(); };
@@ -1340,7 +1416,7 @@ async function mLoadSub(id, vid, opt = {}) {
       try { M.lensOk = !!(await (await fetch(mU('/media/lens/ok'), { cache: 'no-store' })).json()).ok; } catch (e) { M.lensOk = false; }
     }
     if (M.vid !== vid) return;
-    if (M.lensOk) {
+    if (M.lensOk && opt.lens !== false) {   // lens:false ⇒ phim JAV: phụ đề subtitlecat làm trước (jav_sub.py), không đọc hình
       const lt = vid.addTextTrack('subtitles', 'Tiếng Việt (trực tiếp)', 'vi');
       tracks.push(lt);
       live = mLiveSub(vid, lt, id, covered, (s) => { note = s; sync(); }, () => startAhead());
@@ -1349,7 +1425,7 @@ async function mLoadSub(id, vid, opt = {}) {
     let srvAhead = null, seen = !!(f && f.cues.length), mine = null;
     const startAhead = () => {
       seen = true;
-      if (srvAhead !== false || !M.lensOk || full || M.vid !== vid) return;
+      if (srvAhead !== false || !M.lensOk || opt.lens === false || full || M.vid !== vid) return;
       mine ||= mAheadSub(vid, id, covered, (list, cv) => {
         cov.push(cv);
         for (const s of list) {
@@ -1749,6 +1825,44 @@ async function mResolve(v) {
   return { src: mP(v.src, v.media), kind: v.kind };
 }
 
+// javcc: khung ẩn /media/frame?x=1 giải mã link m3u8 ngay trên máy xem ⇒ {lcsrc}. Nhớ 20 phút (fresh ⇒ hỏi lại). 15s không
+// có ⇒ null (trang nguồn đổi cách giải mã / mạng lỗi) ⇒ trang xem dùng khung trình phát của họ.
+const mFrameCache = new Map();
+function mFrameSrc(v, tk, fresh) {
+  const hit = mFrameCache.get(v.id);
+  if (hit && !fresh && Date.now() - hit.at < 20 * 60e3) return Promise.resolve(hit.u);
+  return new Promise((ok) => {
+    const f = document.createElement('iframe');
+    f.className = 'mframe-res';
+    f.setAttribute('sandbox', 'allow-scripts');
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0';
+    let done = false;
+    const end = (u) => {
+      if (done) return;
+      done = true;
+      removeEventListener('message', on);
+      clearTimeout(tm);
+      f.remove();
+      if (u) mFrameCache.set(v.id, { u, at: Date.now() });
+      ok(u);
+    };
+    const on = (e) => {
+      if (e.source === f.contentWindow && e.data && typeof e.data.lcsrc === 'string' && /^https?:\/\//.test(e.data.lcsrc)) end(e.data.lcsrc);
+    };
+    const tm = setTimeout(() => end(null), 15000);
+    addEventListener('message', on);
+    f.src = `${MAPI}/media/frame?x=1&t=${encodeURIComponent(tk)}&u=${encodeURIComponent(v.frame)}`;
+    document.body.appendChild(f);
+  });
+}
+// Khung trình phát của họ (dự phòng): c=<mã phim> đầu query ⇒ SubViet trong khung tìm mã ở địa chỉ khung trước tiên
+function mFrameShow(box, v, tk, code) {
+  if (!box || !box.isConnected) return;
+  const src = `${MAPI}/media/frame?${code ? `c=${encodeURIComponent(code)}&` : ''}t=${encodeURIComponent(tk)}&u=${encodeURIComponent(v.frame)}`;
+  box.innerHTML = `<iframe class="mframe" data-code="${esc(code)}" src="${esc(src)}" sandbox="allow-scripts allow-forms" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`;
+}
+
 // hls.js (400KB) chỉ nạp khi mở video HLS lần đầu — trang truyện / GitHub Pages không phải tải; nạp lỗi ⇒ vplayer dùng HLS gốc
 let mHlsP = null;
 function mNeedHls() {
@@ -1904,15 +2018,42 @@ async function mRenderWatch(id, root, lite, load) {
     next: nextCard(),
     onFail: () => mResolve(v),
   };
-  // frame (javcc, 2026-12-24): nguồn chỉ cho phát bằng trình phát của họ ⇒ nhúng iframe, không có <video> của mình
-  // (không lưu chỗ xem dở, không phụ đề). Đừng thêm sandbox: trình phát của họ báo 404.
+  // frame (javcc, 2026-12-24): nguồn chỉ có trình phát của họ (link m3u8 mã hoá, giải mã bằng JS trong trang).
+  // 1) Khung ẩn /media/frame?x=1 chạy đoạn giải mã NGAY trên máy xem ⇒ gửi link m3u8 về (mFrameSrc) ⇒ phát bằng trình phát
+  //    của app như phim khác: phụ đề Việt làm sẵn từ subtitlecat theo mã phim (server jav_sub.py qua /media/sub/ahead),
+  //    đọc to, lưu chỗ xem dở. Không dùng Lens (JAV không có chữ cứng trên hình).
+  // 2) Không lấy được link / phát lỗi 2 lần ⇒ khung trình phát của họ (mFrameShow: đã gỡ quảng cáo, có SubViet).
+  // Khung là sandbox không allow-popups (chặn cửa sổ quảng cáo), không allow-same-origin (script trang lạ không đụng được
+  // dữ liệu app); qua tunnel dùng mã t như khung lướt web.
+  let tk = '', fsrc = null;
+  const code = v.frame ? ((String(v.title || '').match(/\b[a-z]{2,6}-\d{2,5}\b/i) || [])[0] || '').toUpperCase() : '';
+  if (v.frame) {
+    $('mPlayerBox').innerHTML = '<div class="mwait"><div class="spinner"></div>Đang lấy link phim...</div>';
+    try { tk = (await (await fetch(mU('/media/web/pxtoken'))).json()).t || ''; } catch (e) {}
+    if (!$('mPlayerBox')) return;
+    fsrc = await mFrameSrc(v, tk);
+    if (!$('mPlayerBox')) return;
+    if (fsrc) {
+      v.media = fsrc; v.kind = 'hls';
+      await mNeedHls();
+      if (!$('mPlayerBox')) return;
+      opts.src = mP(v.src, fsrc); opts.kind = 'hls';
+      opts.onFail = async () => {   // link hết hạn ⇒ giải mã lại 1 lần; vẫn hỏng ⇒ khung của họ
+        const u = await mFrameSrc(v, tk, true);
+        if (u && u !== fsrc) { fsrc = v.media = u; return { src: mP(v.src, u), kind: 'hls' }; }
+        if (M.vid === vid) M.vid = null;
+        mFrameShow(box, v, tk, code);
+        return null;
+      };
+    }
+  }
   const box = $('mPlayerBox');
-  if (v.frame) box.innerHTML = `<iframe class="mframe" src="${esc(v.frame)}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`;
+  if (v.frame && !fsrc) mFrameShow(box, v, tk, code);
   else M.hp = LCPlayer.mount(box, opts);
-  const vid = v.frame ? null : M.hp.video, alive = () => box.isConnected && M.vid === vid;
+  const vid = v.frame && !fsrc ? null : M.hp.video, alive = () => box.isConnected && M.vid === vid;
   if (vid) {
     M.vid = vid; M.vidId = id; M.vidSaved = null; M.vidMoved = false;
-    mLoadSub(id, vid);
+    mLoadSub(id, vid, v.frame ? { lens: false } : {});
   }
   const fillSide = () => {
     if (!alive()) return;

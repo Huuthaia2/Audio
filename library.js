@@ -264,7 +264,9 @@ function applyFilter(resetPage = true) {
 }
 
 // Hàng truyện kiểu hàng audio Local Cinema:
-// [ô bìa: 🎧 · rê chuột ▶ · đang phát 3 vạch] Tên + "N chương" / 📁 tag · đang nghe chương X · dung lượng  [Tóm tắt] ♡  ── thanh tiến độ
+// [ô bìa: 🎧 · rê chuột ▶ · đang phát 3 vạch] Tên / 📁 tag · đang nghe chương X   [Tóm tắt ⧉ ♡ / N chương · số tiếng]  ── thanh tiến độ
+// Cột phải (.aright, anh Thai 2026-12-24): 3 nút nhỏ ở trên, số chương + số tiếng ngay dưới, canh phải ⇒ luôn ở 1 chỗ, không trôi
+// theo độ dài tên / tag
 function rowHtml(s, extraSub = '') {
   const chapters = storyChapters(s);
   const h = histGet(s.uid);
@@ -274,20 +276,36 @@ function rowHtml(s, extraSub = '') {
   return `<div class="arow" data-uid="${esc(s.uid)}" data-mode="${s.has_raw ? 'raw' : 'sum'}">
     <button class="acover" style="--h:${coverHue(s)}" aria-label="Phát">${icon('headphones', 'ic-idle')}${icon('play', 'fill ic-play')}${icon('pause', 'fill ic-pause')}<span class="eq"><i></i><i></i><i></i></span></button>
     <div class="ainfo">
-      <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}<span class="apart">${Math.max(1, chapters)} ${chW}</span></div>
-      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))} · ${info}${fmtListen(s.size)}`}</div>
+      <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}</div>
+      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))}${info ? ' · ' + info.slice(0, -3) : ''}`}</div>
     </div>
-    ${s.has_sum ? `<button class="abadge" data-sum="${esc(s.uid)}" title="Xem tóm tắt">${icon('fileText', 'sm')}<span>Tóm tắt</span></button>` : ''}
-    ${trungMap[s.uid]?.length ? `<button class="abadge" data-dup="${esc(s.uid)}" title="Xem truyện trùng">${icon('copy', 'sm')}<span>Trùng ${trungMap[s.uid].length}</span></button>` : ''}
-    ${favBtnHtml(s.uid, 'inline')}
+    <div class="aright">
+      <div class="aact">${s.has_sum ? `<button class="abadge" data-sum="${esc(s.uid)}" title="Xem tóm tắt">${icon('fileText', 'sm')}<span>Tóm tắt</span></button>` : ''}${trungMap[s.uid]?.length ? `<button class="abadge" data-dup="${esc(s.uid)}" title="Xem truyện trùng">${icon('copy', 'sm')}<span>Trùng ${trungMap[s.uid].length}</span></button>` : ''}${favBtnHtml(s.uid, 'inline')}</div>
+      <div class="astat"><span class="apart">${Math.max(1, chapters)} ${chW}</span><span>${fmtListen(s.size)}</span></div>
+    </div>
     ${pct ? `<span class="aprog" style="width:${pct}%"></span>` : ''}
   </div>`;
 }
 
-// 📁 trên hàng: truyện có nhiều tag ⇒ 2 tag cụ thể đầu; truyện chỉ có thể loại ⇒ thể loại
+// 📁 trên hàng: truyện có nhiều tag ⇒ tag cụ thể lần lượt tới khi đủ ROW_TAG_MAX ký tự (anh Thai 2026-12-24: giới hạn theo số
+// ký tự thay vì cố định 2 tag — tag ngắn hiện được 3–4 cái, tag dài 1 cái); truyện chỉ có thể loại ⇒ thể loại.
+// Tag nguồn bẩn (doctruyen14: "Ngoaitinh" có ngoặc kép, "Dâm đãng...", ")(sex thú") ⇒ bỏ dấu câu thừa ở 2 đầu khi hiện.
+const ROW_TAG_MAX = 30;
+const tagTidy = (t) => String(t || '').replace(/^[\s"'“”‘’()[\].,:;!?-]+|[\s"'“”‘’()[\].,:;!?-]+$/g, '').replace(/\s+/g, ' ');
 function rowTags(s) {
-  if (!s.tags || s.tags.length < 2) return capName(s.category); // nguồn có nhiều tag (alicesw, sosing…) ⇒ 2 tag cụ thể đầu
-  return s.tags.filter((t) => t !== 'Mẹ con' && !SKIP_TAGS.has(t)).slice(0, 2).map(capName).join(', ') || capName(s.category);
+  const raw = !s.tags || s.tags.length < 2 ? [s.category] : s.tags.filter((t) => t !== 'Mẹ con' && !SKIP_TAGS.has(t));
+  const list = [...new Set(raw.map(tagTidy).filter(Boolean).map(capName))];
+  if (!list.length) return capName(tagTidy(s.category) || s.category);
+  const out = [];
+  let n = 0;
+  for (const t of list) {
+    const add = (out.length ? 2 : 0) + t.length;   // 2 = ", "
+    if (out.length && n + add > ROW_TAG_MAX) break;
+    out.push(t);
+    n += add;
+  }
+  if (out[0].length > ROW_TAG_MAX) out[0] = out[0].slice(0, ROW_TAG_MAX - 1).trimEnd() + '…';
+  return out.join(', ');
 }
 
 // Bấm tag trên trang truyện ⇒ về danh sách, lọc đúng nguồn + tag đó; q = chữ tìm sẵn (bấm tác giả ⇒ tên tác giả)

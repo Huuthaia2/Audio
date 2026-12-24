@@ -24,6 +24,8 @@
 .mv .thumb > .i { width: 32px; height: 32px; opacity: .4; }
 .mv .thumb img, .mv .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mv .thumb img { transition: transform .3s; }
+/* Thẻ diễn viên JavCC: avatar vuông nhỏ (DMM 125px) ⇒ để nguyên khung, không phóng cắt cho mờ */
+.mv .thumb.avatar img { object-fit: contain; }
 @media (hover: hover) { .mv .mcard:hover .thumb img { transform: scale(1.04); } }
 .mv .thumb video { opacity: 0; transition: opacity .3s; }
 .mv .thumb video.on { opacity: 1; }

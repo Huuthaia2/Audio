@@ -123,6 +123,8 @@ def read_info(path, src, cat, tmap):
         "t": day if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day or "") else datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d"),
         "file": os.path.relpath(path, ALICE_DIR).replace("\\", "/"),
         "src_size": st.st_size, "src_mtime": int(st.st_mtime),
+        # link trang nguồn (dòng "Nguồn" bị bỏ khi nén, id là băm link ⇒ không suy ngược được) ⇒ update_index.py ⇒ "Trang nguồn"
+        **({"url": url} if url else {}),
         "_body": body,
     }
 

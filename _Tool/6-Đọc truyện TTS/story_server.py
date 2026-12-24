@@ -468,7 +468,7 @@ class PublicHandler(StoryHandler):
         if not (p.path == '/m' or p.path.startswith('/media/')):
             return None
         # Khung lướt web (iframe chạy script trang lạ) dùng mã riêng t, không cầm mã khoá chính
-        if p.path in ('/media/px', '/media/pxa'):
+        if p.path in ('/media/px', '/media/pxa', '/media/frame', '/media/fx'):
             ok = hmac.compare_digest(qs.get('t', [''])[0].encode(), web_mode.px_token().encode())
             return (p.path, qs) if ok else None
         if not hmac.compare_digest(qs.get('k', [''])[0].encode(), self.key.encode()):

@@ -395,6 +395,40 @@ def _json(h, data, status=200):
     _send(h, status, json.dumps(data, ensure_ascii=False).encode('utf-8'))
 
 
+_HOST = None
+
+
+def host_name():
+    """Tên thiết bị đang chạy server (web hiện thay chữ "Kho Truyện" ở logo, anh Thai 2026-12-24) — giống tên trong Tailscale:
+    biến KHO_HOST_NAME ⇒ `tailscale status --json` (PC: thai-pc) ⇒ tên máy Android `settings get global device_name`
+    (Termux: "Galaxy A10" ⇒ galaxy-a10) ⇒ model ⇒ hostname. Hỏi 1 lần / tiến trình."""
+    global _HOST
+    if _HOST is not None:
+        return _HOST
+    import subprocess
+    run = lambda *a: subprocess.run(list(a), capture_output=True, text=True, encoding='utf-8', timeout=5).stdout.strip()
+    n = os.environ.get('KHO_HOST_NAME', '').strip()
+    for exe in ('tailscale', r'C:\Program Files\Tailscale\tailscale.exe'):
+        if n:
+            break
+        try:
+            me = json.loads(run(exe, 'status', '--json') or '{}').get('Self') or {}
+            n = (me.get('DNSName') or '').split('.')[0] or me.get('HostName') or ''
+        except Exception:
+            pass
+    for cmd in (('settings', 'get', 'global', 'device_name'), ('getprop', 'ro.product.model')):
+        if n:
+            break
+        try:
+            n = run(*cmd)
+            n = '' if n in ('null', '') else n
+        except Exception:
+            pass
+    n = n or socket.gethostname()
+    _HOST = re.sub(r'[^\w.-]+', '-', n.strip().lower()).strip('-')[:32] or 'server'
+    return _HOST
+
+
 def handle(h, path, qs):
     """Trả True nếu là request của mode media (đã trả lời)."""
     if path == '/m':
@@ -406,7 +440,7 @@ def handle(h, path, qs):
     if path == '/media/ping':
         for k in KINDS.values():
             k.refresh()
-        _json(h, {'ok': True, 'video': len(KINDS['video'].loc), 'img': len(KINDS['img'].loc)})
+        _json(h, {'ok': True, 'video': len(KINDS['video'].loc), 'img': len(KINDS['img'].loc), 'host': host_name()})
     elif path == '/media/list':
         k = KINDS.get(qs.get('kind', ['video'])[0])
         if not k:
@@ -430,6 +464,10 @@ def handle(h, path, qs):
             _send(h, 200, json.dumps(it, ensure_ascii=False).encode('utf-8'), extra={'Cache-Control': 'no-cache'})
     elif path == '/media/thumb':
         _thumb(h, qs.get('s', [''])[0], qs.get('u', [''])[0])
+    elif path == '/media/frame':  # trình phát nhúng đã gỡ quảng cáo + SubViet (javcc); qua tunnel dùng mã t như /media/px
+        _frame(h, qs.get('u', [''])[0], qs.get('x', [''])[0] == '1')
+    elif path == '/media/fx':     # khung /media/frame nhờ tải hộ (m3u8)
+        fx(h, qs)
     elif path.startswith('/media/album/'):
         iid = path.rsplit('/', 1)[-1]
         kind, it = find_item(iid)
@@ -481,6 +519,12 @@ def handle(h, path, qs):
             t = 0.0
         if not re.fullmatch(r'[0-9A-Za-z_-]{1,64}', iid):
             _json(h, {'ok': False}, 400)
+            return True
+        # phim JAV ⇒ phụ đề subtitlecat theo mã (jav_sub.py), không đọc chữ trên hình
+        import jav_sub
+        _, it = find_item(iid)
+        if jav_sub.is_jav(it):
+            _send(h, 200, json.dumps(jav_sub.ping(iid, it, t)).encode(), extra={'Cache-Control': 'no-store'})
             return True
         try:
             import sub_ahead
@@ -1176,6 +1220,9 @@ def handle_post(h, path, qs):
     if path.startswith('/media/sub/live/'):
         sub_live_save(h, path.rsplit('/', 1)[-1])
         return True
+    if path == '/media/fx':   # SubViet trong khung /media/frame: subtitlecat + dịch (GM_xmlhttpRequest giả)
+        fx(h, qs, post=True)
+        return True
     if path == '/media/tr':   # web nhờ dịch tên đang hiện: mảng chữ ⇒ {chữ gốc: tiếng Việt} (tr_vi.names)
         import tr_vi
         try:
@@ -1404,6 +1451,168 @@ def _patch_after_append(kind, path, before, line):
                 k.loc[line['id']] = i * _OFF + before[1]   # dòng mới nằm ngay sau cuối file cũ
                 k.sig = tuple(sig)
                 return
+
+
+# Trình phát nhúng (javcc ⇒ x.videplay.us, 2026-12-24): trang của họ mở cửa sổ quảng cáo khi bấm (script popunder bn.js
+# + đoạn mã rối window.open '_blank') và chặn iframe có sandbox (nhúng PDF ẩn; sandbox chặn plugin ⇒ chuyển /blocked = 404).
+# ⇒ server tải trang, chỉ giữ script của videplay.us + script inline có jwplayer (khoá jw, giải mã link, màn chờ), bỏ quảng
+# cáo / thống kê / dò sandbox; tắt window.open.
+# Khung là sandbox KHÔNG allow-same-origin (như khung lướt web /media/px): script trang lạ không đọc được dữ liệu app, và chỉ
+# cầm mã t (web_mode.px_token) chứ không cầm mã khoá chính. Origin "null" ⇒ m3u8 + mọi request của SubViet đi qua /media/fx.
+# SubViet (file _sub ở gốc repo — userscript Tampermonkey của anh Thai): server chèn kèm hàm GM_* giả ⇒ phụ đề Việt mặc định
+# (subtitlecat ⇒ dịch Google). Lưu cài đặt / bản dịch: khung hỏi trang cha (media.js mFrameStore) qua postMessage.
+FRAME_HOSTS = ('videplay.us',)
+FRAME_SRC = {'videplay.us': 'javcc'}
+# jwplayer8.js (không defer) chứa bộ dò DevTools (F12 ⇒ black.html) + dò sandbox lần 2 (⇒ /blocked = 404 của họ), nhưng
+# script giải mã inline gọi jwplayer() / EncpJS ngay lúc đọc trang (assets/jwplayer.js lại defer) ⇒ nhiều khả năng file này
+# cũng định nghĩa chúng ⇒ GIỮ, và làm mù bộ dò sandbox: navigator.plugins = undefined (bỏ mẹo nhúng PDF), document.domain
+# đọc ra tên host / gán không lỗi (bỏ mẹo "sandbox" trong thông báo lỗi + domain rỗng).
+FRAME_JUNK_JS = set()
+# x=1 (media.js mFrameSrc): khung ẩn chỉ để lấy link m3u8 đã giải mã ⇒ gửi {lcsrc} cho trang cha, trang cha phát bằng
+# trình phát của app (phụ đề Việt / đọc to / lưu chỗ xem như phim khác). Không chèn SubViet.
+_FRAME_REPORT = r"""<script>(function(){var n=0,sent=0;function tr(){if(sent)return;try{var u=ply(pox,dp);
+if(typeof u==='string'&&/^https?:\/\//.test(u)){sent=1;parent.postMessage({lcsrc:u},'*')}}catch(e){}
+if(!sent&&++n<40)setTimeout(tr,250)}tr();addEventListener('DOMContentLoaded',tr)})();</script>"""
+SUBVIET_FILE = os.path.join(BASE_DIR, '_sub')
+# POST /media/fx chỉ tới các host SubViet khai @connect (GET thì như /media/pxa: host công khai nào cũng được)
+FX_POST_HOSTS = ('subtitlecat.com', 'translate.googleapis.com', 'translate-pa.googleapis.com', 'translate.google.com',
+                 'simplytranslate.org', 'api.mymemory.translated.net')
+_FRAME_JS = r"""<script>(function(){
+var B=location.href.replace(/\/media\/frame\?.*$/,''),T=%(t)s,FX=B+'/media/fx?t='+T;
+window.open=function(){return null};
+try{Object.defineProperty(navigator,'plugins',{get:function(){return undefined},configurable:true})}catch(e){}
+try{Object.defineProperty(Document.prototype,'domain',{get:function(){return location.hostname},set:function(){},configurable:true})}catch(e){}
+function P(u){try{var a=new URL(u,document.baseURI);if(a.href.indexOf(B+'/')!==0&&/\.m3u8$/i.test(a.pathname))
+return FX+'&u='+encodeURIComponent(a.href)}catch(e){}return u}
+var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){arguments[1]=P(String(u));return o.apply(this,arguments)};
+if(window.fetch){var f=window.fetch;window.fetch=function(u,i){return f.call(this,typeof u==='string'?P(u):u,i)}}
+/* GM_* cho SubViet */
+var MEM={},PRE='sv:';
+function up(k,v){try{parent.postMessage({svset:[k,v]},'*')}catch(e){}}
+window.GM_getValue=function(k,d){return Object.prototype.hasOwnProperty.call(MEM,k)?MEM[k]:d};
+window.GM_setValue=function(k,v){MEM[k]=v;up(k,v)};
+window.GM_deleteValue=function(k){delete MEM[k];up(k,null)};
+window.GM_addStyle=function(c){var s=document.createElement('style');s.textContent=c;(document.head||document.documentElement).appendChild(s);return s};
+window.GM_xmlhttpRequest=function(q){var C=window.AbortController?new AbortController():null,done=0,
+to=q.timeout?setTimeout(function(){done=1;C&&C.abort();q.ontimeout&&q.ontimeout({})},q.timeout):0;
+fetch(FX,{method:'POST',headers:{'Content-Type':'text/plain'},signal:C&&C.signal,
+body:JSON.stringify({m:q.method||'GET',u:q.url,h:q.headers||{},d:q.data==null?null:String(q.data)})})
+.then(function(r){var st=+(r.headers.get('X-Fx-Status')||r.status),fu=r.headers.get('X-Fx-Url')||q.url;
+return r.arrayBuffer().then(function(ab){if(done)return;done=1;clearTimeout(to);var tx='';try{tx=new TextDecoder().decode(ab)}catch(e){}
+var rs=q.responseType==='arraybuffer'?ab:q.responseType==='blob'?new Blob([ab]):q.responseType==='json'?(function(){try{return JSON.parse(tx)}catch(e){return null}})():tx;
+q.onload&&q.onload({status:st,statusText:'',readyState:4,responseText:tx,response:rs,finalUrl:fu,responseHeaders:''})})})
+.catch(function(e){if(done)return;done=1;clearTimeout(to);q.onerror&&q.onerror({error:String(e)})});
+return{abort:function(){done=1;C&&C.abort()}}};
+/* chạy SubViet sau khi trang cha gửi dữ liệu đã lưu (tối đa 1,5s) */
+var go=0;window.__svRun=function(){};function run(){if(go)return;go=1;window.__svGo=1;window.__svRun()}
+addEventListener('message',function(e){var d=e.data;if(e.source!==parent||!d||!d.svdata)return;
+for(var k in d.svdata)MEM[k]=d.svdata[k];run()});
+try{parent.postMessage({svget:1},'*')}catch(e){}setTimeout(run,1500);
+})();</script>
+<style>#ad_container,#banner-wrap,.ad_mobile{display:none!important}</style>"""
+
+
+def _frame_host(url):
+    host = urlparse(url).hostname or ''
+    return next((d for d in FRAME_HOSTS if host == d or host.endswith('.' + d)), None)
+
+
+def _subviet():
+    """SubViet bọc trong __svRun (chạy khi có dữ liệu đã lưu). Không có file ⇒ ''."""
+    try:
+        with open(SUBVIET_FILE, encoding='utf-8') as f:
+            js = f.read()
+    except OSError:
+        return ''
+    js = js.replace('</script', '<\\/script')
+    # trang cha trả lời trước khi tới script này (parser nhường luồng) ⇒ __svGo đã bật ⇒ chạy luôn
+    return f'<script>window.__svRun=function(){{window.__svRun=function(){{}};\n{js}\n}};if(window.__svGo)window.__svRun();</script>'
+
+
+def _frame_clean(html, url, tok='', resolve=False):
+    def keep(m):
+        attrs, body = m.group(1), m.group(2)
+        src = re.search(r'\bsrc\s*=\s*["\']?([^"\'\s>]+)', attrs)
+        if src:
+            u = urljoin(url, src.group(1))
+            return m.group(0) if _frame_host(u) and urlparse(u).path.rsplit('/', 1)[-1] not in FRAME_JUNK_JS else ''
+        return m.group(0) if 'jwplayer' in body and not re.search(r'\.open\(|_blank', body) else ''
+    html = re.sub(r'<script\b([^>]*)>(.*?)</script\s*>', keep, html, flags=re.S | re.I)
+    html = re.sub(r'<noscript\b.*?</noscript\s*>', '', html, flags=re.S | re.I)
+    head = f'<base href="{url.replace(chr(34), "%22")}">' + _FRAME_JS % {'t': json.dumps(tok)}
+    html = re.sub(r'<head[^>]*>', lambda m: m.group(0) + head, html, count=1, flags=re.I)
+    sv = _FRAME_REPORT if resolve else _subviet()
+    return re.sub(r'</body\s*>', lambda m: sv + m.group(0), html, count=1, flags=re.I) if re.search(r'</body\s*>', html, re.I) \
+        else html + sv
+
+
+def _fx_m3u8(text, base, fx):
+    """Playlist qua /media/fx: playlist con (.m3u8) lại qua fx, segment / key để link tuyệt đối (CDN tải thẳng)."""
+    def one(u):
+        u = urljoin(base, u)
+        return fx + quote(u, safe='') if urlparse(u).path.lower().endswith('.m3u8') else u
+    out = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith('#'):
+            out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{one(m.group(1))}"', line))
+        else:
+            out.append(one(s) if s else line)
+    return '\n'.join(out) + '\n'
+
+
+def fx(h, qs, post=False):
+    """Khung /media/frame nhờ tải hộ (origin null ⇒ không tự gọi được trang khác vì CORS).
+    GET ?u= : m3u8 (viết lại link) / file bất kỳ ở host công khai. POST (text/plain JSON {m,u,h,d}): request của SubViet."""
+    import web_mode
+    tok = web_mode.px_token()
+    if post:
+        try:
+            n = int(h.headers.get('Content-Length') or 0)
+            j = json.loads(h.rfile.read(n)) if 0 < n < 2_000_000 else {}
+            meth, url = str(j.get('m') or 'GET').upper(), str(j.get('u') or '')
+            hdr = {str(k): str(v) for k, v in (j.get('h') or {}).items() if str(k).lower() not in ('host', 'cookie', 'content-length')}
+            data = j.get('d')
+        except (ValueError, TypeError, AttributeError):
+            return _send(h, 400, b'bad json', 'text/plain')
+        host = urlparse(url).hostname or ''
+        if meth not in ('GET', 'POST') or (meth == 'POST' and not any(host == d or host.endswith('.' + d) for d in FX_POST_HOSTS)):
+            return _send(h, 400, b'not allowed', 'text/plain')
+    else:
+        meth, url, hdr, data = 'GET', qs.get('u', [''])[0], {}, None
+    if not _public_host(url):
+        return _send(h, 400, b'bad url', 'text/plain')
+    hdr.setdefault('User-Agent', UA)
+    try:
+        r = _session().request(meth, url, headers=hdr, data=data.encode('utf-8') if isinstance(data, str) else None,
+                               timeout=(10, 30), allow_redirects=True)
+    except requests.RequestException as e:
+        return _send(h, 502, str(e)[:200].encode('utf-8'), 'text/plain; charset=utf-8')
+    ct = r.headers.get('Content-Type', 'application/octet-stream')
+    ex = {'X-Fx-Status': str(r.status_code), 'X-Fx-Url': r.url, 'Access-Control-Expose-Headers': 'X-Fx-Status, X-Fx-Url',
+          'Cache-Control': 'no-store'}
+    body = r.content
+    if not post and (body[:7] == b'#EXTM3U' or 'mpegurl' in ct.lower()):
+        body = _fx_m3u8(r.text, r.url, f'/media/fx?t={tok}&u=').encode('utf-8')
+        ct = 'application/vnd.apple.mpegurl'
+    _send(h, 200 if post else r.status_code, body, ct, ex)
+
+
+def _frame(h, url, resolve=False):
+    import web_mode
+    if not _frame_host(url) or not _public_host(url):
+        _send(h, 400, b'bad url', 'text/plain')
+        return
+    try:
+        r = _session().get(url, headers=src_headers(FRAME_SRC[_frame_host(url)], url), timeout=(10, 20))
+    except requests.RequestException as e:
+        _send(h, 502, str(e)[:200].encode('utf-8'), 'text/plain; charset=utf-8')
+        return
+    if r.status_code != 200 or not _frame_host(r.url):
+        _send(h, 502, f'HTTP {r.status_code}'.encode(), 'text/plain')
+        return
+    r.encoding = r.encoding or 'utf-8'
+    _send(h, 200, _frame_clean(r.text, r.url, web_mode.px_token(), resolve).encode('utf-8'), 'text/html; charset=utf-8', {'Cache-Control': 'no-cache'})
 
 
 def _proxy(h, src, url, seg='', key='', hlsjs=False):

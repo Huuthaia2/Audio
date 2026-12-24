@@ -1,0 +1,1202 @@
+// ==UserScript==
+// @name         SubViet — phụ đề Việt tự động cho mọi trang video
+// @namespace    thai.subviet
+// @version      2.6.0
+// @description  Chạy ở mọi trang có video: tự lấy mã phim, tìm phụ đề trên subtitlecat.com, tải bản tiếng Anh rồi dịch dần sang tiếng Việt bằng Google (không dính 429), vẽ overlay đè lên player — bám theo tua, chạy cả fullscreen, chuyển được Việt / Gốc / Cả hai. Có nút đọc to tiếng Việt (TTS) và tự thay từ.
+// @author       Thai
+// @match        *://*/*
+// @exclude      *://*.google.*/*
+// @exclude      *://*.youtube.com/*
+// @exclude      *://*.facebook.com/*
+// @exclude      *://*.netflix.com/*
+// @exclude      *://*.tiktok.com/*
+// @exclude      *://*.twitch.tv/*
+// @exclude      *://*.instagram.com/*
+// @exclude      *://*.twitter.com/*
+// @exclude      *://*.x.com/*
+// @exclude      *://*.reddit.com/*
+// @exclude      *://*.github.com/*
+// @exclude      *://*.bing.com/*
+// @exclude      *://localhost/*
+// @grant        GM_xmlhttpRequest
+// @grant        GM_setValue
+// @grant        GM_getValue
+// @grant        GM_deleteValue
+// @grant        GM_addStyle
+// @connect      subtitlecat.com
+// @connect      translate.googleapis.com
+// @connect      translate-pa.googleapis.com
+// @connect      simplytranslate.org
+// @connect      api.mymemory.translated.net
+// @connect      translate.google.com
+// @run-at       document-idle
+// ==/UserScript==
+
+/* Chạy ở mọi trang nhưng chỉ "thức dậy" khi thấy thẻ <video> đủ lớn ⇒ trang không có video thì
+   không hiện gì, không tốn gì. Trang nào phiền thì thêm 1 dòng @exclude ở trên. */
+
+(function () {
+    'use strict';
+
+    const SC = 'https://www.subtitlecat.com/';
+    const LOG = (...a) => console.log('%c[SubViet]', 'color:#ffd400', ...a);
+
+    // ---------------------------------------------------------------- state
+    const st = {
+        code: null,          // mã phim, vd SNOS-384
+        cues: [],            // [{s,e,t}]
+        cands: [],           // kết quả tìm được trên subtitlecat
+        picked: -1,
+        video: null,
+        offset: 0,           // giây, lệch tiếng/hình
+        scale: 1,            // cỡ chữ
+        pos: 4,              // % cách đáy video
+        mode: 'vi',          // vi | src | both
+        label: '',           // nguồn: bản Việt có sẵn hay Google dịch
+        hasSrc: false,       // có kèm bản gốc để chuyển qua lại không
+        lazy: true,          // dịch dần theo chỗ đang xem thay vì dịch cả phim một lúc
+        eng: 'auto',         // nguồn dịch: auto | gweb | google | iciba | mymemory
+        on: true,
+        tts: false,          // đọc to câu tiếng Việt
+        ttsVol: 1,           // âm lượng giọng đọc 0..1
+        ttsRate: 1.2,        // tốc độ đọc cơ bản (câu dài sẽ tự đọc nhanh hơn)
+        duck: true,          // giảm tiếng phim khi đang đọc
+        busy: false,
+        status: 'Chưa tìm',
+    };
+
+    // --------------------------------------------------------------- lưu trữ
+    const gGet = (k, d) => { try { return GM_getValue(k, d); } catch (e) { return d; } };
+    const gSet = (k, v) => { try { GM_setValue(k, v); } catch (e) { } };
+
+    st.scale = gGet('cfg:scale', 1);
+    st.on = gGet('cfg:on', true);
+    st.pos = gGet('cfg:pos', 4);
+    st.mode = gGet('cfg:mode', 'vi');
+    st.lazy = gGet('cfg:lazy', true);
+    st.eng = gGet('cfg:eng', 'auto');
+    // bản cũ ai chọn cứng "Google" (cổng gtx, giờ hay bị chặn) ⇒ chuyển về Tự động (Google web đứng đầu)
+    if (gGet('cfg:engMig', 0) < 1) { if (st.eng === 'google') { st.eng = 'auto'; gSet('cfg:eng', 'auto'); } gSet('cfg:engMig', 1); }
+    st.tts = gGet('cfg:tts', false);
+    st.ttsVol = gGet('cfg:ttsVol', 1);
+    st.ttsRate = gGet('cfg:ttsRate', 1.2);
+    st.duck = gGet('cfg:duck', true);
+
+    // ------------------------------------------------------------ http (GM)
+    function req(opt) {
+        return new Promise((res, rej) => {
+            GM_xmlhttpRequest(Object.assign({
+                timeout: 30000,
+                onload: r => (r.status >= 200 && r.status < 400) ? res(r) : rej(new Error('HTTP ' + r.status)),
+                onerror: () => rej(new Error('lỗi mạng')),
+                ontimeout: () => rej(new Error('quá hạn')),
+            }, opt));
+        });
+    }
+
+    const getText = url => req({ method: 'GET', url }).then(r => r.responseText);
+
+    // Tải file sub: thử UTF-8, hỏng nhiều ký tự thì thử Shift-JIS rồi windows-1252
+    async function getSub(url) {
+        const r = await req({ method: 'GET', url, responseType: 'arraybuffer' });
+        const buf = r.response;
+        const tryDec = enc => { try { return new TextDecoder(enc, { fatal: false }).decode(buf); } catch (e) { return ''; } };
+        let txt = tryDec('utf-8');
+        const bad = s => (s.match(/�/g) || []).length;
+        if (bad(txt) > 5) {
+            for (const enc of ['shift_jis', 'big5', 'gbk', 'windows-1252']) {
+                const alt = tryDec(enc);
+                if (alt && bad(alt) < bad(txt)) txt = alt;
+            }
+        }
+        return txt;
+    }
+
+    // ------------------------------------------------------------- mã phim
+    const BAD_WORD = /^(video|movie|watch|page|part|vol|hd|fhd|uncensored|mosaic|reducing|leak|censored|sub|vi|en|ja)$/i;
+
+    function findCode() {
+        const pools = [
+            decodeURIComponent(location.pathname + ' ' + location.search),
+            document.title || '',
+            (document.querySelector('h1') || {}).textContent || '',
+        ];
+        // Player nằm trong iframe thì URL của iframe chỉ là mã nội bộ ⇒ lấy mã phim từ trang cha
+        if (window.top !== window.self) {
+            if (document.referrer) {
+                try { pools.unshift(decodeURIComponent(document.referrer)); } catch (e) { pools.unshift(document.referrer); }
+            }
+            try { if (window.top.document) pools.push(window.top.document.title || ''); } catch (e) { /* khác domain */ }
+        }
+        const re = /\b([a-z]{2,6})[-_\s]?(\d{2,5})\b/gi;
+        for (const pool of pools) {
+            let m;
+            re.lastIndex = 0;
+            while ((m = re.exec(pool))) {
+                if (BAD_WORD.test(m[1])) continue;
+                return (m[1] + '-' + m[2]).toUpperCase();
+            }
+        }
+        return null;
+    }
+
+    // --------------------------------------------------------- subtitlecat
+    const parseHtml = html => new DOMParser().parseFromString(html, 'text/html');
+
+    async function scSearch(code) {
+        const html = await getText(SC + 'index.php?search=' + encodeURIComponent(code));
+        const doc = parseHtml(html);
+        const want = code.replace(/[-_\s]/g, '').toLowerCase();
+        const out = [];
+        doc.querySelectorAll('table.sub-table tbody tr').forEach(tr => {
+            const a = tr.querySelector('td a[href*="subs/"]');
+            if (!a) return;
+            const title = (a.textContent || '').trim();
+            if (!title.replace(/[-_\s]/g, '').toLowerCase().includes(want)) return;
+            const nums = [...tr.querySelectorAll('.sub-table__metric-value')].map(e => parseInt(e.textContent, 10) || 0);
+            const from = (tr.querySelector('td') || {}).textContent || '';
+            const norm = title.replace(/[-_\s]/g, '').toLowerCase();
+            const good = !!tr.querySelector('.sub-table__stars span');
+            const langs = nums[2] || 0, dls = nums[1] || 0;
+
+            // Bản gốc vốn là tiếng Anh là ngon nhất (khỏi dịch chuyền); rồi tới tiếng Nhật; tiếng Trung tệ nhất
+            let score = 0;
+            if (norm === want) score += 100;
+            else if (norm.startsWith(want)) score += 40;
+            if (/from English/i.test(from) || /\b(eng|en)\b/i.test(title)) score += 35;
+            else if (/from Japanese/i.test(from)) score += 25;
+            if (good) score += 15;
+            if (langs >= 5) score += 10;
+            score += Math.min(10, dls / 20);
+
+            out.push({ title, url: new URL(a.getAttribute('href'), SC).href, langs, dls, good, score });
+        });
+        out.sort((a, b) => b.score - a.score);
+        return out;
+    }
+
+    // Trả mọi đường có thể dùng: bản tiếng Anh, bản Việt có sẵn, bản gốc
+    async function scDetail(pageUrl) {
+        const html = await getText(pageUrl);
+        const doc = parseHtml(html);
+        const abs = el => (el && el.getAttribute('href')) ? new URL(el.getAttribute('href'), SC).href : null;
+
+        const enUrl = abs(doc.querySelector('#download_en'));
+        const viUrl = abs(doc.querySelector('#download_vi'));
+
+        // nút "Translate" chứa sẵn tên file gốc + thư mục ⇒ lấy được bản gốc chưa qua dịch
+        let origUrl = null;
+        const m = html.match(/translate_from_server_folder\('[^']*',\s*'([^']+)',\s*'([^']+)'\)/);
+        if (m) origUrl = new URL(m[2].replace(/\/$/, '') + '/' + m[1], SC).href;
+        if (!origUrl) origUrl = abs(doc.querySelector('#download_ja')) || abs(doc.querySelector('a[href$=".srt"]'));
+
+        return { enUrl, viUrl, origUrl };
+    }
+
+    // ---------------------------------------------------------------- SRT
+    function cleanLine(s) {
+        return s.replace(/<[^>]+>/g, '')
+            .replace(/\{\\[^}]*\}/g, '')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+            .trim();
+    }
+
+    function parseSrt(txt) {
+        const t = txt.replace(/^﻿/, '').replace(/\r/g, '');
+        const out = [];
+        for (const blk of t.split(/\n{2,}/)) {
+            const lines = blk.split('\n').filter(l => l.trim() !== '');
+            if (!lines.length) continue;
+            let i = /^\d+$/.test(lines[0].trim()) ? 1 : 0;
+            const m = (lines[i] || '').match(/(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})/);
+            if (!m) continue;
+            const s = +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000;
+            const e = +m[5] * 3600 + +m[6] * 60 + +m[7] + +m[8] / 1000;
+            const body = lines.slice(i + 1).map(cleanLine).filter(Boolean).join('\n');
+            if (body) out.push({ s, e: Math.max(e, s + 0.3), t: body });
+        }
+        out.sort((a, b) => a.s - b.s);
+        return out;
+    }
+
+    // ------------------------------------------------------------- dịch máy
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    // Google nuốt chữ: bản dịch ngắn bất thường so với gốc ⇒ giữ nguyên gốc (bẫy đã dính ở Local Cinema)
+    const trBad = (src, out) => !out || (src.length > 15 && out.length < src.length * 0.5);
+
+    const BLOCKED = Symbol('blocked');
+
+    // iciba / MyMemory hay "dịch" ra tiếng Anh thay vì tiếng Việt ⇒ kiểm tra: phần lớn dòng phải có dấu tiếng Việt
+    const VI_CH = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹáàãéèíìóòõúùý]/i;
+    const letters = s => (s || '').replace(/[^\p{L}]/gu, '').length;
+    function viOk(src, out) {
+        const s = src.split('\n'), o = String(out).split('\n');
+        let n = 0, ok = 0;
+        o.forEach((l, i) => { if (letters(s[i]) < 6) return; n++; if (VI_CH.test(l)) ok++; });
+        return n === 0 || ok / n >= 0.5;
+    }
+
+    // ----- các nguồn dịch. Mỗi hàm trả chuỗi đã dịch (giữ nguyên số dòng) hoặc BLOCKED -----
+
+    // Google "web": cổng mà nút "Dịch trang này" của Chrome dùng (translate-pa, key te_lib — giống script _dịch).
+    // Hạn mức riêng, rộng hơn hẳn cổng gtx nên gtx bị chặn mà cổng này vẫn chạy. Gửi MẢNG câu ⇒ số dòng luôn khớp.
+    const escHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const decEnt = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e) => {
+        e = e.toLowerCase();
+        if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+        return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }[e];
+    });
+    async function gwebTr(text) {
+        const items = text.split('\n').map(escHtml);
+        try {
+            const r = await req({
+                method: 'POST',
+                url: 'https://translate-pa.googleapis.com/v1/translateHtml',
+                headers: { 'Content-Type': 'application/json+protobuf', 'X-Goog-API-Key': 'AIzaSyATBXajvzQLTDHEQbcpq0Ihe0vWDHmO520' },
+                data: JSON.stringify([[items, 'auto', 'vi'], 'te_lib']),
+            });
+            const out = JSON.parse(r.responseText)[0];
+            if (!Array.isArray(out) || out.length !== items.length) return BLOCKED;
+            return out.map(h => decEnt(String(h || '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()).join('\n');
+        } catch (e) { LOG('Google web lỗi (chưa cấp quyền translate-pa.googleapis.com?)', e.message); return BLOCKED; }
+    }
+
+    // iciba (Kim Sơn, TQ) qua cổng SimplyTranslate. Dịch được cả dòng lẫn ngôn ngữ khác trong lô.
+    async function icibaTr(text) {
+        try {
+            const r = await req({
+                method: 'GET',
+                url: 'https://simplytranslate.org/api/translate/?engine=iciba&from=auto&to=vi&text=' + encodeURIComponent(text),
+            });
+            const j = JSON.parse(r.responseText);
+            const t = j && j.translated_text;
+            return (typeof t === 'string' && t.trim()) ? t : BLOCKED;
+        } catch (e) { return BLOCKED; }
+    }
+
+    // MyMemory: hạn mức thấp (~5000 ký tự/ngày) ⇒ chỉ dùng khi hai nguồn kia chết
+    const MM_LANG = { cjk: 'ja', ko: 'ko', th: 'th', cyr: 'ru', latin: 'en' };
+    async function mymemoryTr(text, tries, srcKind) {
+        try {
+            const pair = (MM_LANG[srcKind] || 'en') + '|vi';
+            const r = await req({
+                method: 'GET',
+                url: 'https://api.mymemory.translated.net/get?langpair=' + pair + '&q=' + encodeURIComponent(text),
+            });
+            const j = JSON.parse(r.responseText);
+            const t = (j.responseData && j.responseData.translatedText) || '';
+            if (!t || /MYMEMORY WARNING|QUOTA/i.test(t)) return BLOCKED;
+            return t.normalize ? t.normalize('NFC') : t;   // MyMemory trả dấu tổ hợp
+        } catch (e) { return BLOCKED; }
+    }
+
+    const ENGINES = {
+        gweb: { ten: 'Google web', max: 4500, items: 200, fast: true, tr: t => gwebTr(t) },
+        google: { ten: 'Google', max: 3000, tr: (t, tr) => gtx(t, tr) },
+        iciba: { ten: 'iciba', max: 1500, tr: t => icibaTr(t) },
+        mymemory: { ten: 'MyMemory', max: 450, tr: (t, tr, k) => mymemoryTr(t, tr, k) },
+    };
+    const ORDER = ['gweb', 'google', 'iciba', 'mymemory'];
+    let curIdx = 0;
+
+    const curEng = () => (st.eng === 'auto' ? ORDER[curIdx] : st.eng);
+    const curMax = () => ENGINES[curEng()].max;
+
+    // Chuỗi dài hơn hạn mức của nguồn ⇒ cắt theo dòng rồi nối lại, số dòng không đổi
+    async function trWith(name, text, tries, kind) {
+        const E = ENGINES[name];
+        if (text.length <= E.max) return E.tr(text, tries, kind);
+        const lines = text.split('\n'), out = [];
+        let buf = [], len = 0;
+        const run = async () => {
+            if (!buf.length) return true;
+            const r = await E.tr(buf.join('\n'), tries, kind);
+            if (r === BLOCKED) return false;
+            const p = String(r).split('\n');
+            if (p.length !== buf.length) return false;
+            out.push(...p); buf = []; len = 0; return true;
+        };
+        for (const l of lines) {
+            if (len + l.length > E.max && buf.length) { if (!await run()) return BLOCKED; }
+            buf.push(l); len += l.length + 1;
+        }
+        if (!await run()) return BLOCKED;
+        return out.join('\n');
+    }
+
+    // Nguồn đang dùng chết ⇒ tự sang nguồn kế (chỉ khi để "Tự động")
+    let switchedAt = 0;
+    async function trChunk(text, tries, kind) {
+        // đã lùi xuống nguồn dự phòng ⇒ 2 phút sau thử lại Google web (vd vừa cấp quyền @connect xong)
+        if (st.eng === 'auto' && curIdx > 0 && Date.now() - switchedAt > 120000) { curIdx = 0; switchedAt = Date.now(); }
+        const list = st.eng === 'auto'
+            ? ORDER.slice(curIdx).concat(ORDER.slice(0, curIdx))
+            : [st.eng];
+        for (const name of list) {
+            let r = await trWith(name, text, tries, kind);
+            if (r !== BLOCKED && name !== 'gweb' && name !== 'google' && !viOk(text, r)) {
+                LOG(ENGINES[name].ten + ' trả về không phải tiếng Việt — bỏ', r.slice(0, 80));
+                r = BLOCKED;
+            }
+            if (r !== BLOCKED) {
+                if (st.eng === 'auto' && name !== ORDER[curIdx]) {
+                    curIdx = ORDER.indexOf(name);
+                    switchedAt = Date.now();
+                    LOG('chuyển sang nguồn ' + ENGINES[name].ten);
+                    renderPanel();            // cập nhật nhãn "Tự động (…)" cho khỏi hiểu nhầm
+                }
+                return r;
+            }
+            if (st.eng !== 'auto') { setStatus(ENGINES[name].ten + ' không dịch được — đổi "Dịch" sang Tự động'); return BLOCKED; }
+            setStatus(ENGINES[name].ten + ' không dùng được, thử nguồn khác…');
+        }
+        if (st.eng === 'auto') setStatus('Mọi nguồn dịch đều lỗi — xem Tampermonkey đã cho phép translate-pa.googleapis.com chưa');
+        return BLOCKED;
+    }
+
+    async function gtx(text, tries) {
+        tries = tries || 3;
+        for (let i = 0; i < tries; i++) {
+            let blocked = false;
+            try {
+                const r = await req({
+                    method: 'POST',
+                    url: 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=vi&dt=t',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                    data: 'q=' + encodeURIComponent(text),
+                });
+                // Bị chặn thì Google trả trang HTML "sorry" (qua 302) chứ không phải lỗi HTTP
+                try { const j = JSON.parse(r.responseText); return (j[0] || []).map(x => x[0] || '').join(''); }
+                catch (e) { blocked = true; }
+            } catch (e) {
+                blocked = String(e.message).includes('429');
+                if (!blocked) await sleep(1000 * (i + 1));
+            }
+            if (blocked) {
+                if (i === tries - 1) return BLOCKED;
+                setStatus('Google chặn tạm, nghỉ 45s rồi thử lại…');
+                await sleep(45000);
+            }
+        }
+        return BLOCKED;
+    }
+
+    // Gộp nhiều dòng bằng \n cho ít request (đỡ bị Google chặn IP); lệch số dòng ⇒ dịch lại từng dòng của lô đó
+    // idxs = chỉ số các dòng cần dịch (bỏ qua dòng đã dịch rồi, phục vụ nút "Dịch tiếp")
+    async function translateLines(lines, idxs, onProgress, tries) {
+        const res = new Array(lines.length);
+
+        // Bản "tiếng Anh" của SubtitleCat hay sót vài dòng còn nguyên tiếng Nhật. Google nhận 1 ngôn ngữ
+        // cho cả lô ⇒ dòng Nhật lẫn trong lô tiếng Anh sẽ bị trả nguyên văn. Phải chia lô theo hệ chữ.
+        const scriptOf = s =>
+            /[぀-ヿ一-鿿]/.test(s) ? 'cjk' :
+                /[가-힯]/.test(s) ? 'ko' :
+                    /[฀-๿]/.test(s) ? 'th' :
+                        /[Ѐ-ӿ]/.test(s) ? 'cyr' : 'latin';
+
+        const groups = {};
+        idxs.forEach(i => { const k = scriptOf(lines[i]); (groups[k] = groups[k] || []).push(i); });
+
+        const lim = curMax();
+        const batches = [];
+        for (const k of Object.keys(groups)) {
+            let cur = [], len = 0;
+            for (const i of groups[k]) {
+                cur.push(i); len += lines[i].length + 1;
+                if (len > lim || cur.length >= (ENGINES[curEng()].items || 80)) { batches.push({ k, idx: cur }); cur = []; len = 0; }
+            }
+            if (cur.length) batches.push({ k, idx: cur });
+        }
+
+        let done = 0;
+        for (const bt of batches) {
+            const b = bt.idx;
+            const src = b.map(i => lines[i].replace(/\n/g, ' '));
+            const out = await trChunk(src.join('\n'), tries, bt.k);
+            if (out === BLOCKED) return { res, done, blocked: true };
+
+            const parts = out == null ? null : out.split('\n');
+            if (!parts || parts.length !== src.length) {
+                for (let k = 0; k < src.length; k++) {
+                    const one = await trChunk(src[k], tries, bt.k);
+                    if (one === BLOCKED) return { res, done, blocked: true };
+                    res[b[k]] = trBad(src[k], one) ? lines[b[k]] : String(one).trim();
+                    done++;
+                    await sleep(120);
+                }
+            } else {
+                b.forEach((idx, k) => {
+                    const o = (parts[k] || '').trim();
+                    res[idx] = trBad(src[k], o) ? lines[idx] : o;
+                });
+                done += b.length;
+            }
+            onProgress && onProgress(done, idxs.length);
+            if (!ENGINES[curEng()].fast) await sleep(250);   // Google web chịu tải tốt ⇒ khỏi nghỉ
+        }
+        return { res, done, blocked: false };
+    }
+
+    // Gắn câu gốc (c.o) vào từng dòng để chuyển qua lại Việt / Gốc
+    function mergeSrc(cues, src) {
+        if (!src || !src.length) return false;
+        if (src.length === cues.length) { cues.forEach((c, i) => { c.o = src[i].t; }); return true; }
+        let j = 0, hit = 0;
+        for (const c of cues) {               // không khớp số dòng ⇒ ghép theo đoạn chồng lấn nhiều nhất
+            while (j < src.length - 1 && src[j].e < c.s) j++;
+            let best = null, bi = 0;
+            for (let k = j; k < src.length && src[k].s <= c.e; k++) {
+                const ov = Math.min(c.e, src[k].e) - Math.max(c.s, src[k].s);
+                if (ov > bi) { bi = ov; best = src[k]; }
+            }
+            if (best) { c.o = best.t; hit++; }
+        }
+        return hit > cues.length * 0.5;
+    }
+
+    // ------------------------------------------------------------ quy trình
+    function cacheKey(code) { return 'cues2:' + code; }
+
+    async function loadForCode(code, forceIdx) {
+        if (st.busy) return;
+        st.busy = true;
+        try {
+            st.code = code;
+            st.offset = gGet('off:' + code, 0);
+
+            if (forceIdx == null) {
+                const cached = gGet(cacheKey(code), null);
+                if (cached && cached.cues && cached.cues.length) {
+                    st.cues = cached.cues;
+                    st.label = cached.label || '';
+                    st.hasSrc = !!cached.hasSrc;
+                    // bản lưu cũ có dòng bị nguồn dự phòng trả tiếng Anh ⇒ đánh dấu chưa dịch để dịch lại
+                    let bad = 0;
+                    if (/^Google/.test(st.label)) st.cues.forEach(c => {
+                        if (c.d && c.o && letters(c.o) >= 6 && !VI_CH.test(c.t)) { c.t = c.o; c.d = 0; bad++; }
+                    });
+                    if (bad) { LOG('dịch lại ' + bad + ' dòng còn tiếng Anh trong bản lưu'); save(); }
+                    showProgress(bad ? 'dịch lại ' + bad + ' dòng lỗi' : 'đã lưu sẵn');
+                    setTimeout(kickLazy, 0);
+                    return;
+                }
+            }
+
+            setStatus('Đang tìm ' + code + '…');
+            if (!st.cands.length) st.cands = await scSearch(code);
+            if (!st.cands.length) { setStatus('Không thấy sub cho ' + code); return; }
+
+            const idx = forceIdx == null ? 0 : forceIdx;
+            st.picked = idx;
+            const c = st.cands[idx];
+            setStatus('Mở ' + c.title + '…');
+            const d = await scDetail(c.url);
+
+            // Ưu tiên bản tiếng Anh rồi tự dịch; không có mới dùng bản Việt có sẵn; cuối cùng là bản gốc
+            let cues = [], label = '', hasSrc = false;
+            const trUrl = d.enUrl || (d.viUrl ? null : d.origUrl);
+
+            if (trUrl) {
+                setStatus(d.enUrl ? 'Tải bản tiếng Anh…' : 'Tải bản gốc…');
+                const srcCues = parseSrt(await getSub(trUrl));
+                if (!srcCues.length) { setStatus('File sub rỗng/hỏng'); return; }
+                // Hiện sub gốc ngay, dịch cuốn chiếu theo chỗ đang xem (vòng lazyTick) ⇒ không bị Google chặn
+                cues = srcCues.map(x => ({ s: x.s, e: x.e, t: x.t, o: x.t, d: 0 }));
+                hasSrc = true;
+                label = d.enUrl ? 'Google dịch từ bản tiếng Anh' : 'Google dịch từ bản gốc';
+            } else if (d.viUrl) {
+                setStatus('Không có bản tiếng Anh — tải bản Việt có sẵn…');
+                cues = parseSrt(await getSub(d.viUrl));
+                cues.forEach(c => { c.d = 1; });   // đã là tiếng Việt, không cần dịch
+                label = 'Bản Việt có sẵn trên SubtitleCat';
+                if (d.origUrl) {
+                    try { hasSrc = mergeSrc(cues, parseSrt(await getSub(d.origUrl))); } catch (e) { LOG('không lấy được bản gốc', e); }
+                }
+            } else { setStatus('Trang sub không có file tải được'); return; }
+
+            if (!cues.length) { setStatus('Không đọc được dòng nào'); return; }
+            st.cues = cues; st.label = label; st.hasSrc = hasSrc;
+            save();
+            showProgress();
+            setTimeout(kickLazy, 0);
+        } catch (e) {
+            setStatus('Lỗi: ' + e.message);
+            LOG(e);
+        } finally {
+            st.busy = false;
+            renderPanel();
+        }
+    }
+
+    function save() {
+        if (st.code) gSet(cacheKey(st.code), { cues: st.cues, label: st.label, hasSrc: st.hasSrc });
+    }
+    let saveTimer = null;
+    const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 4000); };
+
+    const doneCount = () => st.cues.reduce((n, c) => n + (c.d ? 1 : 0), 0);
+
+    function showProgress(extra) {
+        if (!st.cues.length) return;
+        const n = doneCount();
+        setStatus(n + '/' + st.cues.length + ' dòng · dịch bằng ' + ENGINES[curEng()].ten
+            + (extra ? ' · ' + extra : ''));
+    }
+
+    // ------------------------------------------------- dịch cuốn chiếu (lazy)
+    // Nguồn chậm/dễ bị chặn (gtx, iciba…): chỉ dịch các câu sắp tới (LEAD giây), mỗi lần 1 lô nhỏ ⇒ không dính 429.
+    // Nguồn nhanh (Google web): lô to, dịch cả phim — bắt đầu từ chỗ đang xem rồi vòng lại phần đầu.
+    const LEAD = 300, LOT = 25, LOT_FAST = 200;
+    let lazyBusy = false, lazyWait = 0;
+
+    function nextBatch() {
+        const v = st.video;
+        const now = (v && isFinite(v.currentTime)) ? v.currentTime + st.offset : 0;
+        const fast = !!ENGINES[curEng()].fast;
+        const lot = fast ? LOT_FAST : LOT;
+        const pick = [];
+        let start = st.cues.findIndex(c => c.e >= now - 5);
+        if (start < 0) start = st.cues.length;
+        for (let i = start; i < st.cues.length && pick.length < lot; i++) {
+            const c = st.cues[i];
+            if (c.d) continue;
+            if (!fast && c.s > now + LEAD) break;   // nguồn chậm: đủ xa rồi, để dành
+            pick.push(i);
+        }
+        if (fast) for (let i = 0; i < start && pick.length < lot; i++) if (!st.cues[i].d) pick.push(i);   // phần đã xem qua
+        return pick;
+    }
+
+    async function lazyTick() {
+        if (!st.lazy || lazyBusy || st.busy || !st.hasSrc || !st.cues.length) return;
+        if (Date.now() < lazyWait) return;
+        const pick = nextBatch();
+        if (!pick.length) return;                 // đã dịch đủ ⇒ nghỉ, không tốn request
+        lazyBusy = true;
+        try {
+            const lines = st.cues.map(c => c.o || c.t);
+            const tr = await translateLines(lines, pick, null, 1);   // lazy: hỏng thì thôi, lát thử lại
+            pick.forEach(i => { if (tr.res[i]) { st.cues[i].t = tr.res[i]; st.cues[i].d = 1; } });
+            if (tr.blocked) {
+                lazyWait = Date.now() + 90000;
+                showProgress('nguồn dịch bị chặn tạm, tự thử lại sau 90s');
+            } else {
+                lazyWait = Date.now() + (ENGINES[curEng()].fast ? 0 : 1000);
+                lastText = ''; draw(); saveSoon(); showProgress(doneCount() < st.cues.length ? 'đang dịch' : 'xong');
+                if (ENGINES[curEng()].fast) setTimeout(lazyTick, 0);    // nhanh thì chạy lô kế luôn
+            }
+        } catch (e) { lazyWait = Date.now() + 15000; LOG(e); }
+        finally { lazyBusy = false; }
+    }
+    // vừa tải sub / vừa tua ⇒ dịch ngay chỗ đó, khỏi chờ nhịp 1,5s
+    const kickLazy = () => { if (Date.now() >= lazyWait - 85000) lazyWait = 0; setTimeout(lazyTick, 0); };
+
+    // Dịch hết cả phim ngay (dồn request, dễ bị chặn — chỉ dùng khi muốn tải sẵn để xem offline)
+    async function translateAll() {
+        if (st.busy || !st.cues.length) return;
+        st.busy = true;
+        try {
+            const lines = st.cues.map(c => c.o || c.t);
+            const idxs = st.cues.map((c, i) => c.d ? -1 : i).filter(i => i >= 0);
+            if (!idxs.length) { showProgress('đã dịch hết'); return; }
+            const tr = await translateLines(lines, idxs, (a, b) => setStatus('Đang dịch ' + a + '/' + b + '…'));
+            idxs.forEach(i => { if (tr.res[i]) { st.cues[i].t = tr.res[i]; st.cues[i].d = 1; } });
+            save(); lastText = '';
+            showProgress(tr.blocked ? 'Google chặn — phần còn lại sẽ dịch dần khi xem' : 'xong');
+        } catch (e) { setStatus('Lỗi: ' + e.message); }
+        finally { st.busy = false; renderPanel(); }
+    }
+
+    // ------------------------------------------------------- thay từ
+    // Người dùng tự đặt: mỗi dòng "từ cũ => từ mới" (dùng được =>, -> hoặc =). Áp lên chữ Việt lúc hiện + lúc đọc,
+    // không sửa vào cache ⇒ đổi danh sách lúc nào cũng có hiệu lực ngay, xoá dòng là về như cũ.
+    st.repl = gGet('cfg:repl', '');
+    let replRules = [];
+    function compileRepl() {
+        replRules = [];
+        for (const raw of st.repl.split('\n')) {
+            const l = raw.trim();
+            if (!l || l.startsWith('#')) continue;
+            const m = l.match(/^(.+?)\s*(?:=>|->|=)\s*(.*)$/);
+            if (!m || !m[1].trim()) continue;
+            const from = m[1].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+            try {
+                // ranh giới từ kiểu Unicode (\b không hiểu chữ có dấu)
+                replRules.push({ re: new RegExp('(?<![\\p{L}\\p{N}])' + from + '(?![\\p{L}\\p{N}])', 'giu'), to: m[2].trim() });
+            } catch (e) { LOG('luật thay từ hỏng: ' + l); }
+        }
+    }
+    compileRepl();
+    function fixVi(s) {
+        if (!s || !replRules.length) return s;
+        for (const r of replRules) {
+            s = s.replace(r.re, w => {
+                // giữ kiểu viết hoa chữ đầu của từ gốc (đầu câu)
+                const up = w[0] !== w[0].toLowerCase();
+                return up && r.to ? r.to[0].toUpperCase() + r.to.slice(1) : r.to;
+            });
+        }
+        return s.replace(/[ \t]{2,}/g, ' ').trim();
+    }
+
+    // ------------------------------------------------------- đọc to (TTS)
+    // CHỈ MỘT GIỌNG: luôn dùng giọng Google tiếng Việt.
+    //  - Bỏ giọng có sẵn của máy: Edge hay tự rơi về giọng offline (Microsoft An) khi giọng Online chập chờn
+    //    ⇒ câu này giọng HoaiMy, câu kia giọng máy — chính là lỗi "2 loại giọng".
+    //  - Tăng tốc bằng <audio> có preservesPitch (giữ cao độ). Bản cũ tăng tốc bằng WebAudio làm giọng the thé
+    //    như người khác. Trang chặn <audio> blob (CSP) thì mới dùng WebAudio và đọc đúng tốc độ 1x.
+    //  - Nhiều khung/tab cùng chạy script ⇒ khoá chung qua GM storage, chỉ một nơi được đọc.
+    const tts = { cue: null, el: null, ctx: null, gain: null, src: null, noEl: false, token: 0, cache: new Map(), duck: null };
+    const TTS_ID = Math.random().toString(36).slice(2);
+
+    function audioCtx() {
+        if (!tts.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            tts.ctx = new AC();
+            tts.gain = tts.ctx.createGain();
+            tts.gain.gain.value = st.ttsVol;
+            tts.gain.connect(tts.ctx.destination);
+        }
+        if (tts.ctx.state === 'suspended') tts.ctx.resume().catch(() => { });
+        return tts.ctx;
+    }
+    // Trình duyệt chỉ cho phát tiếng sau khi người dùng bấm gì đó ⇒ bấm play phim là mở khoá luôn
+    addEventListener('pointerdown', () => { if (st.tts && tts.ctx && tts.ctx.state === 'suspended') tts.ctx.resume().catch(() => { }); }, true);
+
+    // Tải mp3 qua GM (khỏi vướng CORS), giữ cả blob URL (cho <audio>) lẫn bytes (cho WebAudio)
+    function gTts(text) {
+        if (tts.cache.has(text)) return tts.cache.get(text);
+        const p = req({
+            method: 'GET', responseType: 'arraybuffer',
+            url: 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=' + encodeURIComponent(text.slice(0, 200)),
+        }).then(r => ({ ab: r.response, url: URL.createObjectURL(new Blob([r.response], { type: 'audio/mpeg' })) }));
+        p.catch(() => tts.cache.delete(text));
+        tts.cache.set(text, p);
+        if (tts.cache.size > 80) {
+            const k = tts.cache.keys().next().value;
+            tts.cache.get(k).then(x => URL.revokeObjectURL(x.url)).catch(() => { });
+            tts.cache.delete(k);
+        }
+        return p;
+    }
+
+    const ttsText = c => fixVi(c.t || '').replace(/\s*\n\s*/g, ' ').trim();
+
+    function duck() {
+        const v = st.video;
+        if (!st.duck || !v || tts.duck) return;
+        tts.duck = { v, orig: v.volume };
+        v.volume = v.volume * 0.3;
+        tts.duck.set = v.volume;
+    }
+    function unduck() {
+        const d = tts.duck;
+        if (!d) return;
+        tts.duck = null;
+        // người dùng tự chỉnh âm lượng trong lúc đọc thì thôi, không trả về mức cũ
+        if (Math.abs(d.v.volume - d.set) < 0.02) d.v.volume = d.orig;
+    }
+
+    function ttsStop() {
+        tts.token++;
+        if (tts.el) { tts.el.onended = null; try { tts.el.pause(); } catch (e) { } tts.el = null; }
+        if (tts.src) { try { tts.src.onended = null; tts.src.stop(); } catch (e) { } tts.src = null; }
+        unduck();
+    }
+
+    // Khoá chung: khung/tab khác vừa đọc trong 4s gần đây thì mình im
+    function ttsLockOk() {
+        const o = gGet('tts:owner', null);
+        if (o && o.id !== TTS_ID && Date.now() - o.t < 4000) return false;
+        gSet('tts:owner', { id: TTS_ID, t: Date.now() });
+        return true;
+    }
+
+    async function ttsSay(cue) {
+        ttsStop();
+        const my = tts.token;
+        const text = ttsText(cue);
+        if (!text || !ttsLockOk()) return;
+        // ~14 ký tự/giây ở tốc độ 1 ⇒ câu dài hơn thời gian hiện thì đọc nhanh lên cho kịp
+        const need = text.length / 14 / Math.max(0.6, cue.e - cue.s);
+        const rate = Math.min(2, Math.max(st.ttsRate, need));
+        const done = () => { if (my === tts.token) { tts.el = null; tts.src = null; unduck(); } };
+
+        let snd;
+        try { snd = await gTts(text); } catch (e) { LOG('TTS Google lỗi', e); return; }
+        if (my !== tts.token) return;              // trong lúc tải đã sang câu khác
+
+        if (!tts.noEl) {
+            const a = new Audio();
+            a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = true;
+            a.src = snd.url;
+            a.volume = st.ttsVol;
+            a.playbackRate = rate;
+            a.onended = done;
+            tts.el = a;
+            duck();
+            try { await a.play(); return; }
+            catch (e) {
+                if (tts.el === a) tts.el = null;
+                unduck();
+                if (e.name === 'NotAllowedError') { LOG('chưa được phát tiếng — bấm vào trang 1 lần'); return; }
+                tts.noEl = true;                    // trang chặn <audio> blob ⇒ chuyển hẳn sang WebAudio
+                LOG('trang chặn <audio>, chuyển sang WebAudio', e);
+                if (my !== tts.token) return;
+            }
+        }
+        try {
+            const ctx = audioCtx();
+            if (!ctx) return;
+            const buf = await ctx.decodeAudioData(snd.ab.slice(0));
+            if (my !== tts.token) return;
+            const s = ctx.createBufferSource();
+            s.buffer = buf;                          // để 1x: tăng tốc ở đây là giọng bị the thé
+            s.connect(tts.gain);
+            s.onended = done;
+            tts.src = s;
+            duck();
+            s.start();
+        } catch (e) { LOG('TTS WebAudio lỗi', e); }
+    }
+
+    // tải trước vài câu sắp tới cho khỏi trễ
+    function ttsPrefetch(cue) {
+        let i = st.cues.indexOf(cue), n = 0;
+        while (++i < st.cues.length && n < 5) {
+            const c = st.cues[i];
+            if (!c.d) break;
+            const t = ttsText(c);
+            if (t) { gTts(t).catch(() => { }); n++; }
+        }
+    }
+
+    function ttsSetVol() {
+        if (tts.el) tts.el.volume = st.ttsVol;
+        if (tts.gain) tts.gain.gain.value = st.ttsVol;
+    }
+
+    // gọi từ draw() mỗi khung hình
+    function ttsCheck(v, cue) {
+        if (!st.tts || !st.on || !v || v.paused || v.seeking || v.ended) {
+            if (tts.cue || tts.el || tts.src) { tts.cue = null; ttsStop(); }
+            return;
+        }
+        if (cue === tts.cue) return;
+        tts.cue = cue;
+        if (!cue || !cue.d) return;                 // khoảng lặng giữa 2 câu: để câu trước đọc nốt; câu chưa dịch thì bỏ
+        if (cue.e - (v.currentTime + st.offset) < 0.5) return;   // tua vào cuối câu, không kịp đọc
+        ttsSay(cue);
+        ttsPrefetch(cue);
+    }
+
+    // --------------------------------------------------------------- giao diện
+    // Tên class đều có tiền tố sv- : trang dùng Bootstrap có luật ".row > * {width:100%}" làm mỗi nút một dòng.
+    // Thêm lớp reset cho button/input/select vì nhiều trang style thẳng lên thẻ.
+    GM_addStyle(`
+    #sv-box{position:fixed;z-index:2147483600;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+    #sv-box .l{max-width:92%;padding:.15em .5em;text-align:center;line-height:1.35;
+      font-family:system-ui,"Segoe UI",Arial,sans-serif;font-weight:600;color:#fff;white-space:pre-wrap;
+      text-shadow:0 0 4px #000,0 0 4px #000,1px 1px 2px #000;background:rgba(0,0,0,.28);border-radius:6px}
+    #sv-box .t2{font-size:.78em;font-weight:500;color:#ffe09a;opacity:.95;margin-top:.1em}
+    #sv-box .t1:empty,#sv-box .t2:empty{display:none}
+    #sv-box .t1.pend{opacity:.6;font-style:italic;font-weight:500}
+
+    #sv-panel{position:fixed;right:12px;top:80px;z-index:2147483601;font:12px/1.3 system-ui,"Segoe UI",Arial,sans-serif;color:#e8e8ea;
+      user-select:none;touch-action:none;display:flex;flex-direction:column;align-items:flex-end;text-align:left;letter-spacing:normal}
+    #sv-panel *{box-sizing:border-box;font-family:inherit;letter-spacing:normal;text-transform:none}
+    #sv-panel button,#sv-panel input,#sv-panel select,#sv-panel textarea{width:auto;max-width:none;min-width:0;height:auto;min-height:0;margin:0;
+      box-shadow:none;float:none;line-height:1.3;font-size:11px;vertical-align:middle}
+
+    #sv-panel .sv-hd{display:flex;align-items:center;gap:6px;cursor:move;background:#ffd400;color:#111;border-radius:8px;padding:4px 6px 4px 10px;font-weight:700;font-size:12px}
+    #sv-panel .sv-hd .sv-x{background:rgba(0,0,0,.12);color:#111;border:0;border-radius:5px;padding:1px 7px;cursor:pointer;font-weight:700;font-size:12px}
+    #sv-panel.min .sv-hd{padding:5px 10px}
+    #sv-panel.min .sv-x,#sv-panel.min .sv-bd{display:none}
+    #sv-panel:not(.min) .sv-hd{border-radius:8px 8px 0 0;width:236px}
+
+    #sv-panel .sv-bd{width:236px;max-height:calc(100vh - 60px);overflow:auto;background:rgba(18,18,20,.94);border:1px solid #3a3a3e;border-top:0;
+      border-radius:0 0 8px 8px;padding:6px 8px 8px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+    #sv-panel .sv-st{font-size:11px;color:#ffd400;word-break:break-word}
+    #sv-panel .sv-src{font-size:10px;color:#9ae6a0;margin-top:1px;word-break:break-word}
+    #sv-panel .sv-r{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;margin:5px 0 0;padding:0}
+    #sv-panel .sv-r>*{flex:0 0 auto;width:auto;max-width:none;padding-left:0;padding-right:0;margin:0}
+    #sv-panel .sv-l{color:#aaa;font-size:11px;white-space:nowrap}
+    #sv-panel .sv-g{flex:1 1 auto;min-width:0}
+    #sv-panel .sv-sep{flex:1 1 auto}
+    #sv-panel button.sv-b{background:#333338;color:#e8e8ea;border:1px solid #47474e;border-radius:5px;padding:2px 7px;cursor:pointer;white-space:nowrap}
+    #sv-panel button.sv-b:hover{background:#45454c}
+    #sv-panel button.sv-b:disabled{opacity:.4;cursor:default}
+    #sv-panel button.sv-b.on{background:#ffd400;color:#111;border-color:#ffd400;font-weight:700}
+    #sv-panel .sv-seg{display:flex;flex:1 1 auto;min-width:0}
+    #sv-panel .sv-seg button.sv-b{flex:1 1 0;border-radius:0;margin-left:-1px;padding:2px 4px}
+    #sv-panel .sv-seg button.sv-b:first-child{border-radius:5px 0 0 5px;margin-left:0}
+    #sv-panel .sv-seg button.sv-b:last-child{border-radius:0 5px 5px 0}
+    #sv-panel input:not([type=range]),#sv-panel select{background:#28282c;color:#e8e8ea;border:1px solid #44444a;border-radius:5px;padding:2px 5px;display:block}
+    #sv-panel input,#sv-panel textarea{user-select:text}
+    #sv-panel input[type=range]{accent-color:#ffd400;padding:0;height:14px;display:block}
+    #sv-panel .sv-hr{height:1px;background:#333;margin:7px 0 2px}
+    #sv-panel textarea{display:block;width:100%;margin-top:5px;background:#28282c;color:#e8e8ea;border:1px solid #44444a;border-radius:5px;padding:4px 5px;resize:vertical}
+    #sv-panel .sv-cur{margin-top:5px;font-size:11px;color:#cde;user-select:text;word-break:break-word}
+    `);
+
+    const box = document.createElement('div');
+    box.id = 'sv-box';
+    box.innerHTML = '<div class="l"><div class="t1"></div><div class="t2"></div></div>';
+    const line = box.querySelector('.l');
+    const t1 = box.querySelector('.t1'), t2 = box.querySelector('.t2');
+
+    // nút SubViet / thanh tiêu đề nằm TRÊN, bảng điều khiển xổ xuống dưới
+    const panel = document.createElement('div');
+    panel.id = 'sv-panel';
+    panel.className = 'min';
+    panel.innerHTML = '<div class="sv-hd"><span class="sv-t">SubViet</span><span class="sv-sep"></span><button class="sv-x" title="Thu nhỏ">—</button></div><div class="sv-bd"></div>';
+    const bd = panel.querySelector('.sv-bd');
+    const hd = panel.querySelector('.sv-hd');
+    // kéo panel đi chỗ khác; tránh đè lên thanh dịch truyện (script _dịch, id mtvi-host)
+    const settlePanel = makeDraggable(panel, hd, 'cfg:panelPos2', { r: 12, t: 80 }, 'mtvi-host');
+    hd.onclick = () => { panel.classList.toggle('min'); settlePanel(); };
+
+    // Kéo thả `el` (position:fixed) bằng `handle`; lưu vị trí theo mép phải/trên vào GM `key`.
+    // Neo theo mép TRÊN ⇒ mở/thu panel thì nút SubViet đứng yên. Kéo < 6px vẫn tính là bấm.
+    // Trả về hàm settle(): ép vào màn hình + né phần tử id `avoidId`.
+    function makeDraggable(el, handle, key, def, avoidId) {
+        const pos = Object.assign({}, def, gGet(key, null));
+        const place = () => { el.style.right = pos.r + 'px'; el.style.top = pos.t + 'px'; el.style.bottom = 'auto'; };
+        const fit = () => {
+            const r = el.getBoundingClientRect();
+            const hh = handle.getBoundingClientRect().height || 26;
+            pos.r = Math.max(0, Math.min(pos.r, innerWidth - r.width));
+            pos.t = Math.max(0, Math.min(pos.t, innerHeight - hh));   // ít nhất thanh tiêu đề còn trong màn hình
+            place();
+        };
+        const settle = () => {
+            fit();
+            const o = document.getElementById(avoidId);
+            if (!o) return;
+            const a = el.getBoundingClientRect(), b = o.getBoundingClientRect();
+            if (!b.width || a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom) return;
+            // đè nhau ⇒ dời xuống dưới cái kia, hết chỗ thì dời lên trên
+            pos.t = b.bottom + 8;
+            if (pos.t + a.height > innerHeight) pos.t = b.top - a.height - 8;
+            fit();
+        };
+        let d = null, moved = false;
+        handle.addEventListener('pointerdown', e => {
+            moved = false;
+            if (e.button !== 0) return;
+            d = { x: e.clientX, y: e.clientY, r: pos.r, t: pos.t, id: e.pointerId };
+        });
+        addEventListener('pointermove', e => {
+            if (!d || e.pointerId !== d.id) return;
+            const dx = e.clientX - d.x, dy = e.clientY - d.y;
+            if (!moved && Math.hypot(dx, dy) < 6) return;
+            moved = true;
+            pos.r = d.r - dx; pos.t = d.t + dy;
+            fit();
+            e.preventDefault();
+        }, true);
+        const end = () => { if (!d) return; d = null; if (moved) { settle(); gSet(key, { r: pos.r, t: pos.t }); } };
+        addEventListener('pointerup', end, true);
+        addEventListener('pointercancel', end, true);
+        // vừa kéo xong thì nuốt cú click để không bấm nhầm (thu/mở panel)
+        handle.addEventListener('click', e => { if (moved) { moved = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+        addEventListener('resize', fit);
+        place();
+        return settle;
+    }
+
+    function setStatus(s) { st.status = s; const el = bd.querySelector('.sv-st'); if (el) el.textContent = s; LOG(s); }
+
+    // ---- mấy hàm dựng giao diện cho gọn
+    function mkEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function mkBtn(txt, fn, o) {
+        o = o || {};
+        const b = mkEl('button', 'sv-b' + (o.on ? ' on' : ''), txt);
+        if (o.title) b.title = o.title;
+        if (o.dis) b.disabled = true;
+        if (o.grow) b.classList.add('sv-g');
+        b.onclick = e => { e.stopPropagation(); fn(); };
+        return b;
+    }
+    const mkLab = txt => mkEl('span', 'sv-l', txt);
+    function mkRow(...kids) { const r = mkEl('div', 'sv-r'); r.append(...kids.filter(Boolean)); bd.appendChild(r); return r; }
+    function mkSeg(...btns) { const s = mkEl('div', 'sv-seg'); s.append(...btns); return s; }
+    const stopKeys = el => ['keydown', 'keyup', 'keypress'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+
+    function renderPanel() {
+        bd.innerHTML = '';
+        bd.appendChild(mkEl('div', 'sv-st', st.status));
+        if (st.label) bd.appendChild(mkEl('div', 'sv-src', st.label + (st.hasSrc ? ' · có bản gốc' : '')));
+
+        // mã phim + tìm
+        const inp = mkEl('input', 'sv-g'); inp.value = st.code || ''; inp.placeholder = 'Mã phim, vd SNOS-384';
+        stopKeys(inp);
+        const find = () => { const c = inp.value.trim().toUpperCase(); if (!c) return; st.cands = []; st.cues = []; loadForCode(c); };
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') find(); });
+        mkRow(inp, mkBtn('Tìm', find));
+
+        if (st.cands.length) {
+            const sel = mkEl('select', 'sv-g');
+            st.cands.forEach((c, i) => {
+                const o = mkEl('option', null, (c.good ? '👍 ' : '') + c.title + ' (' + c.langs + ' ng.ngữ)');
+                o.value = i; if (i === st.picked) o.selected = true;
+                sel.appendChild(o);
+            });
+            sel.onchange = () => { st.cues = []; loadForCode(st.code, +sel.value); };
+            mkRow(sel);
+        }
+
+        // hiện bản nào
+        const modeBtn = (k, txt) => mkBtn(txt, () => { st.mode = k; gSet('cfg:mode', k); lastText = ''; draw(); renderPanel(); }, {
+            on: st.mode === k,
+            dis: (k === 'src' || k === 'both') && !st.hasSrc,
+            title: k === 'none' ? 'Ẩn chữ, chỉ nghe giọng đọc' : ((k !== 'vi' && !st.hasSrc) ? 'Bản sub này không kèm câu gốc' : ''),
+        });
+        mkRow(mkLab('Hiện'), mkSeg(modeBtn('vi', 'Việt'), modeBtn('src', 'Gốc'), modeBtn('both', 'Cả hai'), modeBtn('none', 'Ẩn')));
+
+        // lệch giờ
+        const setOff = v => { st.offset = +v.toFixed(1); gSet('off:' + st.code, st.offset); renderPanel(); };
+        mkRow(mkLab('Lệch'), mkEl('span', 'sv-sep'),
+            mkBtn('−0.5', () => setOff(st.offset - 0.5)), mkLab(st.offset.toFixed(1) + 's'), mkBtn('+0.5', () => setOff(st.offset + 0.5)),
+            mkBtn('0', () => setOff(0), { title: 'Về 0' }));
+
+        // vị trí + cỡ chữ chung một hàng
+        const setPos = d => { st.pos = Math.min(40, Math.max(0, +(st.pos + d).toFixed(1))); gSet('cfg:pos', st.pos); lastRect = ''; draw(); renderPanel(); };
+        const setScale = f => { st.scale = Math.min(2.5, Math.max(0.6, +(st.scale * f).toFixed(2))); gSet('cfg:scale', st.scale); };
+        mkRow(mkLab('Vị trí'), mkBtn('↓', () => setPos(-1.5)), mkBtn('↑', () => setPos(1.5)),
+            mkEl('span', 'sv-sep'),
+            mkLab('Cỡ'), mkBtn('A−', () => setScale(1 / 1.12)), mkBtn('A+', () => setScale(1.12)));
+
+        mkRow(
+            mkBtn(st.on ? 'Tắt sub' : 'Bật sub', () => { st.on = !st.on; gSet('cfg:on', st.on); renderPanel(); }, { grow: true, on: !st.on }),
+            mkBtn('Tải lại', () => { if (st.code) { GM_deleteValue(cacheKey(st.code)); st.cands = []; st.cues = []; loadForCode(st.code); } }, { grow: true }),
+            mkBtn('Đổi video', cycleVideo, { grow: true, title: 'Sub đang ốp nhầm vào quảng cáo / video khác thì bấm đây' }));
+
+        // ---- dịch
+        bd.appendChild(mkEl('div', 'sv-hr'));
+        const selE = mkEl('select', 'sv-g');
+        [['auto', 'Tự động (' + ENGINES[curEng()].ten + ')'], ['gweb', 'Google web (khó bị chặn)'], ['google', 'Google gtx'], ['iciba', 'iciba'], ['mymemory', 'MyMemory']]
+            .forEach(([k, txt]) => { const o = mkEl('option', null, txt); o.value = k; if (st.eng === k) o.selected = true; selE.appendChild(o); });
+        selE.onchange = () => { st.eng = selE.value; gSet('cfg:eng', st.eng); renderPanel(); };
+        mkRow(mkLab('Dịch'), selE);
+        mkRow(
+            mkBtn(st.lazy ? 'Dịch dần ✓' : 'Dịch dần', () => { st.lazy = !st.lazy; gSet('cfg:lazy', st.lazy); renderPanel(); },
+                { on: st.lazy, grow: true, title: 'Chỉ dịch mấy phút phim sắp tới ⇒ ít request, tránh bị Google chặn' }),
+            mkBtn('Dịch hết', translateAll, { grow: true, dis: !st.hasSrc, title: 'Dịch cả phim ngay (dễ bị Google chặn tạm)' }),
+            mkBtn('✏️ Thay từ' + (replRules.length ? ' ' + replRules.length : ''), () => { replOpen = !replOpen; renderPanel(); settlePanel(); },
+                { on: replOpen, title: 'Đổi một số từ tiếng Việt thành từ khác' }));
+
+        if (replOpen) {
+            const cur = st.video && st.cues.length ? cueAt(st.video.currentTime + st.offset) : null;
+            if (cur && cur.d) bd.appendChild(mkEl('div', 'sv-cur', 'Đang hiện: ' + fixVi(cur.t)));
+            const ta = mkEl('textarea');
+            ta.value = st.repl; ta.rows = 5; ta.spellcheck = false;
+            ta.placeholder = 'Mỗi dòng một luật:\ntừ cũ => từ mới\nví dụ: anh ấy => hắn\n(để trống bên phải = xoá từ)';
+            stopKeys(ta);       // phím gõ không lọt ra player (Space = dừng phim, F = toàn màn hình…)
+            bd.appendChild(ta);
+            mkRow(mkEl('span', 'sv-l sv-g', 'Không phân biệt hoa/thường'), mkBtn('Lưu', () => {
+                st.repl = ta.value; gSet('cfg:repl', st.repl); compileRepl();
+                lastText = ''; draw();
+                setStatus('Đã lưu ' + replRules.length + ' luật thay từ');
+                renderPanel();
+            }, { on: true }));
+        }
+
+        // ---- đọc to
+        bd.appendChild(mkEl('div', 'sv-hr'));
+        mkRow(
+            mkBtn(st.tts ? '🔊 Đọc tiếng Việt' : '🔈 Đọc tiếng Việt', () => {
+                st.tts = !st.tts; gSet('cfg:tts', st.tts);
+                if (st.tts) audioCtx();             // mở khoá âm thanh ngay lúc bấm
+                else { tts.cue = null; ttsStop(); }
+                renderPanel();
+            }, { on: st.tts, grow: true, title: 'Đọc to các câu đã dịch, khớp theo sub' }),
+            st.tts && mkBtn('Nhỏ tiếng phim', () => { st.duck = !st.duck; gSet('cfg:duck', st.duck); if (!st.duck) unduck(); renderPanel(); },
+                { on: st.duck, title: 'Giảm âm lượng phim trong lúc đang đọc' }));
+
+        if (st.tts) {
+            const volLab = mkLab('');
+            const setVolLab = () => { volLab.textContent = Math.round(st.ttsVol * 100) + '%'; };
+            setVolLab();
+            volLab.style.minWidth = '30px'; volLab.style.textAlign = 'right';
+            const vol = mkEl('input', 'sv-g');
+            vol.type = 'range'; vol.min = 0; vol.max = 100; vol.step = 5; vol.value = Math.round(st.ttsVol * 100);
+            vol.oninput = () => { st.ttsVol = vol.value / 100; setVolLab(); ttsSetVol(); };
+            vol.onchange = () => gSet('cfg:ttsVol', st.ttsVol);
+            const setRate = d => { st.ttsRate = Math.min(2, Math.max(0.6, +(st.ttsRate + d).toFixed(1))); gSet('cfg:ttsRate', st.ttsRate); renderPanel(); };
+            mkRow(mkLab('🔉'), vol, volLab);
+            mkRow(mkLab('Tốc độ'), mkEl('span', 'sv-sep'), mkBtn('−', () => setRate(-0.1)), mkLab(st.ttsRate.toFixed(1) + 'x'), mkBtn('+', () => setRate(0.1)));
+        }
+    }
+    let replOpen = false;
+
+    // ------------------------------------------- gắn vào DOM / fullscreen
+    function host() {
+        return document.fullscreenElement || document.webkitFullscreenElement || document.body;
+    }
+    function mount() {
+        const h = host();
+        if (box.parentNode !== h) h.appendChild(box);
+        if (panel.parentNode !== h) { h.appendChild(panel); settlePanel(); }
+    }
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev =>
+        document.addEventListener(ev, () => { if (woke) mount(); }));
+
+    // -------------------------------------------------- tìm video + vòng vẽ
+    // Trang nào cũng có thể có video quảng cáo / preview ⇒ chấm điểm để khỏi ốp sub nhầm vào quảng cáo.
+    // KHÔNG lấy "đang phát" làm tiêu chí chính: quảng cáo luôn tự phát còn phim chính thì chưa bấm play.
+    function listVideos() {
+        return [...document.querySelectorAll('video')].filter(v => {
+            const r = v.getBoundingClientRect();
+            return r.width >= 280 && r.height >= 150;
+        });
+    }
+
+    function vidScore(v) {
+        const r = v.getBoundingClientRect();
+        let s = r.width * r.height;
+        if (v.duration > 180) s *= 2;                   // phim dài ⇒ chắc chắn không phải quảng cáo
+        else if (v.duration && v.duration < 60) s *= 0.4;
+        if (v.loop && v.muted) s *= 0.3;                // preview/quảng cáo lặp câm
+        if (v.controls) s *= 1.3;
+        return s;
+    }
+
+    function pickVideo() {
+        const vs = listVideos();
+        if (!vs.length) return null;
+        vs.sort((a, b) => vidScore(b) - vidScore(a));
+        return vs[0];
+    }
+
+    // Đoán sai thì bấm "Đổi video" để chuyển sang thẻ <video> khác trên trang
+    let forced = null;
+    function cycleVideo() {
+        const vs = listVideos();
+        if (vs.length < 2) { setStatus('Trang này chỉ có 1 video'); return; }
+        const i = vs.indexOf(st.video);
+        forced = vs[(i + 1) % vs.length];
+        st.video = forced; drawnOn = null; lastRect = ''; lastText = '';
+        setStatus('Đã chuyển sang video ' + (vs.indexOf(forced) + 1) + '/' + vs.length);
+        draw();
+    }
+
+    // Tua là vẽ lại ngay, không chờ khung hình kế (rAF bị bóp khi tab bị che)
+    let drawnOn = null;
+    function bindVideo(v) {
+        ['seeked', 'seeking', 'timeupdate', 'play', 'ratechange'].forEach(ev =>
+            v.addEventListener(ev, draw, { passive: true }));
+        v.addEventListener('seeked', kickLazy, { passive: true });   // tua tới chỗ chưa dịch ⇒ dịch ngay
+    }
+
+    // Tua tới đâu nhảy tới đó: mỗi khung hình tìm lại dòng theo currentTime
+    function cueAt(t) {
+        const c = st.cues;
+        let lo = 0, hi = c.length - 1, res = -1;
+        while (lo <= hi) { const m = (lo + hi) >> 1; if (c[m].s <= t) { res = m; lo = m + 1; } else hi = m - 1; }
+        return (res >= 0 && t <= c[res].e) ? c[res] : null;
+    }
+
+    let lastText = '', lastRect = '', woke = false;
+    function tick() {
+        requestAnimationFrame(tick);
+        draw();
+    }
+
+    function draw() {
+        if (!woke) return;
+        const keep = forced && document.contains(forced) ? forced
+            : (st.video && document.contains(st.video) ? st.video : null);
+        const v = keep || (st.video = pickVideo());
+        if (v && v !== drawnOn) { bindVideo(v); drawnOn = v; }
+        if (!v || !st.on || !st.cues.length) { ttsCheck(null, null); if (lastText) { t1.textContent = t2.textContent = ''; lastText = ''; } box.style.display = 'none'; return; }
+
+        const cue = cueAt(v.currentTime + st.offset);
+        ttsCheck(v, cue);          // đọc cả khi video cuộn khuất khỏi màn hình
+
+        const r = v.getBoundingClientRect();
+        if (r.width < 50 || r.bottom < 0 || r.top > innerHeight) { box.style.display = 'none'; return; }
+        box.style.display = 'flex';
+
+        const key = r.left + ',' + r.top + ',' + r.width + ',' + r.height;
+        if (key !== lastRect) {
+            lastRect = key;
+            box.style.left = r.left + 'px'; box.style.top = r.top + 'px';
+            box.style.width = r.width + 'px'; box.style.height = r.height + 'px';
+            line.style.marginBottom = st.pos + '%';
+        }
+        line.style.fontSize = Math.max(14, Math.min(56, r.height * 0.048 * st.scale)) + 'px';
+
+        const vi = cue ? (cue.d ? fixVi(cue.t) : cue.t) : '';
+        const og = cue ? (cue.o || '') : '';
+        const a = st.mode === 'none' ? '' : st.mode === 'src' ? (og || vi) : vi;
+        const b = (st.mode === 'both') ? og : '';
+        const txt = a + '\u0000' + b;
+        if (txt !== lastText) {
+            lastText = txt;
+            t1.textContent = a; t2.textContent = b;
+            t1.classList.toggle('pend', !!(cue && !cue.d && st.mode !== 'src'));
+            line.style.visibility = (a || b) ? 'visible' : 'hidden';
+        }
+    }
+
+    // --------------------------------------------------------------- khởi động
+    // Script chạy ở MỌI trang nên chỉ hiện ra khi trang đó thật sự có video đáng xem
+    function wake() {
+        if (woke || !pickVideo()) return;
+        woke = true;
+        mount();
+        renderPanel();
+        const code = findCode();
+        if (code) { setStatus('Thấy mã ' + code); loadForCode(code); }
+        else setStatus('Không đoán được mã phim — nhập tay');
+    }
+
+    // Player trong iframe khác domain không đọc được tiêu đề trang cha ⇒ trang cha nhắn mã phim xuống
+    function bridge() {
+        if (window.top === window.self) {
+            const send = () => {
+                const c = findCode();
+                if (!c) return;
+                document.querySelectorAll('iframe').forEach(f => {
+                    try { f.contentWindow.postMessage({ subviet: c }, '*'); } catch (e) { }
+                });
+            };
+            send();
+            setInterval(send, 3000);
+        } else {
+            window.addEventListener('message', e => {
+                const c = e.data && e.data.subviet;
+                if (typeof c !== 'string' || !/^[A-Z]{2,6}-\d{2,5}$/.test(c)) return;  // chỉ nhận mã phim
+                if (st.code || st.busy || !pickVideo()) return;
+                setStatus('Nhận mã ' + c + ' từ trang cha');
+                loadForCode(c);
+            });
+        }
+    }
+
+    function boot() {
+        bridge();
+        requestAnimationFrame(tick);
+        setInterval(draw, 100);      // nhịp dự phòng khi rAF bị trình duyệt bóp
+        setInterval(lazyTick, 1500); // dịch dần phần phim sắp xem
+        wake();
+
+        // player nạp muộn / trang SPA đổi URL (video kế tiếp) ⇒ thức dậy hoặc tìm lại sub
+        let lastUrl = location.href;
+        setInterval(() => {
+            if (!woke) { wake(); return; }
+            mount();
+            if (location.href === lastUrl) return;
+            lastUrl = location.href;
+            const c = findCode();
+            if (c && c !== st.code) { st.cands = []; st.cues = []; st.label = ''; st.hasSrc = false; lastText = ''; t1.textContent = t2.textContent = ''; loadForCode(c); }
+        }, 1500);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+})();

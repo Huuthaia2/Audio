@@ -370,6 +370,24 @@ function closeSumSheet() {
   if (!$('chapSheet') || $('chapSheet').hidden) document.documentElement.classList.remove('sheet-open');
 }
 
+// Link trang nguồn của truyện (anh Thai 2026-12-24). su = mã / link do update_index.py ghi (alicesw book_no, 18mh nid,
+// 18av / fsnovel / langyou link đầy đủ); book18 / doctruyen14 / truyencogiaothao suy từ uid / tên file. Text Mp3: không có.
+function storyUrl(s) {
+  const [src, ...rest] = s.uid.split('/'), id = rest.join('/').replace(/\.txt$/, '');
+  if (s.su && /^https?:\/\//.test(s.su)) return s.su;
+  switch (src) {
+    case 'alicesw': return s.su ? `https://www.alicesw.com/books/${encodeURIComponent(s.su)}` : '';
+    case '18mh': return s.su ? `https://18mh.net/novel/detail/${encodeURIComponent(s.su)}` : '';
+    case 'book18': return /^\d+$/.test(id) ? `https://www.book18.org/audio/${id}` : '';
+    case 'doctruyen14': return s.file ? `https://doctruyen14.net/${encodeURIComponent(s.file.replace(/\.txt$/, ''))}/` : '';
+    case 'truyencogiaothao': {
+      const slug = rest[rest.length - 1].replace(/-\d+\.txt$/, '').replace(/\.txt$/, '');
+      return slug ? `https://truyencogiaothaox.net/truyen/${encodeURIComponent(slug)}/` : '';
+    }
+    default: return '';
+  }
+}
+
 function renderReader() {
   const s = view, story = s.story;
   document.title = story.title;
@@ -396,6 +414,7 @@ function renderReader() {
           ${story.t ? `<span title="Cập nhật">${icon('calendar', 'sm')} ${story.t.split('-').reverse().join('/')}</span>` : ''}
           ${story.done !== undefined ? `<span class="st-badge${story.done ? ' done' : ''}">${story.done ? 'Đã hoàn thành' : 'Đang ra'}</span>` : ''}
           ${newTag(story)}
+          ${storyUrl(story) ? `<a class="meta-link meta-src" href="${esc(storyUrl(story))}" target="_blank" rel="noopener noreferrer" title="Mở truyện trên trang nguồn">${icon('globe', 'sm')} Trang nguồn</a>` : ''}
           ${raw ? '<span id="metaPos"></span>' : ''}
         </div>
         ${raw ? `
