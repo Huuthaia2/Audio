@@ -42,7 +42,7 @@ const M_SORTS = {
 // Cặp sắp xếp ngược chiều gộp thành 1 nút (anh Thai 2026-12-17: ảnh): nút hiện chiều đang chọn, bấm lần nữa ⇒ đảo chiều
 const M_SORT_PAIR = { img: { new: 'old', many: 'few' }, video: { new: 'old', long: 'short' } };
 const M_PER = { video: 24, img: 30 };
-const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai' };
+const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai', missav: 'MissAV' };
 
 // ---- Tiện ích (giống app.js Local Cinema) ----
 const mNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -551,11 +551,13 @@ function mPortrait(img) {
 // =====================================================================
 // HTML dùng chung
 // =====================================================================
+// ext (missav, 2026-12-24): máy chủ video chặn phát ngoài trang họ ⇒ bấm là mở trang nguồn ở tab mới
+const mVidLink = (v) => (v.ext && v.page ? `href="${esc(v.page)}" target="_blank" rel="noopener noreferrer"` : `href="#/video/watch/${v.id}"`);
 function mCardHtml(v, showFolder, extraSub = '') {
   const h = mH(v.id), pct = mPct(h) * 100;
   const tNew = v.drama ? v.upd || v.at : v.at; // phim nhiều tập (thẻ bộ + thẻ tập ở lịch sử…): theo ngày ra tập, không theo ngày lấy link
   const isNewV = tNew && Date.now() / 1000 - tNew < 7 * 86400;
-  return `<a class="mcard" href="#/video/watch/${v.id}" data-id="${v.id}">
+  return `<a class="mcard" ${mVidLink(v)} data-id="${v.id}">
     <div class="thumb">
       <img data-thumb="${esc(mThumb(v))}" alt="">${v.thumb ? '' : icon('film')}
       ${mFavBtn(mFavId(v))}
@@ -610,12 +612,13 @@ function mFolderCardHtml(kind, p) {
 // BuonDua (anh Thai 2026-12-10: 42 thư mục con = 42 người mẫu ⇒ điện thoại cuộn ~3000px mới tới danh sách bộ) ⇒ KHÔNG hiện
 // khối thẻ thư mục; danh sách hiện thẳng mọi bộ (dưới thẻ có tên người mẫu) + ô chọn "Người mẫu" trên thanh công cụ.
 // Chỉ BuonDua (anh Thai chốt) — E-Hentai và thư mục khác vẫn hiện thẻ thư mục như cũ.
-const M_PICK = { BuonDua: 'Người mẫu' };
-const mFoldersHtml = (kind, f, subs) => kind === 'img' && M_PICK[f] ? ''
+// MissAV (2026-12-24): như vậy với diễn viên (video).
+const M_PICK = { BuonDua: 'Người mẫu', MissAV: 'Diễn viên' };
+const mFoldersHtml = (kind, f, subs) => M_PICK[f] ? ''
   : `<h2 class="section-h">Thư mục (${subs.length})</h2><div class="folders">${subs.map((p) => mFolderCardHtml(kind, p)).join('')}</div>`;
 // Nút "Người mẫu" (đầu hàng sắp xếp, anh Thai chọn chỗ này) ⇒ BuonDua?mode=model: lưới thẻ MỖI NGƯỜI MẪU 1 THẺ
 // (ảnh bìa như thẻ bộ ảnh, tên + số bộ), bấm thẻ ⇒ vào thư mục người đó. Bấm lại nút ⇒ về danh sách bộ.
-const mModelPar = (kind, f) => (kind === 'img' && M_PICK[f.split('/')[0]] && f.split('/').length <= 2 && M.data[kind].tree.has(f.split('/')[0]) ? f.split('/')[0] : null);
+const mModelPar = (kind, f) => (M_PICK[f.split('/')[0]] && f.split('/').length <= 2 && M.data[kind].tree.has(f.split('/')[0]) ? f.split('/')[0] : null);
 function mModelTabHtml(kind, f, on) {
   const par = mModelPar(kind, f);
   if (par == null) return '';
@@ -631,23 +634,23 @@ const mModelFavs = (kind) => favList().filter((u) => u.startsWith('m:mdl:')).map
 function mModelCovers(kind, par) { // thư mục người mẫu ⇒ bìa vài bộ khác (bìa đầu lỗi thì thử lần lượt)
   const tree = M.data[kind].tree, alts = new Map();
   for (const v of M.data[kind].all) {
-    if (!v.cover || !mIn(v, par) || v.f === par) continue;
+    if (!(v.cover || v.thumb) || !mIn(v, par) || v.f === par) continue;
     const p = par + '/' + v.f.slice(par.length + 1).split('/')[0], a = alts.get(p) || alts.set(p, []).get(p);
-    if (a.length < 4 && v !== tree.get(p)?.cover) a.push(mPT(v.src, v.cover));
+    if (a.length < 4 && v !== tree.get(p)?.cover) a.push(mThumb(v));
   }
   return alts;
 }
 function mModelCardHtml(kind, p, alts) {
   const n = M.data[kind].tree.get(p), cov = n.cover;
-  return `<a class="mcard" data-album="1" href="${esc(mFolderLink(kind, p))}">
-      <div class="thumb">${cov ? `<img data-thumb="${esc(mPT(cov.src, cov.cover))}" data-alt="${esc((alts.get(p) || []).join('\n'))}" alt="">` : icon('user')}${mFavBtn(mModelId(p))}<span class="badge">${n.count}</span></div>
-      <div class="title">${esc(mLast(p))}</div><div class="sub">${n.count} bộ</div></a>`;
+  return `<a class="mcard" ${kind === 'img' ? 'data-album="1" ' : ''}href="${esc(mFolderLink(kind, p))}">
+      <div class="thumb">${cov ? `<img data-thumb="${esc(mThumb(cov))}" data-alt="${esc((alts.get(p) || []).join('\n'))}" alt="">` : icon('user')}${mFavBtn(mModelId(p))}<span class="badge">${n.count}</span></div>
+      <div class="title">${esc(mLast(p))}</div><div class="sub">${n.count} ${KINDS[kind].unit}</div></a>`;
 }
 function mModelGridHtml(kind, par, sort) {
   const tree = M.data[kind].tree, alts = mModelCovers(kind, par);
   const fav = (p) => (mFavOn(mModelId(p)) ? 0 : 1);
   const kids = [...tree.get(par).children].sort((a, b) => fav(a) - fav(b) || (sort === 'name' ? 0 : tree.get(b).count - tree.get(a).count) || M_COLL.compare(mLast(a), mLast(b)));
-  return `<div class="mgrid album">${kids.map((p) => mModelCardHtml(kind, p, alts)).join('')}</div>`;
+  return `<div class="mgrid${kind === 'img' ? ' album' : ''}">${kids.map((p) => mModelCardHtml(kind, p, alts)).join('')}</div>`;
 }
 function mCrumbs(kind, f, last) {
   const parts = f ? f.split('/') : [];
@@ -890,7 +893,7 @@ function mRenderList(kind, params, root) {
       <div class="${gridCls} resume">${resume.map(([v, h]) => mItem(kind, v, true, kind === 'video' ? mResumeSub(h) : '')).join('')}</div>` : ''}
     ${subs.length && firstView ? mFoldersHtml(kind, f, subs) : ''}
     <div class="toolbar">
-      <h1>${q ? `Kết quả: “${esc(q)}”` : g.length ? esc(g.join(' + ')) : f ? esc(mLast(f)) : K.allLabel}</h1><span class="count">${modelMode ? `${tree.get(f).children.size} người mẫu` : `${list.length} ${K.unit}`}</span>
+      <h1>${q ? `Kết quả: “${esc(q)}”` : g.length ? esc(g.join(' + ')) : f ? esc(mLast(f)) : K.allLabel}</h1><span class="count">${modelMode ? `${tree.get(f).children.size} ${M_PICK[f].toLowerCase()}` : `${list.length} ${K.unit}`}</span>
       ${subs.length && directCount ? `<label class="toggle"><input type="checkbox" id="mOnly" ${only ? 'checked' : ''}> Chỉ thư mục này (${directCount})</label>` : ''}
       <label class="toggle"><input type="checkbox" id="mHideDone" ${hideDone ? 'checked' : ''}> ${kind === 'img' ? 'Ẩn bộ đã đọc' : 'Ẩn video đã xem'}</label>
       ${dupN ? `<label class="toggle" title="E-hentai: cùng truyện nhiều bản (khác ngôn ngữ / tải lại) ⇒ chỉ hiện 1 bản, ưu tiên tiếng Anh"><input type="checkbox" id="mDedup" ${mDedupOn(kind) ? 'checked' : ''}> Gộp bản trùng (${dupN})</label>` : ''}
@@ -974,7 +977,7 @@ function mRenderFav(kind, params, root) {
     const e = eps.get(u.slice(8));
     return e && mDramaCollapse([e[0]])[0];
   };
-  const favAll = favList().map(item).filter(Boolean), modelAll = kind === 'img' ? mModelFavs(kind) : [];
+  const favAll = favList().map(item).filter(Boolean), modelAll = mModelFavs(kind);
   const cnt = new Map(); // nguồn ⇒ số mục yêu thích
   for (const x of [...favAll.map(mSrcOf), ...modelAll.map((p) => p.split('/')[0])]) cnt.set(x, (cnt.get(x) || 0) + 1);
   const src = M.data[kind].tree.has(params.get('s') || '') ? params.get('s') || '' : '';
@@ -989,8 +992,8 @@ function mRenderFav(kind, params, root) {
   root.innerHTML = `
     ${mCrumbs(kind, '', 'Yêu thích')}
     ${srcTabs}
-    ${models.length ? `<h2 class="section-h">${icon('user', 'sm')} Người mẫu yêu thích (${models.length})</h2>
-      <div class="mgrid album">${models.map((p) => mModelCardHtml(kind, p, alts)).join('')}</div>` : ''}
+    ${models.length ? `<h2 class="section-h">${icon('user', 'sm')} ${kind === 'img' ? 'Người mẫu' : 'Diễn viên'} yêu thích (${models.length})</h2>
+      <div class="mgrid${kind === 'img' ? ' album' : ''}">${models.map((p) => mModelCardHtml(kind, p, alts)).join('')}</div>` : ''}
     <div class="toolbar"><h1>${icon('heart')} Yêu thích${src ? ' · ' + esc(capName(src)) : ''}</h1><span class="count">${list.length} ${K.unit}</span></div>
     ${list.length ? `<div class="mgrid${kind === 'img' ? ' album' : ''}">${list.slice((cur - 1) * PER, cur * PER).map((v) => mItem(kind, v, true)).join('')}</div>`
       : models.length ? '' : `<div class="empty">Chưa có mục yêu thích nào${src ? ' ở ' + esc(capName(src)) : ''}.<br><small>Bấm ♡ trên thẻ, hoặc giữ thẻ / chuột phải.</small></div>`}
@@ -1891,6 +1894,10 @@ async function mRenderWatch(id, root, lite, load) {
   const expAt = (() => { const m = /[?&,](?:e|end|expires?)=(\d{10,13})\b/.exec(v.media || ''); return m ? +m[1] * (m[1].length > 10 ? 1 : 1000) : 0; })();
   if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) $('mPlayerBox').innerHTML = '<div class="mwait"><div class="spinner"></div>Đang lấy link mới từ trang nguồn...</div>';
   if (v.expire && !v._fresh && !(expAt > Date.now() + 600e3)) { try { if (await mResolve(v)) v._fresh = 1; } catch (e) {} }
+  if (v.ext) { // mở bằng link cũ: không có player, chỉ có bìa + nút sang trang nguồn
+    $('mPlayerBox').innerHTML = `<a class="mwait" ${mVidLink(v)}>${icon('globe')} Xem trên trang nguồn</a>`;
+    return;
+  }
   if (v.kind === 'hls') await mNeedHls();
   if (!$('mPlayerBox')) return; // đã rời trang trong lúc chờ
   // Chưa có danh sách ⇒ nút trước/sau luôn hiện, bấm lúc danh sách chưa về thì thôi; thẻ "Tiếp theo" gắn khi danh sách về
@@ -1911,7 +1918,7 @@ async function mRenderWatch(id, root, lite, load) {
     if (!alive()) return;
     // phim nhiều tập: bỏ tập cùng bộ (đã có lưới chọn tập), bộ khác gộp thành 1 thẻ
     const rel = mDramaCollapse(mRelated(all, v, 60).filter((x) => !dk || mDramaKey(x) !== dk)).slice(0, 24), side = rel.slice(0, 10), more = rel.slice(10);
-    $('mSide').innerHTML = `<h2>Video liên quan</h2>${side.map((x) => `<a class="mcard row" href="#/video/watch/${x.id}" data-id="${x.id}">
+    $('mSide').innerHTML = `<h2>Video liên quan</h2>${side.map((x) => `<a class="mcard row" ${mVidLink(x)} data-id="${x.id}">
       <div class="thumb"><img data-thumb="${esc(mThumb(x))}" alt="">${x.dur ? `<span class="badge">${mDur(x.dur)}</span>` : ''}${mPct(mH(x.id)) ? `<span class="progress" style="width:${mPct(mH(x.id)) * 100}%"></span>` : ''}</div>
       <div><div class="title">${esc(x.title)}</div><div class="sub">${esc(mLast(x.f))}</div></div></a>`).join('')}`;
     $('mMore').outerHTML = more.length ? `<section class="more"><h2>Có thể bạn thích</h2><div class="mgrid">${more.map((x) => mCardHtml(x, true)).join('')}</div></section>` : '';
@@ -2034,9 +2041,9 @@ function mHeadSuggest(drop, text) {
   }
   const hits = best.flat().slice(0, 8);
   drop.innerHTML = hits.length ? hits.map((v) => {
-    const href = kind === 'video' ? `#/video/watch/${v.id}` : mAlbumHref(v);
+    const href = kind === 'video' ? mVidLink(v) : `href="${mAlbumHref(v)}"`;
     const sub = [mLast(v.f), kind === 'video' ? (v.dur ? mDur(v.dur) : '') : v.chapN ? `${v.chapN} chap` : `${v.count || 0} ảnh`].filter(Boolean).join(' · ');
-    return `<a class="qitem" href="${href}">
+    return `<a class="qitem" ${href}>
       <span class="acover mthumb">${icon(kind === 'video' ? 'film' : 'image')}<img src="${esc(mThumb(v))}" alt="" loading="lazy" onerror="this.remove()"></span>
       <span class="qtext"><span class="qtitle">${esc(v.title)}</span><span class="qsub">${esc(sub)}</span></span>
     </a>`;
