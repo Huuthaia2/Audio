@@ -1828,8 +1828,8 @@ async function mResolve(v) {
   return { src: mP(v.src, v.media), kind: v.kind };
 }
 
-// javcc: khung ẩn /media/frame?x=1 giải mã link m3u8 ngay trên máy xem ⇒ {lcsrc}. Nhớ 20 phút (fresh ⇒ hỏi lại). 15s không
-// có ⇒ null (trang nguồn đổi cách giải mã / mạng lỗi) ⇒ trang xem dùng khung trình phát của họ.
+// javcc: khung ẩn /media/frame?x=1 giải mã link m3u8 ngay trên máy xem ⇒ {lcsrc}. Nhớ 20 phút (fresh ⇒ hỏi lại). Chờ trang
+// tối đa 75s (nguồn có lúc 36s mới trả; server chờ 10 + 60s), trang về rồi mà 15s không có link ⇒ null (trang nguồn đổi cách giải mã / mạng lỗi) ⇒ trang xem dùng khung trình phát của họ.
 const mFrameCache = new Map();
 function mFrameSrc(v, tk, fresh) {
   const hit = mFrameCache.get(v.id);
@@ -1853,7 +1853,8 @@ function mFrameSrc(v, tk, fresh) {
     const on = (e) => {
       if (e.source === f.contentWindow && e.data && typeof e.data.lcsrc === 'string' && /^https?:\/\//.test(e.data.lcsrc)) end(e.data.lcsrc);
     };
-    const tm = setTimeout(() => end(null), 15000);
+    let tm = setTimeout(() => end(null), 75000);
+    f.onload = () => { if (done) return; clearTimeout(tm); tm = setTimeout(() => end(null), 15000); };
     addEventListener('message', on);
     f.src = `${MAPI}/media/frame?x=1&t=${encodeURIComponent(tk)}&u=${encodeURIComponent(v.frame)}`;
     document.body.appendChild(f);
