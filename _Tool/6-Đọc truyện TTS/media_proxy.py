@@ -688,6 +688,12 @@ def git_sync():
         _git_lock.release()
         return {'ok': False, 'err': 'Tiến trình khác đang đồng bộ git, chờ chút.'}
     try:
+        # Lệnh git bị Android tắt ngang để sót index.lock ⇒ mọi lần reset sau đều hỏng (lỗi thật 2026-12-25). Lệnh git tối đa 180s
+        # ⇒ khoá cũ hơn 10 phút là khoá sót.
+        lock = os.path.join(_repo(), '.git', 'index.lock')
+        if os.path.exists(lock) and time.time() - os.path.getmtime(lock) > 600:
+            os.remove(lock)
+            print('[media] Gỡ .git/index.lock sót')
         old = _git('rev-parse', 'HEAD').stdout.strip()
         mine = _git('rev-list', '--reverse', 'origin/main..HEAD').stdout.split()  # commit link chưa đẩy
         r = _git('fetch', '-q', '--depth', '1', 'origin', 'main')
