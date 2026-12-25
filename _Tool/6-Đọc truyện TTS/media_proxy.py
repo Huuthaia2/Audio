@@ -703,7 +703,9 @@ def git_sync():
             mine = [c for c in mine if _git('merge-base', '--is-ancestor', c, 'origin/main').returncode]
         if mine:
             _git('branch', '-f', 'kho-local', 'HEAD')  # giữ chỗ để quay lại nếu ghép lỗi
-        _git('reset', '-q', '--hard', 'origin/main')
+        r = _git('reset', '-q', '--hard', 'origin/main')
+        if r.returncode:  # trước không kiểm ⇒ kẹt ở bản cũ mà vẫn báo ok (lỗi thật 2026-12-25)
+            return {'ok': False, 'pending': len(mine), 'err': 'git reset lỗi: ' + (r.stderr or r.stdout).strip()[:300]}
         _git('clean', '-qfd', '-e', '/Media/sub/')  # giữ phụ đề máy này tự làm (chưa có trên GitHub) — trước đây mỗi lần cập nhật là mất sạch
         for c in mine:
             err = _pick_commit(c)
