@@ -401,7 +401,8 @@ _HOST = None
 def host_name():
     """Tên thiết bị đang chạy server (web hiện thay chữ "Kho Truyện" ở logo, anh Thai 2026-12-24) — giống tên trong Tailscale:
     biến KHO_HOST_NAME ⇒ `tailscale status --json` (PC: thai-pc) ⇒ tên máy Android `settings get global device_name`
-    (Termux: "Galaxy A10" ⇒ galaxy-a10) ⇒ model ⇒ hostname. Hỏi 1 lần / tiến trình."""
+    (Termux trên Android 11 không có quyền: in câu lỗi, mã thoát khác 0 ⇒ bỏ) ⇒ mã máy (a10) ⇒ model ⇒ hostname.
+    Hỏi 1 lần / tiến trình."""
     global _HOST
     if _HOST is not None:
         return _HOST
@@ -416,12 +417,15 @@ def host_name():
             n = (me.get('DNSName') or '').split('.')[0] or me.get('HostName') or ''
         except Exception:
             pass
-    for cmd in (('settings', 'get', 'global', 'device_name'), ('getprop', 'ro.product.model')):
+    for cmd in (('settings', 'get', 'global', 'device_name'), ('getprop', 'ro.product.device'),
+                ('getprop', 'ro.product.model')):
         if n:
             break
         try:
-            n = run(*cmd)
-            n = '' if n in ('null', '') else n
+            r = subprocess.run(list(cmd), capture_output=True, text=True, encoding='utf-8', timeout=5)
+            n = r.stdout.strip()
+            if r.returncode or n == 'null' or n.startswith('cmd:'):  # câu lỗi từng hiện làm tên máy trên web
+                n = ''
         except Exception:
             pass
     n = n or socket.gethostname()
