@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Điện thoại (A10) TỰ TẢI TRUYỆN MỚI mỗi ngày (2026-12-25, anh Thai chốt) — không cần PC.
+ĐÃ TẮT 2026-12-25 (anh Thai: bỏ A10 quét truyện, quét tay trên PC) — server không gọi file này nữa, chỉ còn chạy tay.
+Điện thoại (A10) tải truyện mới — không cần PC.
 
 Nguồn: truyencogiaothao (truyện mới + nối chương mới) và fsnovel (truyện mới, dịch Google cổng web).
 KHÔNG có alicesw / 18mh: từ 2026-12-25 hai trang này đòi trình duyệt thật (vé đọc / trang kiểm tra), tool không lấy được.
