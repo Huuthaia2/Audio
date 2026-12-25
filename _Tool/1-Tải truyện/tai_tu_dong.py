@@ -9,6 +9,7 @@ Chốt an toàn: số truyện của nguồn nào tụt quá MAX_DROP so với t
     python tai_tu_dong.py                      chạy đủ
     python tai_tu_dong.py --nguon doctruyen14  chỉ vài nguồn (cách nhau dấu phẩy)
     python tai_tu_dong.py --khong-push         không commit / push
+    python tai_tu_dong.py --chi-day            chỉ đẩy lên GitHub (bat 2). Lịch mỗi đêm đã TẮT 2026-12-25: anh Thai quét tay bằng tool 4
 Nhật ký: tu_dong.log (cạnh file này). Không tự tải khi tool 4 đang chạy fsnovel / 18mh (tool con có khoá riêng).
 """
 import argparse
@@ -183,6 +184,7 @@ def main():
     ap.add_argument("--nguon", default="")
     ap.add_argument("--phut", type=float, default=LIMIT)
     ap.add_argument("--khong-push", action="store_true")
+    ap.add_argument("--chi-day", action="store_true", help="chỉ commit + ghép bản A10 + push (bat 2 gọi)")
     a = ap.parse_args()
     lock = open(os.path.join(tempfile.gettempdir(), "tai_tu_dong.lock"), "w")
     try:
@@ -191,6 +193,9 @@ def main():
         return 1
     if os.path.exists(LOG) and os.path.getsize(LOG) > 2_000_000:
         os.replace(LOG, LOG + ".cu.log")
+    if a.chi_day:
+        push("Cap nhat truyen moi")
+        return 0
     want = [x for x in a.nguon.split(",") if x]
     srcs = [s for s in G.SOURCES if (s["key"] in want if want else not s["key"].startswith(SKIP))]
     log(f"\n===== {time.strftime('%d/%m/%Y')} tải truyện tự động: {', '.join(s['key'] for s in srcs)} =====")

@@ -3,6 +3,10 @@ rem File nay CHI duoc chua ky tu ASCII (khong dau) - cmd doc sai file .bat co ch
 chcp 65001 >nul
 set PYTHONIOENCODING=utf-8
 for /d %%D in ("%~dp02-*") do set "WEB_DIR=%%~fD"
+for /d %%D in ("%~dp01-*") do set "DL_DIR=%%~fD"
+rem Thu muc alicesw: canh repo Audio, khong co thi ban trong Documents
+set "KHO_ALICE_DIR=%~dp0..\..\alicesw"
+if not exist "%KHO_ALICE_DIR%\" set "KHO_ALICE_DIR=%USERPROFILE%\Documents\zzz\alicesw"
 
 echo ==================================================
 echo              CAP NHAT WEB DOC TRUYEN
@@ -40,13 +44,12 @@ python "%WEB_DIR%\build_trung.py"
 echo.
 echo [5/5] Dua len GitHub de web online cap nhat
 cd /d "%~dp0.."
-git -c core.quotepath=false status --short -- stories.json trung.json "Truy*"
+git -c safe.directory=* -c core.quotepath=false status --short -- stories.json trung.json "Truy*"
 set "p="
 set /p p=Push len GitHub? (y/n):
 if /i "%p%"=="y" (
-    git add -A -- stories.json trung.json "Truy*"
-    git commit -m "Cap nhat truyen moi"
-    git push
+    rem Commit + ghep truyen A10 tu tai + push
+    python "%DL_DIR%\tai_tu_dong.py" --chi-day
 )
 
 echo.
