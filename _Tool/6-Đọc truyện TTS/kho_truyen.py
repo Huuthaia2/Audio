@@ -7,7 +7,7 @@ KHÔNG có alicesw / 18mh: từ 2026-12-25 hai trang này đòi trình duyệt t
 
 Cách làm (A10 ít RAM, không checkout Truyện/ vào git):
   - tiến trình riêng, 1 luồng, nghỉ DELAY giây giữa 2 lần hỏi trang nguồn; bị chặn (403/429/503) ⇒ dừng nguồn đó tới hôm sau
-  - hàm đọc trang / lọc / chia thể loại DÙNG LẠI của tool PC: lấy bản mới nhất từ GitHub (git show) vào ~/kho/truyen_tool
+  - hàm đọc trang / lọc / chia thể loại DÙNG LẠI của tool PC: lấy bản mới nhất từ GitHub vào ~/kho/truyen_tool
   - truyện tải xong ⇒ ghép thẳng lên bản origin/main MỚI NHẤT bằng git cấp thấp (index tạm) rồi push ⇒ không bao giờ xung đột
   - chỉ ghi: file truyện, stories.json, Truyện/a10.json (sổ truyện A10 thêm). KHÔNG đụng index.json / meta của PC;
     sync_nguon_khac.py + update_index.py trên PC đọc a10.json ⇒ không xoá truyện A10 thêm
@@ -157,16 +157,37 @@ def git(*a, data=None, env=None, timeout=600):
 
 
 def show(path, ref='origin/main'):
-    return git('show', f'{ref}:{path}')
+    """Nội dung 1 file của bản ref. KHÔNG dùng `git show`: repo blob:none ⇒ git tự tải ngầm từng file, có lúc treo mãi
+    (2026-12-25). File đã có trong ~/kho/web và đúng mã blob ⇒ đọc luôn; không thì tải raw, kiểm mã blob."""
+    import requests
+    import kho_update as U
+    oid = tree(path, ref).get(path)
+    if not oid:
+        raise FileNotFoundError(path)
+    fp = os.path.join(WEB, *path.split('/'))
+    if os.path.exists(fp):
+        with open(fp, 'rb') as f:
+            data = f.read()
+        if U._blob_sha(data) == oid:
+            return data
+    commit, err = git('rev-parse', ref).decode().strip(), ''
+    for n in range(4):
+        try:
+            r = requests.get(f'https://raw.githubusercontent.com/{U.REPOS["audio"]}/{commit}/' + U.quote(path), timeout=60)
+            if r.status_code == 200 and U._blob_sha(r.content) == oid:
+                return r.content
+            err = f'HTTP {r.status_code}'
+        except requests.RequestException as e:
+            err = str(e)[:100]
+        time.sleep(3 * (n + 1))
+    raise RuntimeError(f'tải {path} lỗi: {err}')
 
 
-def show_json(path):
+def show_json(path, ref='origin/main'):
     try:
-        return json.loads(show(path))
-    except RuntimeError as e:
-        if 'does not exist' in str(e) or 'exists on disk' in str(e):
-            return {}
-        raise
+        return json.loads(show(path, ref))
+    except FileNotFoundError:
+        return {}
 
 
 def tree(path, ref='origin/main'):
@@ -241,7 +262,7 @@ def publish(items, msg):
         with GitLock():
             base = git('rev-parse', 'origin/main').decode().strip()
             have = {**tree(GT_DIR, base), **tree(GT_SUM, base), **tree(FS_DIR, base)}
-            web, book = json.loads(show('stories.json', base)), show_json(A10)
+            web, book = json.loads(show('stories.json', base)), show_json(A10, base)
             tid = {t: i for i, t in enumerate(web['tags'])}
             pos = {s['uid']: i for i, s in enumerate(web['stories'])}
             info, n = [], 0
@@ -461,6 +482,10 @@ def giaothao(run):
                     continue
                 folder = _gt_folder(C, info, folders)
                 body = f"{'=' * 30}\n TITLE: {info['title']}\n{'=' * 30}\n\n" + add
+            if S.MINOR_BODY.search(body):
+                log(f'    bỏ (nội dung có nhân vật dưới 18): {slug}')
+                run.skip(slug, last)
+                continue
             f = f'{slug}-{len(chs):04d}.txt'
             new = f'{GT_DIR}/{folder}/{f}'
             data = body.encode('utf-8')
@@ -587,6 +612,9 @@ def fsnovel(run):
                     raise RuntimeError('5 truyện liền không đọc được nội dung (trang đổi giao diện / chặn?)')
                 continue
             bad = 0
+            if S.MINOR_BODY.search('\n'.join(paras)):
+                run.skip(nid, 1)
+                continue
             try:
                 vi = _dich(gweb, [title])[0]
                 body = S.body_for_web('\n\n'.join(_dich(gweb, paras)))
@@ -595,7 +623,7 @@ def fsnovel(run):
                 continue
             tags = [S.FS_CAT.get(cat, cat)] + [tag_vi[c] for c in cats if c in tag_vi]
             tags = list(dict.fromkeys(tags))
-            if is_minor(S, vi, *tags):
+            if is_minor(S, vi, *tags) or S.MINOR_BODY.search(body):
                 run.skip(nid, 1)
                 continue
             m = re.search(r'(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})', (soup.select_one('.article-meta') or soup).get_text(' '))

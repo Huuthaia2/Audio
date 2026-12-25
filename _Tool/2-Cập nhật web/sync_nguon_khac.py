@@ -53,6 +53,14 @@ MINOR = re.compile(r"loli|lolita|ấu dâm|ấu nữ|ấu đồng|trẻ em|trẻ
                    r"(?<!\d)(?:[1-9]|1[0-7])\s*tuổi|tuổi\s*(?:[1-9]|1[0-7])(?!\d)|tuổi dậy thì|thiếu niên|bé gái|cậu bé|con nít", re.I)
 
 
+# Nội dung truyện nói rõ nhân vật dưới 18 / học sinh phổ thông ⇒ bỏ truyện MỚI (2026-12-25: 2 truyện fsnovel lọt vì tên + thẻ không lộ).
+# Thà bỏ nhầm truyện chỉ nhắc thoáng qua còn hơn để lọt.
+MINOR_BODY = re.compile(r"loli|ấu dâm|vị thành niên|học sinh|nữ sinh|nam sinh|trung học|tiểu học|cấp (?:1|2|3|hai|ba)\b|lớp (?:[1-9]|1[0-2])\b|"
+                        r"(?<![\d.,-])(?:[1-9]|1[0-7])\s*tuổi|(?<!mươi )(?<!mốt )\b(?:mười|mười (?:một|hai|ba|bốn|lăm|sáu|bảy))\s+tuổi|"
+                        r"tuổi dậy thì|thiếu niên|bé gái|"
+                        r"未成年|高中|國中|国中|初中|小學|小学|中學生|中学生|蘿莉|萝莉|幼女|(?<!\d)1[0-7]\s*[歲岁]|(?<![一二三四五六七八九])十[一二三四五六七][歲岁]", re.I)
+
+
 def field(head, *names):
     for name in names:
         m = re.search(r"^\s*" + name + r"\s*:\s*(.+?)\s*$", head, re.M)
@@ -179,6 +187,9 @@ def sync_one(src, out_rel, inputs, tmap):
             minor += 1
             continue
         if not info["_body"].strip():
+            continue
+        if info["id"] not in old and MINOR_BODY.search(info["_body"]):
+            minor += 1
             continue
         cur = best.get(info["id"])
         if cur:

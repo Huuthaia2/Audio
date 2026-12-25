@@ -23,6 +23,8 @@ SRC_DIR = L.OUT_DIR  # Truyện/2-truyencogiaothao
 SUM_DIR = os.path.join(L.ROOT_DIR, "Truyện", "3-Tóm tắt", "2-truyencogiaothao")
 META_FILE = os.path.join(TOOL_DIR, "giaothao_meta.json")
 WEB_TOOL_DIR = os.path.join(os.path.dirname(TOOL_DIR), "2-Cập nhật web")
+sys.path.insert(1, WEB_TOOL_DIR)
+import sync_nguon_khac as S  # noqa: E402  bộ lọc MINOR / MINOR_BODY
 INFO_WORKERS = 8  # lấy thông tin 8 truyện cùng lúc
 STEPS = 5
 FILE_RE = re.compile(r'^(.+)-(\d+)\.txt$', re.I)
@@ -359,7 +361,20 @@ class Updater:
                     if not indexed:
                         L.pre_scan_storage()  # bảng check trùng tên / nội dung của tool leech
                         indexed = True
+                    if S.MINOR.search(" | ".join([info["title"], *info["tags"], *info["genres"]])):
+                        set_meta(meta, e, info, skip=True)
+                        self.log(f"[-] Bỏ (truyện về vị thành niên): {info['title']}")
+                        continue
                     name = L.leech_story(e["url"], info)
+                    p = os.path.join(SRC_DIR, name or "")
+                    if name and os.path.isfile(p):
+                        with open(p, encoding="utf-8", errors="replace") as f:
+                            minor = S.MINOR_BODY.search(f.read())
+                        if minor:
+                            os.remove(p)
+                            set_meta(meta, e, info, skip=True)
+                            self.log(f"[-] Bỏ (nội dung có nhân vật dưới 18): {info['title']}")
+                            continue
                     set_meta(meta, e, info)
                     if name:
                         self.bump("new")
