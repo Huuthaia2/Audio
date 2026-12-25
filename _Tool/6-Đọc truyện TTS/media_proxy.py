@@ -176,7 +176,8 @@ def _build_index(kind, files):
             print(f'[media] Không đọc được {f}: {e}', file=sys.stderr)
     if kind == 'img':
         _fill_vids(slim)
-    lst = list(slim.values())
+    # dead: phim nguồn đã chết (src_pornavhd.py check) ⇒ không đưa vào danh sách web; loc vẫn có nên mở link cũ vẫn tìm ra mục
+    lst = [d for d in slim.values() if not d.get('dead')]
     out = {'loc': loc}
     for n, data in (('', lst), ('2', _columns(lst))):
         raw = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
