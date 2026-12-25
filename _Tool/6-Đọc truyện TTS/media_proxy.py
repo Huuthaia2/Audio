@@ -395,17 +395,17 @@ def _json(h, data, status=200):
     _send(h, status, json.dumps(data, ensure_ascii=False).encode('utf-8'))
 
 
-_HOST = None
+_HOST = ['', 0]   # tên, giờ hết hạn
 
 
 def host_name():
     """Tên thiết bị đang chạy server (web hiện thay chữ "Kho Truyện" ở logo, anh Thai 2026-12-24) — giống tên trong Tailscale:
-    biến KHO_HOST_NAME ⇒ `tailscale status --json` (PC: thai-pc) ⇒ tên máy Android `settings get global device_name`
+    biến KHO_HOST_NAME ⇒ `tailscale status --json` (PC: thai-pc) ⇒ hỏi DNS Tailscale tên của IP 100.x
+    (Termux không có lệnh tailscale: galaxy-a10) ⇒ tên máy Android `settings get global device_name`
     (Termux trên Android 11 không có quyền: in câu lỗi, mã thoát khác 0 ⇒ bỏ) ⇒ mã máy (a10) ⇒ model ⇒ hostname.
-    Hỏi 1 lần / tiến trình."""
-    global _HOST
-    if _HOST is not None:
-        return _HOST
+    Tên Tailscale nhớ luôn; tên tạm (VPN chưa bật) 60s hỏi lại."""
+    if time.time() < _HOST[1]:
+        return _HOST[0]
     import subprocess
     run = lambda *a: subprocess.run(list(a), capture_output=True, text=True, encoding='utf-8', timeout=5).stdout.strip()
     n = os.environ.get('KHO_HOST_NAME', '').strip()
@@ -417,6 +417,17 @@ def host_name():
             n = (me.get('DNSName') or '').split('.')[0] or me.get('HostName') or ''
         except Exception:
             pass
+    if not n:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(('100.100.100.100', 53))  # không gửi gì, chỉ để biết IP của máy trên đường Tailscale
+                ip = s.getsockname()[0]
+            if ip.startswith('100.'):
+                n = socket.gethostbyaddr(ip)[0]
+                n = n.split('.')[0] if n.endswith('.ts.net') else ''
+        except OSError:
+            pass
+    keep = bool(n)
     for cmd in (('settings', 'get', 'global', 'device_name'), ('getprop', 'ro.product.device'),
                 ('getprop', 'ro.product.model')):
         if n:
@@ -429,8 +440,8 @@ def host_name():
         except Exception:
             pass
     n = n or socket.gethostname()
-    _HOST = re.sub(r'[^\w.-]+', '-', n.strip().lower()).strip('-')[:32] or 'server'
-    return _HOST
+    _HOST[:] = [re.sub(r'[^\w.-]+', '-', n.strip().lower()).strip('-')[:32] or 'server', float('inf') if keep else time.time() + 60]
+    return _HOST[0]
 
 
 def handle(h, path, qs):
