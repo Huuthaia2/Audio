@@ -1626,7 +1626,8 @@ def _frame(h, url, resolve=False):
         _send(h, 400, b'bad url', 'text/plain')
         return
     try:
-        r = _session().get(url, headers=src_headers(FRAME_SRC[_frame_host(url)], url), timeout=(10, 20))
+        # máy chủ videplay.us có lúc 31–36s mới trả trang (đo 2026-12-25) ⇒ chờ 60s; media.js mFrameSrc phải chờ lâu hơn số này
+        r = _session().get(url, headers=src_headers(FRAME_SRC[_frame_host(url)], url), timeout=(10, 60))
     except requests.RequestException as e:
         _send(h, 502, str(e)[:200].encode('utf-8'), 'text/plain; charset=utf-8')
         return
