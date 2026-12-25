@@ -618,6 +618,8 @@ function mPortrait(img) {
 // =====================================================================
 // HTML dùng chung
 // =====================================================================
+// Tên phim JavCC LUÔN dịch sang tiếng Việt, kể cả khi tắt nút dịch tiêu đề (anh Thai 2026-12-25) ⇒ mTtScan tìm [data-vi]
+const mVi = (v) => (M_JAV_SRC.has(v.src) ? ' data-vi="1"' : '');
 function mCardHtml(v, showFolder, extraSub = '') {
   const h = mH(v.id), pct = mPct(h) * 100;
   const tNew = v.drama ? v.upd || v.at : v.at; // phim nhiều tập (thẻ bộ + thẻ tập ở lịch sử…): theo ngày ra tập, không theo ngày lấy link
@@ -630,7 +632,7 @@ function mCardHtml(v, showFolder, extraSub = '') {
       ${v._eps ? `<span class="badge">${v._eps.length} tập</span>` : v.dur ? `<span class="badge">${mDur(v.dur)}</span>` : ''}
       ${pct ? `<span class="progress" style="width:${pct}%"></span>` : ''}
     </div>
-    <div class="title">${esc(v.title)}</div>
+    <div class="title"${mVi(v)}>${esc(v.title)}</div>
     <div class="sub">${extraSub || (v._eps && h && !h.del ? `${icon('play', 'fill sm')} Đang xem tập ${v.ep}/${v._eps.length}` : `${showFolder ? icon('folder', 'sm') + ' ' + esc(mLast(v.f)) + ' · ' : ''}${v._eps ? v._eps.length + ' tập · ' : ''}${mDate(v.upd || v.at)}`)}</div>
   </a>`;
 }
@@ -814,7 +816,7 @@ function mShowMenu(card, x, y) {
   const kind = card.dataset.album ? 'img' : 'video';
   const v = M.data[kind] && M.data[kind].byId.get(card.dataset.id);
   if (!v) return;
-  mMenu.innerHTML = `<div class="cm-t">${esc(v.title)}</div>
+  mMenu.innerHTML = `<div class="cm-t"${mVi(v)}>${esc(v.title)}</div>
     <button data-a="fav">${icon('heart', 'sm')} ${mFavOn(mFavId(v)) ? 'Bỏ yêu thích' : 'Yêu thích'}${v.drama && !(v._ser && M.data.video.eps.get(mDramaKey(v))?.length === 1) ? ' cả bộ' : ''}</button>
     ${mH(v.id) ? `<button data-a="rm">${icon('x', 'sm')} Xoá khỏi lịch sử</button>` : ''}
     <button data-a="mv">${icon('folder', 'sm')} Chuyển vào thư mục…</button>
@@ -1445,12 +1447,12 @@ async function mLoadSub(id, vid, opt = {}) {
       busyA = true;
       try {
         const j = await (await fetch(mU(`/media/sub/ahead/${id}?t=${vid.currentTime.toFixed(1)}`), { cache: 'no-store' })).json();
-        if (!j.ok) { clearInterval(iv); vid.removeEventListener('seeked', tick); ahead = ''; srvAhead = false;
+        if (!j.ok) { clearInterval(iv); vid.removeEventListener('seeked', tick); ahead = j.none ? 'phim này không có' : ''; srvAhead = false;
           // server vừa làm xong giữa 2 lần hỏi (phụ đề JAV dịch cả phim trong vài giây) ⇒ nạp nốt file rồi mới thôi
           const x = await getVtt(); if (M.vid !== vid) return; if (x) fill(x);
           if (seen) startAhead(); sync(); return; }
         srvAhead = true;
-        ahead = j.err ? '' : 'trước ' + mDur(j.pos);
+        ahead = j.find ? 'đang tìm…' : j.err ? '' : 'trước ' + mDur(j.pos);   // find: phim JAV chưa có câu nào
         if (j.made !== made) {
           made = j.made;
           const x = await getVtt();
@@ -1993,11 +1995,11 @@ async function mRenderWatch(id, root, lite, load) {
     <div class="ep-grid">${eps.map((x) => `<a class="ep ${epCls(x)}" href="#/video/watch/${x.id}" title="${esc(x.title)}">${x.ep}</a>`).join('')}</div></div>` : '';
   const epsHtml = `<div id="mEps">${epsOf()}</div>`;
   root.innerHTML = `
-    ${mCrumbs('video', v.f, esc(v.title))}
+    ${mCrumbs('video', v.f, `<span${mVi(v)}>${esc(v.title)}</span>`)}
     <div class="watch">
       <div>
         <div class="player" id="mPlayerBox"></div>
-        <div class="wtop"><h1>${esc(v.title)}</h1><div class="wtop-r"><span class="resume-note" id="mResumeNote" hidden></span><span class="msubs"><button class="icon-btn msub-mv" id="mSubUp" type="button" hidden title="Đưa phụ đề lên" aria-label="Đưa phụ đề lên">${icon('chevronUp')}</button><button class="icon-btn msub-mv" id="mSubDn" type="button" hidden title="Đưa phụ đề xuống" aria-label="Đưa phụ đề xuống">${icon('chevronDown')}</button><button class="icon-btn" id="mSubBtn" type="button" hidden>CC</button><button class="icon-btn" id="mSubTts" type="button" hidden title="Đọc to phụ đề tiếng Việt bằng giọng Google (phim nhỏ tiếng khi đang đọc)">${icon('speech')}</button></span>${mFavBtn(mFavId(v), 'icon-btn', ' Yêu thích')}</div></div>
+        <div class="wtop"><h1${mVi(v)}>${esc(v.title)}</h1><div class="wtop-r"><span class="resume-note" id="mResumeNote" hidden></span><span class="msubs"><button class="icon-btn msub-mv" id="mSubUp" type="button" hidden title="Đưa phụ đề lên" aria-label="Đưa phụ đề lên">${icon('chevronUp')}</button><button class="icon-btn msub-mv" id="mSubDn" type="button" hidden title="Đưa phụ đề xuống" aria-label="Đưa phụ đề xuống">${icon('chevronDown')}</button><button class="icon-btn" id="mSubBtn" type="button" hidden>CC</button><button class="icon-btn" id="mSubTts" type="button" hidden title="Đọc to phụ đề tiếng Việt bằng giọng Google (phim nhỏ tiếng khi đang đọc)">${icon('speech')}</button></span>${mFavBtn(mFavId(v), 'icon-btn', ' Yêu thích')}</div></div>
         ${epsHtml}
         ${mWatchCard(v)}
         ${mComments(v)}
@@ -2014,7 +2016,7 @@ async function mRenderWatch(id, root, lite, load) {
   if (!$('mPlayerBox')) return; // đã rời trang trong lúc chờ
   // Chưa có danh sách ⇒ nút trước/sau luôn hiện, bấm lúc danh sách chưa về thì thôi; thẻ "Tiếp theo" gắn khi danh sách về
   const go = (x) => { if (x) location.hash = '#/video/watch/' + x.id; };
-  const nextCard = () => (next ? { titleHtml: esc(next.title), thumb: mThumb(next) } : null);
+  const nextCard = () => (next ? { titleHtml: `<span${mVi(next)}>${esc(next.title)}</span>`, thumb: mThumb(next) } : null);
   const opts = {
     src: mP(v.src, v.media), kind: v.kind, id: v.id, title: v.title, poster: v.thumb ? mP(v.src, v.thumb) : '', duration: v.dur,
     onPrev: !all || prev ? () => go(prev) : null,
@@ -2033,6 +2035,7 @@ async function mRenderWatch(id, root, lite, load) {
   const code = v.frame ? ((String(v.title || '').match(/\b[a-z]{2,6}-\d{2,5}\b/i) || [])[0] || '').toUpperCase() : '';
   if (v.frame) {
     $('mPlayerBox').innerHTML = '<div class="mwait"><div class="spinner"></div>Đang lấy link phim...</div>';
+    fetch(mU(`/media/sub/ahead/${id}?t=${(mH(id) || {}).pos || 0}`), { cache: 'no-store' }).catch(() => {});   // tìm phụ đề song song, khỏi đợi link phim
     try { tk = (await (await fetch(mU('/media/web/pxtoken'))).json()).t || ''; } catch (e) {}
     if (!$('mPlayerBox')) return;
     fsrc = await mFrameSrc(v, tk);
@@ -2065,7 +2068,7 @@ async function mRenderWatch(id, root, lite, load) {
     const rel = mDramaCollapse(mRelated(all, v, 60).filter((x) => !dk || mDramaKey(x) !== dk)).slice(0, 24), side = rel.slice(0, 10), more = rel.slice(10);
     $('mSide').innerHTML = `<h2>Video liên quan</h2>${side.map((x) => `<a class="mcard row" href="#/video/watch/${x.id}" data-id="${x.id}">
       <div class="thumb"><img data-thumb="${esc(mThumb(x))}" alt="">${x.dur ? `<span class="badge">${mDur(x.dur)}</span>` : ''}${mPct(mH(x.id)) ? `<span class="progress" style="width:${mPct(mH(x.id)) * 100}%"></span>` : ''}</div>
-      <div><div class="title">${esc(x.title)}</div><div class="sub">${esc(mLast(x.f))}</div></div></a>`).join('')}`;
+      <div><div class="title"${mVi(x)}>${esc(x.title)}</div><div class="sub">${esc(mLast(x.f))}</div></div></a>`).join('')}`;
     $('mMore').outerHTML = more.length ? `<section class="more"><h2>Có thể bạn thích</h2><div class="mgrid">${more.map((x) => mCardHtml(x, true)).join('')}</div></section>` : '';
     mWatchThumbs(root);
   };
@@ -2192,7 +2195,7 @@ function mHeadSuggest(drop, text) {
     const sub = [mLast(v.f), kind === 'video' ? (v.dur ? mDur(v.dur) : '') : v.chapN ? `${v.chapN} chap` : `${v.count || 0} ảnh`].filter(Boolean).join(' · ');
     return `<a class="qitem" ${href}>
       <span class="acover mthumb">${icon(kind === 'video' ? 'film' : 'image')}<img src="${esc(mThumb(v))}" alt="" loading="lazy" onerror="this.remove()"></span>
-      <span class="qtext"><span class="qtitle">${esc(v.title)}</span><span class="qsub">${esc(sub)}</span></span>
+      <span class="qtext"><span class="qtitle"${mVi(v)}>${esc(v.title)}</span><span class="qsub">${esc(sub)}</span></span>
     </a>`;
   }).join('') + `<button type="button" class="qall">Xem tất cả ${n} kết quả</button>`
     : '<div class="qnone">Không có kết quả</div>';
@@ -2296,11 +2299,11 @@ window.addEventListener('histchange', () => { mRefold(); if (!$('mediaView').hid
 // Dịch trên trình duyệt bằng Google Translate (gtx, CORS *), nhiều tiêu đề / lần nối bằng xuống dòng; nhớ bản dịch ở
 // localStorage. Chỉ đổi CHỮ HIỂN THỊ (dữ liệu, tìm kiếm, sắp xếp vẫn theo tên gốc); rê chuột ⇒ tooltip tên gốc.
 // =====================================================================
-const MTT_SEL = '.mv .mcard .title, .mv .wtop h1, .mv .crumbs b, .mv .rd-title b, .mv .mg-info h1, .cmenu .cm-t, .mthumb + .qtext .qtitle';
+const MTT_SEL = '.mv .mcard .title, .mv .wtop h1, .mv .crumbs b, .mv .crumbs b > span, .mv .rd-title b, .mv .mg-info h1, .cmenu .cm-t, .mthumb + .qtext .qtitle';
 const MTT_VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i; // đã là tiếng Việt ⇒ bỏ qua
 // Tên thư mục chữ Trung / Nhật (thư mục con bộ truyện China, mCnSeries) ⇒ LUÔN dịch, kể cả khi tắt nút dịch tiêu đề
 // (anh Thai 2026-12-22). Chỉ đổi chữ hiện ra; đường dẫn thư mục (khoá hist "mf:") giữ tên gốc
-const MTT_DIR_SEL = '.mv .fcard .fname, .mv .crumbs a, .mv .crumbs b, .mv .toolbar h1';
+const MTT_DIR_SEL = '.mv .fcard .fname, .mv .crumbs a, .mv .crumbs b, .mv .toolbar h1, [data-vi]';
 const MTT_CJK = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
 let mTtOn = lsGet('mv-tt') === '1', mTtCache = null, mTtBusy = false, mTtSaveT = 0;
 const mTtWait = new Set(), mTtFail = new Set(); // Google trả rỗng ⇒ không thử lại trong phiên (kẻo gọi lặp mãi)
@@ -2312,7 +2315,7 @@ function mTtScan() {
     if (el.dataset.tto != null || el.children.length) continue;
     const t = el.textContent.trim();
     if (!t || MTT_VI.test(t) || !/\p{L}/u.test(t) || mTtFail.has(t)) continue;
-    if (!mTtOn && !MTT_CJK.test(t)) continue;   // nút dịch tắt ⇒ chỉ tên thư mục chữ Trung / Nhật
+    if (!mTtOn && !el.dataset.vi && !MTT_CJK.test(t)) continue;   // nút dịch tắt ⇒ chỉ tên phim JavCC + tên thư mục chữ Trung / Nhật
     if (c[t]) { el.dataset.tto = t; el.title = t; el.textContent = capName(c[t]); } else mTtWait.add(t);
   }
   mTtPump();
@@ -2372,7 +2375,7 @@ $('ttBtn').onclick = () => {
   else {
     mTtWait.clear();
     document.querySelectorAll('[data-tto]').forEach((el) => { el.textContent = el.dataset.tto; el.removeAttribute('title'); delete el.dataset.tto; });
-    mTtScan();   // tên thư mục chữ Trung vẫn dịch
+    mTtScan();   // tên phim JavCC + tên thư mục chữ Trung vẫn dịch
   }
 };
 mTtPaint();

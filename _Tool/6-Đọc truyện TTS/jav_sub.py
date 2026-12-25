@@ -28,6 +28,7 @@ SC = 'https://www.subtitlecat.com/'
 CH, PREV = 40, 4              # câu mỗi lần dịch, câu trước gửi kèm lấy mạch
 MAX_JOBS = 2
 NONE_TTL = 6 * 3600           # không tìm thấy ⇒ nhớ 6 giờ, khỏi tìm lại liên tục
+NET_WAIT = 10                 # subtitlecat / mạng lỗi ⇒ KHÔNG phải "không có": nghỉ 10s rồi tìm lại (web vẫn hỏi tiếp)
 _BAD = re.compile(r'^(video|movie|watch|page|part|vol|hd|fhd|uncensored|mosaic|reducing|leak|leaked|censored|sub|vi|en|ja|ltx)$', re.I)
 _s = requests.Session()
 _jobs, _none, _lock = {}, {}, threading.Lock()
@@ -47,7 +48,15 @@ def is_jav(it):
 
 
 def _get(url, binary=False):
-    r = _s.get(url, headers={'User-Agent': mp.UA}, timeout=25)
+    # subtitlecat chập chờn (2026-12-25: cùng trang lúc 0,4s, lúc 8s, lúc treo hẳn) ⇒ bỏ sớm, gọi lại; lần cuối chờ lâu
+    for wait in (6, 10, 25):
+        try:
+            r = _s.get(url, headers={'User-Agent': mp.UA}, timeout=wait)
+            if r.status_code < 500 or wait == 25:
+                break
+        except requests.RequestException:
+            if wait == 25:
+                raise
     r.raise_for_status()
     return r.content if binary else r.text
 
@@ -174,7 +183,7 @@ def _run(iid, it, j):
     except Exception as e:
         j['err'] = str(e)[:120]
         with _lock:
-            _none[iid] = (time.time(), j['err'])
+            _none[iid] = (time.time(), j['err'], isinstance(e, LookupError))
         print(f'[jav_sub] {iid} {code}: {e}')
         return
     dur = max(c['end'] for c in cues) + 1
@@ -236,8 +245,10 @@ def ping(iid, it, t):
     now = time.time()
     with _lock:
         n = _none.get(iid)
-        if n and now - n[0] < NONE_TTL:
-            return {'ok': False, 'why': n[1]}
+        if n and n[2] and now - n[0] < NONE_TTL:
+            return {'ok': False, 'why': n[1], 'none': True}
+        if n and not n[2] and now - n[0] < NET_WAIT:
+            return {'ok': True, 'made': 0, 'pos': t, 'err': n[1], 'find': True}
         j = _jobs.get(iid)
         if not j or not j['th'].is_alive():
             alive = [k for k, x in _jobs.items() if x['th'].is_alive()]
@@ -253,4 +264,4 @@ def ping(iid, it, t):
             made = json.load(f).get('made', 0)
     except (OSError, ValueError):
         made = 0
-    return {'ok': True, 'made': made, 'pos': round(_ahead(iid, t), 1), 'err': j['err']}
+    return {'ok': True, 'made': made, 'pos': round(_ahead(iid, t), 1), 'err': j['err'], 'find': not made}
