@@ -222,6 +222,24 @@ html.has-abar body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .ab-play { width: 40px; height: 40px; }
 }
 
+/* Thanh phát thu nhỏ thành icon góc dưới (reader.js barShow) */
+#amini { --h: 330; --p: 0%; position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; width: 52px; height: 52px; padding: 3px; border: 0; border-radius: 50%;
+  display: none; cursor: pointer; background: conic-gradient(var(--accent) var(--p), var(--bg3) 0); box-shadow: 0 6px 20px rgba(0,0,0,.45); -webkit-tap-highlight-color: transparent; }
+html.ab-mini #amini, html.reading:not(.ab-over) #amini, html.wb-on:not(.ab-over) #amini { display: block; animation: amini-in .28s cubic-bezier(.3,1.6,.5,1); }
+#amini span { position: relative; width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, hsl(var(--h) 55% 42%), hsl(calc(var(--h) + 40) 50% 28%)); }
+#amini .i { width: 22px; height: 22px; }
+/* đang đọc ⇒ chấm sáng nhấp nháy; đang dừng ⇒ icon mờ đi */
+#amini b { display: none; position: absolute; right: -1px; top: -1px; width: 12px; height: 12px; border-radius: 50%; background: #3ddc84; border: 2px solid var(--bg); }
+#amini.on b { display: block; animation: amini-dot 1.4s ease-in-out infinite; }
+#amini:not(.on) .i { opacity: .7; }
+@media (hover: hover) { #amini:hover { transform: scale(1.08); } }
+/* Màn tối có nút ở đáy (đọc ảnh, lướt video) ⇒ icon nằm cao hơn, trên lớp của màn đó */
+html.reading #amini { bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 56; }
+html.reading.ab-over #abar, html.wb-on.ab-over #abar { z-index: 56; }
+@keyframes amini-in { from { transform: scale(.4); opacity: 0; } }
+@keyframes amini-dot { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #amini, #amini b { animation: none !important; } }
+
 /* Thông báo nhỏ */
 #toastContainer { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: 90%; max-width: 320px; }
 .toast { background: var(--bg2); border: 1px solid var(--bg3); padding: 10px 14px; border-radius: 12px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; align-items: center; gap: 10px; animation: toastIn .3s ease-out; }
