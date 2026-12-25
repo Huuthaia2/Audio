@@ -703,7 +703,7 @@ def git_sync():
         if mine:
             _git('branch', '-f', 'kho-local', 'HEAD')  # giữ chỗ để quay lại nếu ghép lỗi
         _git('reset', '-q', '--hard', 'origin/main')
-        _git('clean', '-qfd')
+        _git('clean', '-qfd', '-e', '/Media/sub/')  # giữ phụ đề máy này tự làm (chưa có trên GitHub) — trước đây mỗi lần cập nhật là mất sạch
         for c in mine:
             err = _pick_commit(c)
             if err:
