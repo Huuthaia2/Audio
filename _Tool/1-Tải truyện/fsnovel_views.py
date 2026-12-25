@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(HERE))
-ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
+ALICE_DIR = (os.environ.get("KHO_ALICE_DIR") or os.path.join(os.path.dirname(ROOT_DIR), "alicesw"))
 FS_DIR = os.path.join(ROOT_DIR, "Truyện", "6-fsnovel")
 OUT = os.path.join(FS_DIR, "views.json")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"

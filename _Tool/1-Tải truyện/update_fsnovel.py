@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(HERE))
-ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
+ALICE_DIR = (os.environ.get("KHO_ALICE_DIR") or os.path.join(os.path.dirname(ROOT_DIR), "alicesw"))
 STATE_F = os.path.join(HERE, "fsnovel_update_state.json")
 sys.path.insert(0, ALICE_DIR)
 import fsnovel_downloader as fs  # noqa: E402

@@ -512,6 +512,12 @@ def handle(h, path, qs):
     elif path == '/media/upd/state':
         import kho_update
         _json(h, kho_update.status())
+    elif path == '/media/truyen':  # điện thoại tự tải truyện mới (kho_truyen.py): xem trạng thái / chạy ngay
+        import kho_truyen
+        _json(h, kho_truyen.status())
+    elif path == '/media/truyen/run':
+        import kho_truyen
+        _json(h, kho_truyen.start())
     elif path == '/media/add':
         _json(h, start_add(qs.get('u', [''])[0], qs.get('f', [''])[0]))
     elif path == '/media/add/log':

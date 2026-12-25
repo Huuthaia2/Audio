@@ -25,7 +25,10 @@ from tkinter.scrolledtext import ScrolledText
 
 TOOL_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(TOOL_DIR))
+# Repo tải + dịch: cạnh repo Audio; không có (ổ D exFAT không nối thư mục được) ⇒ bản trong Documents
 ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
+if not os.path.isdir(ALICE_DIR):
+    ALICE_DIR = os.path.join(os.path.expanduser("~"), "Documents", "zzz", "alicesw")
 WEB_DIR = os.path.join(os.path.dirname(TOOL_DIR), "2-Cập nhật web")
 SETTINGS = os.path.join(TOOL_DIR, "kho_truyen_gui.json")  # ô số luồng, link 18mh, nguồn đang chọn — nhớ cho lần sau
 STOP_FILE = os.path.join(tempfile.gettempdir(), "kho_truyen_gui.stop")
@@ -38,6 +41,13 @@ _py = sys.executable
 if os.path.basename(_py).lower() == "pythonw.exe" and os.path.exists(os.path.join(os.path.dirname(_py), "python.exe")):
     _py = os.path.join(os.path.dirname(_py), "python.exe")  # bat chạy qua pythonw ⇒ tiến trình con dùng python (có stdout)
 PY = [_py, "-u"]
+
+
+def child_env(stop_file, vpn):
+    """Biến môi trường cho tool con: chỗ repo alicesw + gweb.py (kho_net của alicesw import, tìm cạnh nó thì không thấy)"""
+    tts = os.path.join(os.path.dirname(TOOL_DIR), "6-Đọc truyện TTS")
+    return {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "KHO_STOP_FILE": stop_file, "KHO_VPN": vpn,
+            "KHO_ALICE_DIR": ALICE_DIR, "PYTHONPATH": os.pathsep.join(x for x in (tts, os.environ.get("PYTHONPATH")) if x)}
 
 
 def tool(name, *args):
@@ -54,6 +64,11 @@ SOURCES = [
          desc="https://truyencogiaothaox.net — nối chương mới + tải truyện mới, chia thể loại",
          run=lambda o: [(tool("update_truyencogiaothao.py", "--cli"), TOOL_DIR)],
          sync=[]),  # tool tự chạy auto_sort_giaothao.py + update_index.py
+    # doctruyen14 (anh Thai 2026-12-25): ghi thẳng Truyện/8-doctruyen14, KHÔNG sync (máy không có thư mục nguồn txt)
+    dict(key="doctruyen14", name="doctruyen14", lang="Việt", dir="8-doctruyen14", graceful=True,
+         desc="https://doctruyen14.net — truyện mới + chương mới, bỏ bản sao (nhà mạng chặn ⇒ tự bật WARP rồi tắt)",
+         run=lambda o: [(tool("tai_theo_link.py", "--cli", "https://doctruyen14.net/truyen-sex-nguoi-lon/"), TOOL_DIR)],
+         sync=[]),
     dict(key="alicesw_tai", name="alicesw — tải bản gốc", lang="Trung", dir="4-alicesw",
          desc="https://www.alicesw.com (tag 母子) — tải truyện mới + chương mới (bản gốc tiếng Trung)",
          run=lambda o: [(tool("update_alicesw.py", "--tai", "--vpn", "auto"), ALICE_DIR)],
@@ -231,8 +246,7 @@ class App:
         self.q.put(("end",))
 
     def exec(self, cmd, cwd, graceful=False, indent=False):
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "KHO_STOP_FILE": STOP_FILE,
-               "KHO_VPN": self.vpn_key}
+        env = child_env(STOP_FILE, self.vpn_key)
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True,
                                  encoding="utf-8", errors="replace", cwd=cwd, env=env, creationflags=NOWIN)

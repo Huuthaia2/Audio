@@ -706,7 +706,34 @@ class App:
             self.root.destroy()
 
 
+def run_cli(links):
+    """--cli <link...>: chạy không cửa sổ (tool 4, tai_tu_dong.py) — in như update_truyencogiaothao.run_cli, cũng dừng an
+    toàn bằng file KHO_STOP_FILE (dừng sau truyện đang tải, có tắt lại WARP)."""
+    def ui(kind, *a):
+        if kind == "log":
+            print(a[0], flush=True)
+        elif kind in ("step", "cur"):
+            print(f"@@{kind} {a[0]}", flush=True)
+        elif kind == "prog":
+            print(f"@@prog {a[0]} {a[1]}", flush=True)
+    w = LinkWorker(ui)
+    stop_f = os.environ.get("KHO_STOP_FILE")
+
+    def watch():
+        while not (stop_f and os.path.exists(stop_f)):
+            time.sleep(1)
+        w.stop.set()
+        print("[*] Sẽ dừng sau truyện đang tải...", flush=True)
+    threading.Thread(target=watch, daemon=True).start()
+    w.run(parse_links("\n".join(links)))
+    c = w.up.count
+    print(f"[OK] {c['new']} truyện mới, {c['upd']} truyện có chương mới, {c['skip']} bỏ qua, {c['err']} lỗi", flush=True)
+    return 0
+
+
 def main():
+    if "--cli" in sys.argv:
+        return run_cli(sys.argv[sys.argv.index("--cli") + 1:])
     import tkinter as tk
     root = tk.Tk()
     app = App(root)

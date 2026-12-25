@@ -11,7 +11,7 @@ import gzip
 from datetime import datetime
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # _Tool/2-Cập nhật web/ -> gốc
-SRC_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw", "downloaded", "translated")
+SRC_DIR = os.path.join(os.environ.get("KHO_ALICE_DIR") or os.path.join(os.path.dirname(ROOT_DIR), "alicesw"), "downloaded", "translated")
 ORIGIN_DIR = os.path.join(os.path.dirname(SRC_DIR), "origin")  # bản gốc tiếng Trung (id còn ở đây ⇒ không xoá .gz)
 OUT_DIR = os.path.join(ROOT_DIR, "Truyện", "4-alicesw")
 TXT_DIR = OUT_DIR
@@ -272,7 +272,7 @@ def main():
     return 0
 
 
-SUM_SRC = os.path.join(os.path.dirname(ROOT_DIR), "alicesw", "summaries")
+SUM_SRC = os.path.join(os.environ.get("KHO_ALICE_DIR") or os.path.join(os.path.dirname(ROOT_DIR), "alicesw"), "summaries")
 SUM_OUT = os.path.join(ROOT_DIR, "Truyện", "3-Tóm tắt", "4-alicesw")
 
 

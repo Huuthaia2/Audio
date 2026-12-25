@@ -22,7 +22,7 @@ import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(HERE))
-ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
+ALICE_DIR = (os.environ.get("KHO_ALICE_DIR") or os.path.join(os.path.dirname(ROOT_DIR), "alicesw"))
 OUT_DIR = os.path.join(ALICE_DIR, "18mh.net", "txt")
 STATE_F = os.path.join(HERE, "18mh_state.json")
 TAGS_F = os.path.join(HERE, "18mh_tags.json")

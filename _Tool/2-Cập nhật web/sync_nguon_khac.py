@@ -19,7 +19,7 @@ from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(HERE))
-ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")
+ALICE_DIR = (os.environ.get("KHO_ALICE_DIR") or os.path.join(os.path.dirname(ROOT_DIR), "alicesw"))
 DICH = os.path.join(HERE, "alicesw_dich.json")
 
 # (khoá nguồn, thư mục đích, [(thư mục gốc, có lấy thư mục con không, thư mục con bỏ qua), ...])
@@ -65,6 +65,14 @@ def load_tag_map():
     try:
         with open(DICH, encoding="utf-8") as f:
             return json.load(f).get("tags", {})
+    except FileNotFoundError:
+        return {}
+
+
+def load_a10():
+    try:
+        with open(os.path.join(ROOT_DIR, "Truyện", "a10.json"), encoding="utf-8") as f:
+            return json.load(f)
     except FileNotFoundError:
         return {}
 
@@ -197,6 +205,11 @@ def sync_one(src, out_rel, inputs, tmap):
                 z.write(data)
         info["size"] = len(data)
         changed += 1
+    # Truyện điện thoại A10 tự tải (kho_truyen.py ghi Truyện/a10.json, không có file gốc trên PC) ⇒ giữ, không xoá .gz;
+    # PC sau này tải đúng truyện đó ⇒ best đã có ⇒ dùng bản PC
+    for nid, info in load_a10().get(src, {}).items():
+        if nid not in best and nid not in removed_ids and os.path.exists(os.path.join(out_dir, nid + ".txt.gz")):
+            best[nid] = {**info, "id": nid}
     removed = 0
     for name in os.listdir(out_dir):
         if name.endswith(".txt.gz") and name[:-7] not in best:

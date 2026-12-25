@@ -247,6 +247,17 @@ def main():
             ratings = json.load(f)
     except FileNotFoundError:
         ratings = {}
+    # Truyện A10 tự tải / nối chương (kho_truyen.py): ngày, tag, tên file cũ — PC chưa chạy lại truyện đó thì lấy ở đây
+    try:
+        with open(os.path.join(ROOT_DIR, "Truyện", "a10.json"), encoding="utf-8") as f:
+            a10 = json.load(f).get("giaothao", {})
+    except FileNotFoundError:
+        a10 = {}
+    for slug, x in a10.items():
+        m = meta.get(slug) or {}
+        new = x if (x.get("updated") or "") >= (m.get("updated") or "") else {}
+        meta[slug] = {**m, **{k: new[k] for k in ("updated", "tags") if new.get(k)},
+                      "was": list(dict.fromkeys(m.get("was", []) + x.get("was", [])))}
     all_stories = []
     for name, base, sum_base in SOURCES:
         print(f"Scanning {base}...")

@@ -696,6 +696,8 @@ if __name__ == '__main__':
     web_mode.start()
     media_proxy.start_sched()  # hẹn giờ quét mục mới Video / Hình ảnh mỗi ngày (nguồn đã tích trên web)
     kho_update.start_loop()    # điện thoại: tự kiểm GitHub 30 phút / lần, có bản mới ⇒ tự tải code / web / truyện
+    import kho_truyen
+    kho_truyen.start_loop()    # điện thoại: tự tải truyện mới mỗi ngày lúc 5h (truyencogiaothao, fsnovel)
     pub = ThreadedHTTPServer(('127.0.0.1', PUBLIC_PORT), PublicHandler)
     threading.Thread(target=pub.serve_forever, daemon=True).start()
     ts = ''

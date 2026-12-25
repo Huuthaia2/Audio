@@ -22,7 +22,7 @@ import subprocess
 
 TOOL_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(TOOL_DIR))  # _Tool/1-Tải truyện/ -> gốc repo Audio
-ALICE_DIR = os.path.join(os.path.dirname(ROOT_DIR), "alicesw")  # repo tải + dịch (cạnh repo Audio)
+ALICE_DIR = (os.environ.get("KHO_ALICE_DIR") or os.path.join(os.path.dirname(ROOT_DIR), "alicesw"))  # repo tải + dịch (cạnh repo Audio)
 WEB_TOOL_DIR = os.path.join(os.path.dirname(TOOL_DIR), "2-Cập nhật web")
 # {"dates": {id: ngày cập nhật trên danh sách lúc đã kiểm xong}} — ngày đổi ⇒ truyện có thể có chương mới
 STATE_FILE = os.path.join(TOOL_DIR, "alicesw_update_state.json")
