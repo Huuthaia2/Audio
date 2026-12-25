@@ -12,6 +12,7 @@ Trang nguồn chặn hot-link (Referer, Origin, cookie) ⇒ web không lấy th�
     GET /media/sched[/set?on=a,b&h=3 | /run] ⇒ hẹn giờ quét mục mới mỗi ngày (nguồn đã tích, giờ chạy) / quét ngay
     GET /m?s=<nguồn>&u=<url>       ⇒ lấy url với header của nguồn, chuyển Range; m3u8 ⇒ viết lại mọi link con về /m
 """
+import base64
 import difflib
 import gzip
 import hashlib
@@ -1468,7 +1469,7 @@ def _patch_after_append(kind, path, before, line):
                 return
 
 
-# Trình phát nhúng (javcc ⇒ x.videplay.us, 2026-12-24): trang của họ mở cửa sổ quảng cáo khi bấm (script popunder bn.js
+# Trình phát nhúng (javcc ⇒ x.videplay.us + xxx.streamplay.win, 2026-12-24): trang của họ mở cửa sổ quảng cáo khi bấm (script popunder bn.js
 # + đoạn mã rối window.open '_blank') và chặn iframe có sandbox (nhúng PDF ẩn; sandbox chặn plugin ⇒ chuyển /blocked = 404).
 # ⇒ server tải trang, chỉ giữ script của videplay.us + script inline có jwplayer (khoá jw, giải mã link, màn chờ), bỏ quảng
 # cáo / thống kê / dò sandbox; tắt window.open.
@@ -1476,8 +1477,8 @@ def _patch_after_append(kind, path, before, line):
 # cầm mã t (web_mode.px_token) chứ không cầm mã khoá chính. Origin "null" ⇒ m3u8 + mọi request của SubViet đi qua /media/fx.
 # SubViet (file _sub ở gốc repo — userscript Tampermonkey của anh Thai): server chèn kèm hàm GM_* giả ⇒ phụ đề Việt mặc định
 # (subtitlecat ⇒ dịch Google). Lưu cài đặt / bản dịch: khung hỏi trang cha (media.js mFrameStore) qua postMessage.
-FRAME_HOSTS = ('videplay.us',)
-FRAME_SRC = {'videplay.us': 'javcc'}
+FRAME_HOSTS = ('videplay.us', 'streamplay.win')
+FRAME_SRC = {'videplay.us': 'javcc', 'streamplay.win': 'javcc'}
 # jwplayer8.js (không defer) chứa bộ dò DevTools (F12 ⇒ black.html) + dò sandbox lần 2 (⇒ /blocked = 404 của họ), nhưng
 # script giải mã inline gọi jwplayer() / EncpJS ngay lúc đọc trang (assets/jwplayer.js lại defer) ⇒ nhiều khả năng file này
 # cũng định nghĩa chúng ⇒ GIỮ, và làm mù bộ dò sandbox: navigator.plugins = undefined (bỏ mẹo nhúng PDF), document.domain
@@ -1549,6 +1550,35 @@ def _subviet():
     js = js.replace('</script', '<\\/script')
     # trang cha trả lời trước khi tới script này (parser nhường luồng) ⇒ __svGo đã bật ⇒ chạy luôn
     return f'<script>window.__svRun=function(){{window.__svRun=function(){{}};\n{js}\n}};if(window.__svGo)window.__svRun();</script>'
+
+
+def _gcm_atob(js):
+    """Giải khối AES-GCM có khoá / iv / dữ liệu ghi sẵn bằng atob("...") trong js. Không có khối đó ⇒ ''."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    v = [re.search(r'\b(?:%s)\s*=[^;]*?\batob\("([^"]+)"\)' % n, js) for n in ('k|keyBytes', 'iv', 'ct')]
+    if not all(v):
+        return ''
+    k, iv, ct = (base64.b64decode(m.group(1)) for m in v)
+    return AESGCM(k).decrypt(iv, ct, None).decode('utf-8')
+
+
+def _frame_sealed(html):
+    """streamplay.win (2026-12-25): đoạn dựng jwplayer mã hoá AES-GCM 2 lớp (lớp ngoài = script, lớp trong = link m3u8).
+    Giải ở server vì crypto.subtle của trình duyệt chỉ có trên https / localhost (mở http://100.x là không có).
+    Trả (script gốc cần thay, script đã giải với link ghi thẳng, link) hoặc None."""
+    for m in re.finditer(r'<script\b[^>]*>(.*?)</script\s*>', html, re.S | re.I):
+        if 'AES-GCM' not in m.group(1):
+            continue
+        try:
+            js = _gcm_atob(m.group(1))
+            link = _gcm_atob(js)
+        except Exception as e:   # trang đổi cách mã hoá / máy thiếu cryptography
+            print(f'[media] khung phát: không giải được link: {e!r}')
+            return None
+        if re.match(r'https?://', link):
+            js = re.sub(r'var k\s*=\s*await.*?var url\s*=[^;]*;', lambda _: f'var url = {json.dumps(link)};', js, count=1, flags=re.S)
+            return m.group(0), "<script>document.addEventListener('DOMContentLoaded',function(){" + js.replace('</script', '<\\/script') + '});</script>', link
+    return None
 
 
 def _frame_clean(html, url, tok='', resolve=False):
@@ -1635,7 +1665,15 @@ def _frame(h, url, resolve=False):
         _send(h, 502, f'HTTP {r.status_code}'.encode(), 'text/plain')
         return
     r.encoding = r.encoding or 'utf-8'
-    _send(h, 200, _frame_clean(r.text, r.url, web_mode.px_token(), resolve).encode('utf-8'), 'text/html; charset=utf-8', {'Cache-Control': 'no-cache'})
+    html, sealed = r.text, _frame_sealed(r.text)
+    if sealed and resolve:   # đã có link ⇒ khỏi nạp jwplayer, báo thẳng cho trang cha
+        link = json.dumps(sealed[2]).replace('<', '\\u003c')
+        _send(h, 200, f'<script>parent.postMessage({{lcsrc:{link}}},"*")</script>'.encode('utf-8'), 'text/html; charset=utf-8',
+              {'Cache-Control': 'no-cache'})
+        return
+    if sealed:
+        html = html.replace(sealed[0], sealed[1], 1)
+    _send(h, 200, _frame_clean(html, r.url, web_mode.px_token(), resolve).encode('utf-8'), 'text/html; charset=utf-8', {'Cache-Control': 'no-cache'})
 
 
 def _proxy(h, src, url, seg='', key='', hlsjs=False):
@@ -1951,7 +1989,8 @@ def _stream(h, r, prefix=b'', whole=False):
     try:
         if prefix:
             h.wfile.write(prefix)
-        for chunk in r.raw.stream(CHUNK, decode_content=False):
+        # đã read() phần đầu ⇒ phải read() tiếp: stream() tự đọc lại khung chunked ⇒ lệch dữ liệu (streamplay.win, 2026-12-25)
+        for chunk in iter(lambda: r.raw.read(CHUNK, decode_content=False), b'') if prefix else r.raw.stream(CHUNK, decode_content=False):
             if chunk:
                 h.wfile.write(chunk)
     except (ConnectionError, BrokenPipeError, ConnectionResetError, OSError):
