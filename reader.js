@@ -1186,10 +1186,9 @@ function startPlay(s) {
   // "Đã nghe xong" do app tự đánh (nghe hết câu cuối chương cuối); nghe lại truyện đó ⇒ thành "đang nghe" lại
   if (histGet(s.story.uid)?.done) histSet(s.story.uid, { done: false });
   if (player !== s) { pauseAudio(); player = s; }
-  const barWasHidden = $('abar').hidden;
-  $('abar').hidden = false;
-  document.documentElement.classList.add('has-abar');
-  if (barWasHidden) refitReadBox();
+  const sameStory = shownStory === s.story.uid;
+  shownStory = s.story.uid;
+  barShow(sameStory && barMini); // đang thu nhỏ mà bấm nghe tiếp truyện cũ ⇒ vẫn là icon; mở truyện khác ⇒ bung thanh
   playing = true;
   if (s === view) setFollow(true);
   tlog('■ BẤM NGHE', `${navigator.userAgent.match(/(iPhone|iPad|Android)[^;)]*/)?.[0] || 'máy tính'} · tốc độ ${curRate()}`);
@@ -1616,6 +1615,7 @@ function paintView(scroll, preview = null) {
 function paintBar(preview = null, previewPos = null) {
   const AB = (sel) => document.querySelector('#abar ' + sel);
   AB('.ab-play').innerHTML = icon(playing ? 'pause' : 'play', 'fill');
+  $('amini').classList.toggle('on', playing);
   AB('.ab-rate').textContent = curRate() + 'x'; // truyện audio và TTS có tốc độ riêng ⇒ đổi truyện là đổi nhãn
   if (!player || !player.chapters.length) return;
   const s = player, i = preview ?? s.seg, n = s.queue.length;
@@ -1624,6 +1624,9 @@ function paintBar(preview = null, previewPos = null) {
   if (!abIn.dataset.drag) { abIn.max = STORY_SEEK_MAX; abIn.value = Math.round(pos * STORY_SEEK_MAX); }
   AB('.ab-fill').style.width = pos * 100 + '%';
   AB('.ab-title').textContent = s.story.title;
+  $('amini').style.setProperty('--p', pos * 100 + '%');
+  $('amini').style.setProperty('--h', coverHue(s.story));
+  $('amini').title = 'Mở thanh nghe: ' + s.story.title;
   if (previewPos != null) {
     const t = storyAt(s, previewPos);
     AB('.ab-sub').textContent = `→ ${s.chapters[t.ch].title} · ${Math.round(t.frac * 100)}%`;
@@ -1768,6 +1771,45 @@ $('moreBtn').addEventListener('click', () => {
   $('sayBtn').querySelector('em').textContent = sayOn() ? sayRules().length || '' : 'tắt';
 });
 
+// ---- Thu nhỏ thanh phát thành icon ghim góc dưới (anh Thai 2026-12-25) ----
+// ✕ = thu nhỏ, VẪN nghe tiếp (muốn dừng thì bấm nút dừng). Bấm icon ⇒ bung lại, ở màn nào cũng được. Nhớ qua lần mở sau.
+// html: has-abar = thanh đang chiếm chỗ ở đáy; ab-mini = đang là icon; ab-over = bung thanh trên màn vốn ẩn nó
+// (đọc ảnh / lướt video: reading, lướt web: wb-on — màn này luôn hiện icon thay cho thanh).
+let barMini = lsGet('abMini') === '1', shownStory = '', barAnim = null;
+function barShow(mini) {
+  const de = document.documentElement;
+  barMini = mini;
+  lsSet('abMini', mini ? '1' : '0');
+  $('amini').hidden = false; // hiện hay không do CSS (ab-mini / reading / wb-on)
+  $('abar').hidden = mini;
+  de.classList.toggle('has-abar', !mini);
+  de.classList.toggle('ab-mini', mini);
+  updateFoldBtn();
+  refitReadBox();
+}
+// Vòng tròn co về / nở ra từ đúng chỗ icon
+function barClip(open) {
+  if (barAnim) barAnim.cancel();
+  const bar = $('abar'), b = bar.getBoundingClientRect(), m = $('amini');
+  if (!bar.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  const cs = getComputedStyle(m), x = b.width - parseFloat(cs.right) - 26, y = b.height - parseFloat(cs.bottom) - 26;
+  const small = `circle(26px at ${x}px ${y}px)`, big = `circle(${Math.ceil(b.width)}px at ${x}px ${y}px)`;
+  barAnim = bar.animate({ clipPath: open ? [small, big] : [big, small] }, { duration: open ? 320 : 380, easing: open ? 'ease-in' : 'cubic-bezier(.2,.8,.3,1)', fill: open ? 'none' : 'forwards' }); // forwards: khỏi loé lại cả thanh trước khi ẩn
+  return barAnim.finished.then(() => true, () => false);
+}
+async function barCollapse() {
+  $('chapMenu').hidden = $('rateMenu').hidden = true;
+  if (await barClip(false) === false) return;
+  document.documentElement.classList.remove('ab-over');
+  barShow(true);
+  barAnim?.cancel();
+}
+function barExpand() {
+  document.documentElement.classList.add('ab-over');
+  barShow(false);
+  barClip(true);
+}
+
 // ---- Thanh phát ở đáy (luôn điều khiển truyện đang nghe) ----
 (() => {
   const AB = (sel) => document.querySelector('#abar ' + sel);
@@ -1776,7 +1818,9 @@ $('moreBtn').addEventListener('click', () => {
   AB('.ab-fwd').onclick = () => seekTo(player, player.seg + 1);
   AB('.ab-prev').onclick = () => setChapter(player, player.ch - 1);
   AB('.ab-next').onclick = () => setChapter(player, player.ch + 1);
-  AB('.ab-close').onclick = () => { pauseAudio(); barClosed = true; $('abar').hidden = true; document.documentElement.classList.remove('has-abar'); updateFoldBtn(); refitReadBox(); };
+  AB('.ab-close').onclick = barCollapse;
+  $('amini').onclick = barExpand;
+  addEventListener('hashchange', () => document.documentElement.classList.remove('ab-over'));
   // Bấm tên truyện ⇒ mở màn đọc của truyện đang nghe, mở khung Nội dung, cuộn tới câu đang đọc
   AB('.ab-info').onclick = () => {
     if (!player) return;
@@ -1835,7 +1879,7 @@ function updateFoldBtn() {
   if ($('readView').hidden || !sec || sec.classList.contains('closed')) { btn.hidden = true; return; }
   const r = sec.getBoundingClientRect();
   btn.hidden = !(r.top < 60 && r.bottom > window.innerHeight * 0.6);
-  btn.classList.toggle('above-bar', !$('abar').hidden);
+  btn.classList.toggle('above-bar', !$('amini').hidden); // thanh hoặc icon đang chiếm góc dưới
 }
 $('foldBtn').onclick = () => {
   const sec = $('textSec');
@@ -1850,11 +1894,10 @@ window.addEventListener('resize', updateFoldBtn);
 // =====================================================================
 // Mở app ⇒ thanh đáy tự hiện truyện đang nghe dở gần nhất (đang dừng, bấm ▶ là nghe tiếp) — như Local Cinema.
 // Lấy theo mốc nghe cuối (p) của lịch sử chung ⇒ máy kia vừa nghe gì thì máy này mở lên thấy đúng truyện đó.
-// Đã bấm ✕ tắt thanh thì không tự hiện lại cho tới lần mở app sau.
+// Lần trước đang thu nhỏ ⇒ mở lên vẫn là icon.
 // =====================================================================
-let barClosed = false;
 async function restoreLastPlayed() {
-  if (player || barClosed) return;
+  if (player) return;
   // Đang ở Video / Hình ảnh / Web mà chưa tải danh sách truyện ⇒ thôi, khỏi kéo stories.json + chương truyện về.
   // route() (index.html) gọi lại hàm này khi vào màn Truyện.
   if (!storiesStarted() && typeof mIsRoute === 'function' && mIsRoute(location.hash)) return;
@@ -1864,12 +1907,11 @@ async function restoreLastPlayed() {
     const story = (await STORIES).find((x) => x.uid === last[0]);
     if (!story || !story.has_raw) return;
     const s = view && view.story.uid === story.uid ? view : await loadSession(story);
-    if (player || barClosed || !s.queue.length) return;
+    if (player || !s.queue.length) return;
     player = s;
-    $('abar').hidden = false;
-    document.documentElement.classList.add('has-abar'); refitReadBox();
+    shownStory = story.uid;
+    barShow(barMini);
     paintAll();
-    updateFoldBtn();
   } catch (e) {}
 }
 // (lúc mở app: route() trong index.html gọi khi vào màn Truyện — media.js chưa nạp ở đây nên chưa biết đang ở mode nào)

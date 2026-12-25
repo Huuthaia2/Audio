@@ -18,8 +18,8 @@
 <!-- Font Lora không chặn vẽ trang (2026-12-12): tải ngầm, có rồi mới áp (display=swap) -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=6">
-<link rel="stylesheet" href="media.css?v=41">
+<link rel="stylesheet" href="ui.css?v=7">
+<link rel="stylesheet" href="media.css?v=42">
 <link rel="stylesheet" href="vplayer.css?v=17">
 </head>
 <body>
@@ -132,7 +132,7 @@
 <!-- Nút nổi thu gọn phần nội dung truyện (hiện khi đang cuộn trong nội dung) -->
 <button class="fold-btn" id="foldBtn" title="Thu gọn nội dung" hidden><i data-i="chevronUp"></i></button>
 
-<!-- Thanh phát cố định ở đáy: hiện từ lúc bấm Nghe, bấm ✕ để tắt -->
+<!-- Thanh phát cố định ở đáy: hiện từ lúc bấm Nghe, bấm ✕ ⇒ thu nhỏ thành icon #amini (vẫn nghe tiếp) -->
 <div id="abar" hidden>
   <div class="ab-seek"><div class="ab-fill"></div><input type="range" min="0" max="1000" value="0" aria-label="Tua cả truyện"></div>
   <div class="ab-row">
@@ -152,10 +152,13 @@
       <!-- Chọn chương (như nút "1/6" chọn phần của Local Cinema) + chọn tốc độ: bấm ⇒ bảng chọn bật lên -->
       <div class="ab-pop"><button class="ab-btn ab-parts" title="Chọn chương"></button><div class="ab-menu" id="chapMenu" hidden></div></div>
       <div class="ab-pop"><button class="ab-btn ab-rate" title="Tốc độ đọc"></button><div class="ab-menu" id="rateMenu" hidden></div></div>
-      <button class="ab-btn ab-close" title="Tắt đọc"><i data-i="x"></i></button>
+      <button class="ab-btn ab-close" title="Thu nhỏ (vẫn nghe tiếp)"><i data-i="x"></i></button>
     </div>
   </div>
 </div>
+
+<!-- Thanh phát thu nhỏ: icon ghim góc dưới, vòng ngoài = % đã nghe (reader.js barShow) -->
+<button id="amini" aria-label="Mở thanh nghe truyện" hidden><span><i data-i="headphones"></i><b></b></span></button>
 
 <script src="icons.js?v=4"></script>
 <script>
@@ -264,7 +267,7 @@ paintThemeBtn();
 </script>
 <script src="history.js?v=9"></script>
 <script src="library.js?v=7"></script>
-<script src="reader.js?v=2"></script>
+<script src="reader.js?v=3"></script>
 <script src="vplayer.js?v=21"></script>
 <script src="media.js?v=86"></script>
 <script src="imt.js?v=8"></script>

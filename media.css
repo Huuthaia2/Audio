@@ -264,7 +264,7 @@ html.rd-land .rd-paged .rd-nav.next { top: auto; bottom: 0; }
 .mv .mframe { display: block; width: 100%; height: 100%; border: 0; }
 .mv .mwait { height: 100%; display: grid; place-content: center; text-align: center; color: #aaa; font-size: 13px; }
 /* Đang đọc ảnh toàn màn hình ⇒ ẩn thanh nghe truyện (vẫn phát tiếp) cho khỏi đè ảnh */
-html.reading #abar, html.reading .fold-btn { display: none !important; }
+html.reading:not(.ab-over) #abar, html.reading .fold-btn { display: none !important; }
 /* Xoay ngang bằng CSS (ireader.js irRotate, iPhone / máy tính không khoá xoay được): cả khung .rd quay 90° phủ màn hình,
    cuộn trong #rdBody. Thanh trên / dải trang (position: fixed) bám theo khung đã xoay. Máy tự nằm ngang ⇒ không xoay nữa. */
 #rdRot.on { color: var(--accent); }
@@ -507,7 +507,7 @@ html.reading #abar, html.reading .fold-btn { display: none !important; }
 .mv .web-home .icon-btn:disabled { opacity: .7; cursor: default; }
 /* Khung lướt web: chiếm hết chiều cao dưới header (--hh do web.js đo) */
 html.wb-on main.page { max-width: none; padding: 0; }
-html.wb-on #abar, html.wb-on .fold-btn { display: none !important; }
+html.wb-on:not(.ab-over) #abar, html.wb-on .fold-btn { display: none !important; }
 .mv .wb { display: flex; flex-direction: column; height: calc(100vh - var(--hh, 60px)); height: calc(100dvh - var(--hh, 60px)); }
 .mv .wb-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg2); border-bottom: 1px solid var(--bg3); }
 .mv .wb-bar .rd-btn { color: var(--text); background: none; }
