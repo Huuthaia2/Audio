@@ -905,8 +905,8 @@ def add_status(frm):
 # giờ ⇒ bật lên trong ngày vẫn chạy bù. Nhật ký chung với "Thêm link" (/media/add/log) ⇒ 2 việc không chạy cùng lúc.
 SCHED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_sched.json')  # riêng từng máy, không git
 # e-hentai quét được từ 2026-12-20 (link danh sách dán ở "Thêm tay" được nhớ + kiểm tra bản mới hơn) ⇒ không bỏ nguồn nào
-# javcc: chỉ quét trên PC (anh Thai chốt 2026-12-24)
-SCHED_SKIP = {'javcc'}
+# javcc: tự quét diễn viên đã lưu để lấy phim mới (anh Thai chốt 2026-12-25). javhdporn cần Playwright ⇒ chỉ quét trên PC
+SCHED_SKIP = {'javhdporn'}
 
 
 def _sched_cfg():
@@ -1474,9 +1474,16 @@ FRAME_SRC = {'videplay.us': 'javcc'}
 FRAME_JUNK_JS = set()
 # x=1 (media.js mFrameSrc): khung ẩn chỉ để lấy link m3u8 đã giải mã ⇒ gửi {lcsrc} cho trang cha, trang cha phát bằng
 # trình phát của app (phụ đề Việt / đọc to / lưu chỗ xem như phim khác). Không chèn SubViet.
-_FRAME_REPORT = r"""<script>(function(){var n=0,sent=0;function tr(){if(sent)return;try{var u=ply(pox,dp);
-if(typeof u==='string'&&/^https?:\/\//.test(u)){sent=1;parent.postMessage({lcsrc:u},'*')}}catch(e){}
-if(!sent&&++n<40)setTimeout(tr,250)}tr();addEventListener('DOMContentLoaded',tr)})();</script>"""
+# 2026-12-25: trang giấu hàm giải mã ply() vào trong hàm khác ⇒ không gọi thẳng được. Bắt link lúc trang gọi jwplayer().setup()
+# (không phụ thuộc tên hàm); bọc ở pha capture của window ⇒ chạy trước listener DOMContentLoaded của trang.
+_FRAME_REPORT = r"""<script>(function(){var sent=0;
+function snd(u){if(!sent&&typeof u==='string'&&/^https?:\/\//.test(u)){sent=1;parent.postMessage({lcsrc:u},'*')}}
+function find(c){var l=[].concat(c&&c.playlist||[],c||[]);l.forEach(function(p){if(!p||typeof p!=='object')return;
+[].concat(p.sources||[],p).forEach(function(s){snd(s&&s.file)})})}
+function wrap(){var J=window.jwplayer;if(typeof J!=='function'||J.__lc)return;
+window.jwplayer=new Proxy(J,{get:function(t,k){return k==='__lc'?1:t[k]},apply:function(t,me,a){var p=t.apply(me,a);
+if(p&&p.setup&&!p.__lcs){var s=p.setup;try{p.__lcs=1;p.setup=function(c){find(c);return s.apply(this,arguments)}}catch(e){}}return p}})}
+wrap();window.addEventListener('DOMContentLoaded',wrap,true)})();</script>"""
 SUBVIET_FILE = os.path.join(BASE_DIR, '_sub')
 # POST /media/fx chỉ tới các host SubViet khai @connect (GET thì như /media/pxa: host công khai nào cũng được)
 FX_POST_HOSTS = ('subtitlecat.com', 'translate.googleapis.com', 'translate-pa.googleapis.com', 'translate.google.com',

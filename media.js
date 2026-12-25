@@ -1445,7 +1445,10 @@ async function mLoadSub(id, vid, opt = {}) {
       busyA = true;
       try {
         const j = await (await fetch(mU(`/media/sub/ahead/${id}?t=${vid.currentTime.toFixed(1)}`), { cache: 'no-store' })).json();
-        if (!j.ok) { clearInterval(iv); vid.removeEventListener('seeked', tick); ahead = ''; srvAhead = false; if (seen) startAhead(); sync(); return; }
+        if (!j.ok) { clearInterval(iv); vid.removeEventListener('seeked', tick); ahead = ''; srvAhead = false;
+          // server vừa làm xong giữa 2 lần hỏi (phụ đề JAV dịch cả phim trong vài giây) ⇒ nạp nốt file rồi mới thôi
+          const x = await getVtt(); if (M.vid !== vid) return; if (x) fill(x);
+          if (seen) startAhead(); sync(); return; }
         srvAhead = true;
         ahead = j.err ? '' : 'trước ' + mDur(j.pos);
         if (j.made !== made) {
