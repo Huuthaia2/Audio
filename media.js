@@ -1934,6 +1934,8 @@ function mWatchCard(v) {
     + field('Tên khác', (v.alt || []).map(esc).join(' · '))
     + field('Tags', links(v.keywords))
     + (grid ? `<div class="vc-grid">${grid}</div>` : '')
+    // Đủ diễn viên như trang nguồn, bấm tên ⇒ mọi phim có người đó (anh Thai 2026-12-26)
+    + field('Diễn viên', M_JAV_SRC.has(v.src) ? (v.authors || []).map((x) => `<a href="${L({ q: x })}">${esc(x)}</a>`).join(' · ') : '')
     + field('Hãng phim', links(v.studio))
     // Tên gốc tiếng Trung (anh Thai 2026-12-11: để tìm sub) — phim nhiều tập bỏ đuôi "第N集"
     + field('Tên gốc', v.orig ? esc(v.drama ? v.orig.replace(/\s*第\s*\d+\s*[集话話]\s*$/, '') : v.orig) : '')
