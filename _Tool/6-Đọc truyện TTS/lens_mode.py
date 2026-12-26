@@ -53,6 +53,9 @@ _loop = None
 _api = None
 _lock = threading.Lock()
 _clock = threading.Lock()       # _cache dùng chung giữa các luồng của ThreadedHTTPServer
+# Mọi việc VẼ chữ chạy ở 1 luồng cố định (2026-12-26, đo trên A10): thư viện nhớ phông chữ theo TỪNG LUỒNG, server lại mở
+# luồng mới mỗi request ⇒ trang nào cũng nạp lại phông ở mọi cỡ; 3 trang vẽ cùng lúc còn giành CPU, chậm hơn làm lần lượt
+_paint = ThreadPoolExecutor(1)
 _plocks = {}                      # đường ảnh ⇒ [khoá, số luồng đang chờ]: 2 request cùng ảnh ⇒ dịch 1 lần
 _disk_writes = 0
 _cache = OrderedDict()            # đường ảnh ⇒ (bytes webp | b'' (không có chữ), các câu đã dịch)
@@ -203,9 +206,9 @@ def _draw_upright(canvas, g, text=''):
     nw = min(W, max(w * 1.45, min(h * 0.8, 1.6 * math.sqrt(w * h))))
     cx = max(nw / 2, min(W - nw / 2, (x0 + x1) / 2))
     plan = _tr.FontPlan.resolve(text, _font())
-    font, size, lines = _tr.fit_text_block(text, plan, nw, h)
     # không to hơn chữ gốc bao nhiêu (ô nới rộng ⇒ dễ ra chữ khổng lồ), không nhỏ hơn 14px như manga_mode
     cap = max(14, round(1.15 * max(it['ch'] for it in g)))
+    font, size, lines = _tr.fit_text_block(text, plan, nw, h)
     if size > cap or size < 14:
         size = cap if size > cap else 14
         font = plan.at(size)
@@ -222,26 +225,30 @@ def _draw_upright(canvas, g, text=''):
 def _lens_part(part):
     """1 đoạn ảnh (RGB) ⇒ (ảnh đã vẽ chữ Việt, các câu [{x0, y0, x1, y1 (px trong đoạn), t}], dịch đủ?), None nếu không có chữ.
     Các câu cho nút Đọc của trình xem ảnh (anh Thai 2026-12-22): web xếp trái ⇒ phải, trên ⇒ dưới rồi đọc giọng Google."""
-    buf = io.BytesIO()
-    part.save(buf, 'JPEG', quality=92)
     r = asyncio.run_coroutine_threadsafe(_api.process_image(
-        buf.getvalue(), target_translation_language=TARGET, include_raw_response=True), _loop).result(120)
+        part, target_translation_language=TARGET, include_raw_response=True), _loop).result(120)
     resp = r.get('raw_response_objects')
     if not r.get('translated_text') or resp is None:
         return None
     W, H = part.size
     groups = _upright_groups(resp, W, H)
     texts = _flat_texts(resp, W, H)   # đọc TRƯỚC khi vẽ (đoạn chữ dọc đã bị tắt trong _upright_groups ⇒ chỉ còn chữ ngang)
-    canvas = _tr.render_translation_overlay(part, resp, font_path=_font(), manga_mode=True)
     multi = [g for g in groups if len(g) > 1]
     vi = _gtrans_many([_group_src(g) for g in multi])
     tr = {id(g): t for g, t in zip(multi, vi)}
+    im = _paint.submit(_paint_part, part, resp, groups, tr, texts).result()
+    return im, [x for x in texts if x['t'].strip()], all(vi)
+
+
+def _paint_part(part, resp, groups, tr, texts):
+    """Vẽ chữ Việt lên đoạn ảnh (chạy trong luồng _paint), thêm câu của các nhóm chữ dọc vào texts."""
+    canvas = _tr.render_translation_overlay(part, resp, font_path=_font(), manga_mode=True)
     for g in groups:
         t = _draw_upright(canvas, g, tr.get(id(g), ''))
         texts.append({'x0': min(it['x0'] for it in g), 'y0': min(it['y0'] for it in g),
                       'x1': max(it['x1'] for it in g), 'y1': max(it['y1'] for it in g), 't': t,
                       's': ' '.join(it['src'] for it in g)})
-    return canvas.convert('RGB'), [x for x in texts if x['t'].strip()], all(vi)
+    return canvas.convert('RGB')
 
 
 def _flat_texts(resp, W, H):
