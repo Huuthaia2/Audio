@@ -163,12 +163,19 @@ def names(texts):
         if t not in out:
             groups.setdefault(lang(t, True) or 'auto', []).append(t)
     new = {}
-    for lg, ts in groups.items():
+
+    def job(g):
         try:
-            new.update((t, v) for t, v in zip(ts, gweb.translate(ts, lg, 'vi')) if v)
+            return gweb.translate(g[1], g[0], 'vi')
         except Exception as e:
             print(f'[tr] dịch tên lỗi: {e}')
+            return None
+    with ThreadPoolExecutor(4) as ex:   # mỗi thứ tiếng 1 lần gọi, chạy song song (2026-12-26)
+        done = list(ex.map(job, groups.items()))
+    for (lg, ts), res in zip(groups.items(), done):
+        if res is None:
             continue
+        new.update((t, v) for t, v in zip(ts, res) if v)
         # tên Trung mượn chữ の ("卖茶叶の妈妈") bị coi là tiếng Nhật ⇒ còn nguyên chữ Hán ⇒ dịch lại như tiếng Trung
         for t in ts if lg == 'ja' else ():
             if HAN.search(new.get(t, '')) and not VI.search(new[t]):

@@ -15,13 +15,16 @@ Endpoint không chính thức ⇒ Google đổi là hỏng: web tự quay về T
 Cài trên Termux: pkg install python-pillow ; pip install chrome-lens-py
 """
 import asyncio
+import hashlib
 import io
+import json
 import math
 import os
 import re
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
@@ -29,6 +32,10 @@ LOCAL = 'http://127.0.0.1:9999'   # cổng StoryHandler (không cần mã khoá)
 TARGET = 'vi'
 SEG_RATIO = 2.0                   # ảnh dài (webtoon) ⇒ cắt đoạn cao ≤ 2 × rộng, Lens thu ảnh về ~1600px là mất chữ
 CACHE_MAX = 80                    # giữ 80 ảnh đã dịch trong RAM (trình đọc dịch trước tới 40 trang)
+# Ảnh đã dịch lưu ĐĨA (2026-12-26): mở lại truyện / bật lại server là có ngay, khỏi gọi Google lần nữa
+DISK_DIR = os.environ.get('KHO_LENS_DIR') or os.path.join(os.path.expanduser('~'), '.kho_lens')
+DISK_MAX = 300 * 1024 * 1024      # quá ⇒ xoá ảnh lâu không xem nhất tới còn 80%
+DISK_VER = 1                      # đổi cách dịch / vẽ ⇒ tăng số này để bỏ ảnh cũ
 TILT_MAX = 45                     # chữ xoay ≥ 45° (in dọc nghiêng đầu) ⇒ viết thẳng; nghiêng nhẹ vẫn đọc được và
                                   # thư viện xoá chữ nghiêng không hết ⇒ dựng thẳng lại lộ chữ gốc
 _CJK = re.compile(r'[぀-ヿ㐀-鿿豈-﫿＀-￯]')
@@ -46,6 +53,8 @@ _loop = None
 _api = None
 _lock = threading.Lock()
 _clock = threading.Lock()       # _cache dùng chung giữa các luồng của ThreadedHTTPServer
+_plocks = {}                      # đường ảnh ⇒ [khoá, số luồng đang chờ]: 2 request cùng ảnh ⇒ dịch 1 lần
+_disk_writes = 0
 _cache = OrderedDict()            # đường ảnh ⇒ (bytes webp | b'' (không có chữ), các câu đã dịch)
 
 
@@ -66,7 +75,7 @@ def _start():
         threading.Thread(target=_loop.run_forever, daemon=True).start()
 
         async def mk():
-            return LensAPI(font_path=_font(), max_concurrent=3)  # trình đọc gửi 3 trang song song (imt.js IMT_PAR)
+            return LensAPI(font_path=_font(), max_concurrent=5)  # 3 trang song song (imt.js IMT_PAR) + các đoạn của ảnh dài
         _api = asyncio.run_coroutine_threadsafe(mk(), _loop).result(30)
 
 
@@ -99,6 +108,36 @@ def _gtrans(text):
                      params={'client': 'gtx', 'sl': 'auto', 'tl': TARGET, 'dt': 't', 'q': text})
     r.raise_for_status()
     return ''.join(s[0] for s in r.json()[0] if s and s[0]).strip()
+
+
+def _gtrans_many(texts):
+    """Dịch mọi bong bóng chữ dọc của trang trong 1 LẦN gọi (2026-12-26): trước gọi gtx lần lượt từng bong bóng, chiếm ~80%
+    thời gian 1 trang và hay bị chặn 429. Cổng web (gweb) ⇒ thử lại 1 lần ⇒ gtx song song. Câu hỏng ⇒ ''."""
+    if not texts:
+        return []
+    import gweb
+    for _ in range(2):
+        try:
+            return gweb._web(texts, 'auto', TARGET)
+        except Exception as e:
+            err = e
+    print(f'[Lens] cổng web lỗi ({err}) ⇒ dùng gtx')
+
+    def one(t):
+        try:
+            return _gtrans(t)
+        except Exception as e:
+            print(f'[Lens] dịch lại chữ dọc lỗi: {e}')
+            return ''
+    with ThreadPoolExecutor(4) as ex:
+        return list(ex.map(one, texts))
+
+
+def _group_src(g):
+    src = ''
+    for it in g:  # nối cột: chữ Á liền nhau không cách
+        src += ('' if not src or (_CJK.search(src[-1]) and _CJK.search(it['src'][:1])) else ' ') + it['src']
+    return src
 
 
 def _upright_groups(resp, W, H):
@@ -151,21 +190,10 @@ def _upright_groups(resp, W, H):
     return [sorted(g, key=lambda it: -(it['x0'] + it['x1'])) for g in groups.values()]
 
 
-def _draw_upright(canvas, g):
+def _draw_upright(canvas, g, text=''):
     """Xoá chữ gốc của nhóm rồi viết bản dịch NGANG, không xoay, trong ô nới rộng (giữ tâm)."""
     W, H = canvas.size
-    if len(g) > 1:
-        src = ''
-        for it in g:  # nối cột: chữ Á liền nhau không cách
-            src += ('' if not src or (_CJK.search(src[-1]) and _CJK.search(it['src'][:1])) else ' ') + it['src']
-        try:
-            text = _gtrans(src)
-        except Exception as e:
-            print(f'[Lens] dịch lại chữ dọc lỗi: {e}')
-            text = ''
-        text = text or ' '.join(it['vi'] for it in g)
-    else:
-        text = g[0]['vi']
+    text = text or ' '.join(it['vi'] for it in g)   # text: bản dịch câu đã nối các cột (_gtrans_many)
     for it in g:
         _tr._erase_text_area(canvas, it['p'], it['d'], 0.45)
     x0, x1 = min(it['x0'] for it in g), max(it['x1'] for it in g)
@@ -192,7 +220,7 @@ def _draw_upright(canvas, g):
 
 
 def _lens_part(part):
-    """1 đoạn ảnh (RGB) ⇒ (ảnh đã vẽ chữ Việt, các câu [{x0, y0, x1, y1 (px trong đoạn), t}]), None nếu không có chữ.
+    """1 đoạn ảnh (RGB) ⇒ (ảnh đã vẽ chữ Việt, các câu [{x0, y0, x1, y1 (px trong đoạn), t}], dịch đủ?), None nếu không có chữ.
     Các câu cho nút Đọc của trình xem ảnh (anh Thai 2026-12-22): web xếp trái ⇒ phải, trên ⇒ dưới rồi đọc giọng Google."""
     buf = io.BytesIO()
     part.save(buf, 'JPEG', quality=92)
@@ -205,12 +233,15 @@ def _lens_part(part):
     groups = _upright_groups(resp, W, H)
     texts = _flat_texts(resp, W, H)   # đọc TRƯỚC khi vẽ (đoạn chữ dọc đã bị tắt trong _upright_groups ⇒ chỉ còn chữ ngang)
     canvas = _tr.render_translation_overlay(part, resp, font_path=_font(), manga_mode=True)
+    multi = [g for g in groups if len(g) > 1]
+    vi = _gtrans_many([_group_src(g) for g in multi])
+    tr = {id(g): t for g, t in zip(multi, vi)}
     for g in groups:
-        t = _draw_upright(canvas, g)
+        t = _draw_upright(canvas, g, tr.get(id(g), ''))
         texts.append({'x0': min(it['x0'] for it in g), 'y0': min(it['y0'] for it in g),
                       'x1': max(it['x1'] for it in g), 'y1': max(it['y1'] for it in g), 't': t,
                       's': ' '.join(it['src'] for it in g)})
-    return canvas.convert('RGB'), [x for x in texts if x['t'].strip()]
+    return canvas.convert('RGB'), [x for x in texts if x['t'].strip()], all(vi)
 
 
 def _flat_texts(resp, W, H):
@@ -230,18 +261,24 @@ def _flat_texts(resp, W, H):
 
 
 def _lens(img_bytes):
-    """Ảnh gốc (bytes) ⇒ (bytes webp đã dịch, các câu {x0, y0, x1, y1 (tỉ lệ 0–1 của cả ảnh), t}); b'' nếu không có chữ."""
+    """Ảnh gốc (bytes) ⇒ (bytes webp đã dịch, các câu {x0, y0, x1, y1 (tỉ lệ 0–1 của cả ảnh), t}, dịch đủ?); b'' nếu không có chữ."""
     im = Image.open(io.BytesIO(img_bytes))
     if getattr(im, 'n_frames', 1) > 1:     # ảnh động: dịch là mất chuyển động ⇒ để nguyên
-        return b'', []
+        return b'', [], True
     im.load()
     im = im.convert('RGB')
     cuts = _cuts(im)
-    out, changed, texts = im.copy(), False, []
+    out, changed, texts, full = im.copy(), False, [], True
     W, H = im.size
-    for y0, y1 in zip(cuts, cuts[1:]):
-        res = _lens_part(im.crop((0, y0, im.width, y1)))
+    parts = [im.crop((0, y0, W, y1)) for y0, y1 in zip(cuts, cuts[1:])]
+    if len(parts) > 1:   # ảnh dài (webtoon): các đoạn dịch song song
+        with ThreadPoolExecutor(min(3, len(parts))) as ex:
+            done = list(ex.map(_lens_part, parts))
+    else:
+        done = [_lens_part(parts[0])]
+    for y0, res in zip(cuts, done):
         if res is not None:
+            full = full and res[2]
             out.paste(res[0], (0, y0))
             changed = True
             for x in res[1]:
@@ -249,29 +286,107 @@ def _lens(img_bytes):
                               'y0': round((x['y0'] + y0) / H, 4), 'y1': round((x['y1'] + y0) / H, 4), 't': x['t'],
                               's': x.get('s', '')})  # s: chữ gốc ⇒ web nhận ra logo / chữ ghi công để khỏi đọc
     if not changed:
-        return b'', []
+        return b'', [], True
     buf = io.BytesIO()
     out.save(buf, 'WEBP', quality=85, method=0)  # method mặc định (4) nén chậm gấp ~5 (PC 216ms / trang ⇒ điện thoại 1-2s)
-    return buf.getvalue(), texts
+    return buf.getvalue(), texts, full
+
+
+def _disk_file(p):
+    k = hashlib.sha1(f'{DISK_VER}|{p}'.encode('utf-8')).hexdigest()
+    return os.path.join(DISK_DIR, k[:2], k)
+
+
+def _disk_get(p):
+    """File = 1 dòng JSON các câu + ảnh webp."""
+    f = _disk_file(p)
+    try:
+        with open(f, 'rb') as fh:
+            texts, img = json.loads(fh.readline()), fh.read()
+        os.utime(f)   # vừa xem (dọn theo mtime)
+        return (img, texts) if img else None
+    except (OSError, ValueError):
+        return None
+
+
+def _disk_put(p, img, texts):
+    global _disk_writes
+    f = _disk_file(p)
+    try:
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        with open(f + '.tmp', 'wb') as fh:
+            fh.write(json.dumps(texts, ensure_ascii=False).encode('utf-8') + b'\n' + img)
+        os.replace(f + '.tmp', f)
+    except OSError as e:
+        print(f'[Lens] lưu ảnh dịch lỗi: {e}')
+        return
+    _disk_writes += 1
+    if _disk_writes % 100 == 0:
+        threading.Thread(target=_disk_prune, daemon=True).start()
+
+
+def _disk_prune():
+    try:
+        fs = []
+        for d, _, ns in os.walk(DISK_DIR):
+            for n in ns:
+                st = os.stat(os.path.join(d, n))
+                fs.append((st.st_mtime, st.st_size, os.path.join(d, n)))
+        total = sum(s for _, s, _ in fs)
+        if total <= DISK_MAX:
+            return
+        for _, s, f in sorted(fs):
+            os.remove(f)
+            total -= s
+            if total <= DISK_MAX * 0.8:
+                break
+    except OSError as e:
+        print(f'[Lens] dọn ảnh dịch lỗi: {e}')
+
+
+def _remember(p, res):
+    with _clock:
+        _cache[p] = res
+        _cache.move_to_end(p)
+        while len(_cache) > CACHE_MAX:
+            _cache.popitem(last=False)
+    return res
 
 
 def translate_path(p):
+    # Cuộn qua rồi cuộn lại ⇒ web huỷ request cũ và gửi lại, server vẫn đang dịch bản đầu ⇒ chờ bản đó, không dịch 2 lần
+    with _clock:
+        lk = _plocks.setdefault(p, [threading.Lock(), 0])
+        lk[1] += 1
+    try:
+        with lk[0]:
+            return _translate_path(p)
+    finally:
+        with _clock:
+            lk[1] -= 1
+            if not lk[1]:
+                _plocks.pop(p, None)
+
+
+def _translate_path(p):
     with _clock:
         if p in _cache:
             _cache.move_to_end(p)
             return _cache[p]
+    res = _disk_get(p)
+    if res:
+        return _remember(p, res)
     _start()
     r = requests.get(LOCAL + p, timeout=(10, 90))
     if not r.ok or not (r.headers.get('Content-Type') or '').startswith('image/'):
         raise RuntimeError(f'tải ảnh lỗi HTTP {r.status_code}')
     t0 = time.time()
-    res = _lens(r.content)
+    *res, full = _lens(r.content)
+    res = tuple(res)
     print(f'[Lens] dịch ảnh {len(r.content) // 1024} KB trong {time.time() - t0:.1f}s' + ('' if res[0] else ' (không có chữ)'))
-    with _clock:
-        _cache[p] = res
-        while len(_cache) > CACHE_MAX:
-            _cache.popitem(last=False)
-    return res
+    if res[0] and full:   # "không có chữ" / dịch thiếu có thể do Google lỗi lúc đó ⇒ chỉ nhớ RAM, lần sau dịch lại
+        _disk_put(p, *res)
+    return _remember(p, res)
 
 
 # ---------------------------------------------------------------- phụ đề trực tiếp (2026-12-12)

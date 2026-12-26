@@ -196,9 +196,24 @@ const CAP_RE = /^((?:\s*[\[【(（{][^\]】)）}]*[\]】)）}])*[^\p{L}\p{N}]*(?
 const capName = (s) => (typeof s === 'string' ? s.replace(CAP_RE, (m, a, b) => a + b.toUpperCase()) : s);
 // Tag (anh Thai 2026-12-23): viết hoa ngay lúc nạp dữ liệu ⇒ "harem" và "Harem" thành 1 tag, không ra 2 nút giống hệt nhau
 const capTags = (a) => (Array.isArray(a) ? [...new Set(a.map(capName))] : a);
+// 2026-12-26: hiện NGAY bản trình duyệt đã lưu (force-cache), rồi hỏi bản mới ở nền ⇒ hôm nào kho có truyện mới cũng không
+// phải chờ tải lại 2,2 MB. Bản mới khác ⇒ onStoriesFresh (library.js) thay danh sách tại chỗ.
+let STORIES_FRESH = Promise.resolve();
+async function storyByUid(uid) { // bản lưu chưa có truyện này (vừa thêm) ⇒ chờ bản mới
+  const find = (l) => l.find((s) => s.uid === uid);
+  return find(await STORIES) || (await STORIES_FRESH, find(await STORIES));
+}
 function loadStories() {
   if (STORIES_P) return STORIES_P;
-  STORIES_P = fetch('stories.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
+  let etag = null;
+  const get = (cache) => fetch('stories.json', { cache }).then((r) => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const e = r.headers.get('ETag');
+    if (cache === 'no-cache' && e && e === etag) { r.body?.cancel().catch(() => {}); return null; }
+    etag = e;
+    return r.json();
+  }).then((d) => d && parse(d));
+  const parse = (d) => {
     const noEmpty = (s) => (s.size || 0) >= 100;   // bỏ truyện rỗng (< 100 byte, gần như không có nội dung)
     if (Array.isArray(d)) return d.filter(noEmpty);
     // tags: số thứ tự trong d.tags (ghi tên 1 lần cho nhẹ file) ⇒ đổi lại thành tên; nguồn có cờ gz ⇒ file nén .gz
@@ -210,7 +225,13 @@ function loadStories() {
       // audio (book18): nội dung = JSON danh sách tập {"eps": [[tên, link, giây]]} ⇒ reader.js phát thẳng file, không TTS
       return { ...s, title: capName(s.title), category: capName(s.category), ...(tags ? { tags: capTags(tags) } : {}), id: s.uid.slice(src.length + 1), base, sum_base, has_raw: true, gz: !!(opt && opt.gz), audio: !!(opt && opt.audio) };
     });
-  });
+  };
+  STORIES_P = get('force-cache');
+  STORIES_FRESH = STORIES_P.then(() => get('no-cache')).then((list) => {
+    if (!list) return;
+    STORIES_P = Promise.resolve(list);
+    onStoriesFresh(list);
+  }).catch(() => {});
   STORIES_P.catch(() => { STORIES_P = null; }); // lỗi mạng ⇒ lần sau thử tải lại
   STORIES_P.then((list) => { for (const f of STORIES_HOOKS.splice(0)) { try { f(list); } catch (e) {} } }, () => {});
   return STORIES_P;

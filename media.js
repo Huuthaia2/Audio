@@ -245,7 +245,10 @@ function mLoad(kind) {
   if (M.loading[kind] && Date.now() - (M.loadAt[kind] || 0) < 30e3) return M.loading[kind];
   M.loadAt[kind] = Date.now();
   let et = null;
-  return (M.loading[kind] = fetch(mU(`/media/list?kind=${kind}&f=2`), { cache: 'no-cache' }).then((r) => {
+  // Lần đầu của phiên (2026-12-26): lấy NGAY bản trình duyệt đã lưu, dù cũ ⇒ mRoute gọi lại mLoad để hỏi bản mới ở nền.
+  // Trước đây hôm nào A10 quét thêm link là lần mở đầu chờ tải lại 5–6,5 MB (6–11 giây)
+  const first = !M.data[kind];
+  return (M.loading[kind] = fetch(mU(`/media/list?kind=${kind}&f=2`), { cache: first ? 'force-cache' : 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     // ETag trùng lần trước ⇒ danh sách không đổi: khỏi đọc / băm / giải mã lại ~25 MB (A10 mất 1–3 giây mỗi lần, anh Thai 2026-12-22).
     // Không đọc được ETag (qua tunnel khác gốc) ⇒ so dấu nội dung như cũ
@@ -272,6 +275,7 @@ function mLoad(kind) {
     if (kind === 'video') mJavDup(list);
     for (const v of list) { v.title = capName(v.title); if (v.dname) v.dname = capName(v.dname); } // sau mCnSeries: tên bộ (khoá thư mục) lấy từ tên gốc
     const d = mFold(kind, list);
+    if (first) M.loadAt[kind] = 0; // có thể là bản cũ ⇒ lần gọi kế hỏi server luôn, không đợi 30s
     M.etag[kind] = et; // ghi sau khi giải mã xong: lỗi giữa chừng ⇒ lần sau tải lại
     return d;
   }).catch((e) => { M.loading[kind] = null; if (M.data[kind]) return M.data[kind]; throw e; }));
@@ -2252,15 +2256,21 @@ async function mRoute() {
     }
   }
   const old = M.data[kind], load = mLoad(kind);
-  if (old) load.then((d) => {
+  const redraw = (p, old) => p.then((d) => {
     // chỉ vẽ lại trang danh sách (trang xem / trình đọc đang mở thì để yên, lần mở sau tự dùng bản mới)
     if (d.all !== M.data[kind]?.all || d.all === old.all || location.hash !== h || (page && page !== 'history' && page !== 'fav' && page !== 'hidden')) return;
     mRoute();
   }, () => {});
+  if (old) redraw(load, old);
   else {
     root.innerHTML = '<div class="empty"><div class="spinner"></div>Đang tải danh sách...</div>';
     try { await load; } catch (e) { root.innerHTML = `<div class="empty">Không tải được danh sách: ${esc(e.message)}</div>`; return; }
     if (location.hash !== h) return; // đã chuyển trang trong lúc tải
+    const cur = M.data[kind], fresh = mLoad(kind);
+    if (id && !cur.byId.has(id)) { // mục vừa thêm, bản lưu chưa có ⇒ chờ bản mới
+      await fresh.catch(() => {});
+      if (location.hash !== h) return;
+    } else redraw(fresh, cur);
   }
   const key = kind + '|' + (page || '') + '|' + (id || '');
   $('favBtn').href = mFavHref(kind, id ? mSrcOf(M.data[kind].byId.get(id)) : params.get(page === 'fav' ? 's' : 'f')?.split('/')[0]);

@@ -339,7 +339,7 @@ async function openReader(uid, mode) {
     else {
       $('readView').innerHTML = '<div class="empty"><div class="spinner"></div>Đang tải nội dung truyện...</div>';
       try {
-        const story = (await STORIES).find((s) => s.uid === uid);
+        const story = await storyByUid(uid);
         if (!story) throw new Error('Không tìm thấy truyện');
         const s = await loadSession(story);
         if (tk !== openToken) return;

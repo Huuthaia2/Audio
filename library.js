@@ -17,7 +17,8 @@ let libReady = false;
 // Truyện trùng (trung.json do build_trung.py tính sẵn): {uid: [[uid_trùng, %], ...]} ⇒ hàng truyện có nút "Bản trùng"
 // như nút Tóm tắt (anh Thai chốt 2026-12-14). Tải không chặn danh sách; tải xong vẽ lại trang đang xem.
 let trungMap = {};
-const TRUNG_P = fetch('trung.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+// Chỉ tải khi danh sách truyện đã tải (2026-12-26): mở Video / Hình ảnh khỏi kéo ~300 KB này
+const TRUNG_P = new Promise((ok) => onStoriesLoaded(() => ok(fetch('trung.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))));
 TRUNG_P.then((d) => { trungMap = d; if (libReady) (lib.dup ? applyFilter(false) : renderPage()); });
 // Lọc "Có trùng / Không trùng" (độc lập với Nguồn / Tag — anh Thai chốt 2026-12-14)
 const dupOk = (s) => !lib.dup || (lib.dup === 'yes') === !!trungMap[s.uid]?.length;
@@ -59,6 +60,18 @@ async function ensureStories() {
   restoreLibState();
   libReady = true;
   return true;
+}
+
+// index.html loadStories: bản mới của stories.json khác bản đã hiện ⇒ thay tại chỗ, giữ bộ lọc / sắp xếp / trang đang xem
+async function onStoriesFresh(list) {
+  histMoveFrom(list);
+  if (!libReady) return;
+  const keep = lib;
+  libReady = false;
+  await ensureStories();
+  lib = keep;
+  if (!$('libView').hidden) applyFilter(false);
+  else $('storyList').innerHTML = ''; // libShow thấy trống ⇒ vẽ lại khi quay về danh sách
 }
 
 // ---- Nhớ trạng thái (tải lại trang / mở lại tab vẫn đúng chỗ) ----
