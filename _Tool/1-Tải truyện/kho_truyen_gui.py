@@ -58,34 +58,38 @@ def web(name, *args):
     return (PY + [os.path.join(WEB_DIR, name), *args], ROOT_DIR)
 
 
+def full(o, flag="--quet-het"):
+    """Ô "Quét lại tất cả" đang tích ⇒ thêm cờ bỏ mốc lần quét trước (tai_tu_dong.py không truyền khoá này ⇒ quét thường)"""
+    return [flag] if o.get("full") else []
+
+
 # Mỗi nguồn: tên, mô tả, thư mục truyện (đếm), run(opt) ⇒ [(lệnh, cwd)], sync = [(lệnh, cwd)] chạy sau cùng
 SOURCES = [
     dict(key="giaothao", name="truyencogiaothao", lang="Việt", dir="2-truyencogiaothao", graceful=True,
          desc="https://truyencogiaothaox.net — nối chương mới + tải truyện mới, chia thể loại",
-         run=lambda o: [(tool("update_truyencogiaothao.py", "--cli"), TOOL_DIR)],
+         run=lambda o: [(tool("update_truyencogiaothao.py", "--cli", *full(o)), TOOL_DIR)],
          sync=[]),  # tool tự chạy auto_sort_giaothao.py + update_index.py
     # doctruyen14 (anh Thai 2026-12-25): ghi thẳng Truyện/8-doctruyen14, KHÔNG sync (máy không có thư mục nguồn txt)
     dict(key="doctruyen14", name="doctruyen14", lang="Việt", dir="8-doctruyen14", graceful=True,
          desc="https://doctruyen14.net — truyện mới + chương mới, bỏ bản sao (nhà mạng chặn ⇒ tự bật WARP rồi tắt)",
-         run=lambda o: [(tool("tai_theo_link.py", "--cli", "https://doctruyen14.net/truyen-sex-nguoi-lon/"), TOOL_DIR)],
+         run=lambda o: [(tool("tai_theo_link.py", "--cli", "https://doctruyen14.net/truyen-sex-nguoi-lon/", *full(o)), TOOL_DIR)],
          sync=[]),
-    dict(key="alicesw_tai", name="alicesw — tải bản gốc", lang="Trung", dir="4-alicesw",
-         desc="https://www.alicesw.com (tag 母子) — tải truyện mới + chương mới (bản gốc tiếng Trung)",
-         run=lambda o: [(tool("update_alicesw.py", "--tai", "--vpn", "auto"), ALICE_DIR)],
-         sync=[web("sync_alicesw.py")]),
-    dict(key="alicesw_dich", name="alicesw — dịch", lang="Trung", dir="4-alicesw",
-         desc="Dịch bản gốc alicesw đã tải sang tiếng Việt (gweb, lỗi ⇒ Google cũ)",
-         run=lambda o: [(PY + ["alicesw_translate.py", "--file-workers", str(o["threads"]), "--engine", "google", "--retry-failed",
+    # Tải xong mới dịch, 2 lệnh nối nhau (anh Thai gộp 2026-12-25); tải lỗi / bị chặn ⇒ vẫn dịch nốt bản gốc đã có
+    dict(key="alicesw", name="alicesw — tải + dịch", lang="Trung", dir="4-alicesw",
+         desc="https://www.alicesw.com (tag 母子) — tải truyện mới + chương mới rồi dịch (gweb, lỗi ⇒ Google cũ)",
+         run=lambda o: [(tool("update_alicesw.py", "--tai", "--vpn", "auto", *full(o)), ALICE_DIR),
+                        (PY + ["alicesw_translate.py", "--file-workers", str(o["threads"]), "--engine", "google", "--retry-failed",
                                "--vpn", "auto"], ALICE_DIR)],
          sync=[web("sync_alicesw.py")]),
     dict(key="fsnovel", name="fsnovel — tải + dịch", lang="Trung", dir="6-fsnovel",
          desc="https://fsnovel.com — tải + dịch truyện mới (nhớ trang đang làm)",
-         run=lambda o: [(tool("update_fsnovel.py", "--from", "1439", "--to", "1", "--threads", str(o["threads"])), TOOL_DIR)],
+         run=lambda o: [(tool("update_fsnovel.py", "--from", "1439", "--to", "1", "--threads", str(o["threads"]),
+                             *full(o, "--lai-tu-dau")), TOOL_DIR)],
          sync=[(tool("tag_cu_fsnovel.py"), TOOL_DIR), web("sync_nguon_khac.py"),
                (tool("fsnovel_views.py", "--days", "30"), TOOL_DIR)]),
     dict(key="18mh", name="18mh — tải + dịch", lang="Trung", dir="9-18mh",
          desc="https://18mh.net — tải + dịch theo link trang danh sách (ô Link 18mh)",
-         run=lambda o: [(tool("update_18mh.py", "--cat", o["link"] or LINK_18MH, "--threads", str(o["threads"])), TOOL_DIR)],
+         run=lambda o: [(tool("update_18mh.py", "--cat", o["link"] or LINK_18MH, "--threads", str(o["threads"]), *full(o)), TOOL_DIR)],
          sync=[web("sync_nguon_khac.py")]),
 ]
 
@@ -157,6 +161,10 @@ class App:
             row=4, column=1, sticky="w", padx=4, pady=(4, 0))
         tk.Label(opt, text="VeePN: cần bật Settings > Connect AI apps trong app. Lỗi ⇒ VPN Gate",
                  fg="#6b7280").grid(row=5, column=0, columnspan=2, sticky="w")
+        # Không lưu vào settings: mở lại tool là tắt, khỏi quên mà lần nào cũng quét hết (rất lâu)
+        self.full = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opt, text="Quét lại tất cả (bỏ mốc lần quét trước, lâu hơn)", variable=self.full).grid(
+            row=6, column=0, columnspan=2, sticky="w", pady=(6, 0))
         opt.columnconfigure(0, weight=1)
 
         self.b_run = ttk.Button(left, text="Chạy (tải + cập nhật)", command=self.start)
@@ -186,7 +194,7 @@ class App:
             threads = max(1, min(16, int(self.threads.get())))
         except ValueError:
             threads = 1
-        opt = {"threads": threads, "link": self.link.get().strip()}
+        opt = {"threads": threads, "link": self.link.get().strip(), "full": self.full.get()}
         self.vpn_key = dict(VPNS)[self.vpn.get()]
         self._save({"threads": threads, "link": opt["link"], "vpn": self.vpn_key, "selected": [s["key"] for s in sel]})
         self.stop_ev.clear()

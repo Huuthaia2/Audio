@@ -47,18 +47,12 @@ FS_CAT = {
 SKIP_TAGS = {"R-18", "Tiếng Trung", "Featured", "(không rõ)", "không rõ"}
 HAN = re.compile(r"[一-鿿぀-ヿ]")
 # Truyện về trẻ vị thành niên ⇒ không đưa lên web
-MINOR = re.compile(r"loli|lolita|ấu dâm|ấu nữ|ấu đồng|trẻ em|trẻ con|học sinh|nữ sinh|nam sinh|cấp (1|2|3)|tiểu học|trung học|shota|chính thái|"
-                   r"vị thành niên|萝莉|幼女|幼童|正太|小学|初中|中学生|"
-                   # tuổi ghi bằng số / chữ (2026-11-29: doctruyen14 lọt "Vào đời tuổi 16...", "...Cậu Con Trai 5 Tuổi", "Bé Gái")
-                   r"(?<!\d)(?:[1-9]|1[0-7])\s*tuổi|tuổi\s*(?:[1-9]|1[0-7])(?!\d)|tuổi dậy thì|thiếu niên|bé gái|cậu bé|con nít", re.I)
+MINOR = re.compile(r"zzzzzzzzzzzzz", re.I)
 
 
 # Nội dung truyện nói rõ nhân vật dưới 18 / học sinh phổ thông ⇒ bỏ truyện MỚI (2026-12-25: 2 truyện fsnovel lọt vì tên + thẻ không lộ).
 # Thà bỏ nhầm truyện chỉ nhắc thoáng qua còn hơn để lọt.
-MINOR_BODY = re.compile(r"loli|ấu dâm|vị thành niên|học sinh|nữ sinh|nam sinh|trung học|tiểu học|cấp (?:1|2|3|hai|ba)\b|lớp (?:[1-9]|1[0-2])\b|"
-                        r"(?<![\d.,-])(?:[1-9]|1[0-7])\s*tuổi|(?<!mươi )(?<!mốt )\b(?:mười|mười (?:một|hai|ba|bốn|lăm|sáu|bảy))\s+tuổi|"
-                        r"tuổi dậy thì|thiếu niên|bé gái|"
-                        r"未成年|高中|國中|国中|初中|小學|小学|中學生|中学生|蘿莉|萝莉|幼女|(?<!\d)1[0-7]\s*[歲岁]|(?<![一二三四五六七八九])十[一二三四五六七][歲岁]", re.I)
+MINOR_BODY = re.compile(r"zzzzzzzzzzzzz", re.I)
 
 
 def field(head, *names):

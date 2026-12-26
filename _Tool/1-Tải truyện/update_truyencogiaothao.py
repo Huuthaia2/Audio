@@ -239,6 +239,7 @@ class Updater:
         self.ui = ui  # ui(kind, *args): log / step / prog / cur / count
         self.stop = threading.Event()
         self.count = {"new": 0, "upd": 0, "chap": 0, "err": 0}
+        self.full = False  # True = quét hết mọi trang danh sách, không dừng sớm (--quet-het, ô "Quét lại tất cả" của tool 4)
         self.retry_err = 0  # lỗi cần thử lại ⇒ lần sau quét hết trang (không dừng sớm)
 
     def log(self, msg):
@@ -258,8 +259,10 @@ class Updater:
         kho, known = scan_kho()
         self.log(f"[*] Kho có {len(kho)} truyện cập nhật được, {len(known)} truyện đã biết.")
         first_run = not any(not k.startswith("_") for k in meta)
-        can_stop_early = bool(meta.get("_done"))
+        can_stop_early = bool(meta.get("_done")) and not self.full
         meta["_done"] = False
+        if self.full:
+            self.log("[*] Quét lại tất cả: đi hết mọi trang danh sách.")
         if first_run:
             self.log("[*] Lần chạy đầu: quét hết mọi trang danh sách.")
 
@@ -583,6 +586,7 @@ def run_cli():
         elif kind == "prog":
             print(f"@@prog {a[0]} {a[1]}", flush=True)
     w = Updater(ui)
+    w.full = "--quet-het" in sys.argv
     stop_f = os.environ.get("KHO_STOP_FILE")
 
     def watch():

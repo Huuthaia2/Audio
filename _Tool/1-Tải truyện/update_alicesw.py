@@ -1,5 +1,5 @@
 # Tự động cập nhật nguồn alicesw (https://www.alicesw.com, tiếng Trung → dịch Google) — chạy bằng
-# "_Tool/4. Tải và cập nhật truyện.bat" (GUI chung kho_truyen_gui.py: mục "alicesw — tải" / "alicesw — dịch"; chạy riêng file này
+# "_Tool/4. Tải và cập nhật truyện.bat" (GUI chung kho_truyen_gui.py: mục "alicesw — tải + dịch"; chạy riêng file này
 # vẫn được: --chi-tai / --chi-dich). Tải + dịch nằm ở repo riêng Documents/zzz/alicesw (thư mục cạnh repo Audio),
 # repo Audio chỉ nhận bản dịch qua sync_alicesw.py. Chạy TUẦN TỰ 4 bước (downloader và translator ghi chung file
 # trạng thái trong alicesw/downloaded ⇒ không được chạy song song):
@@ -11,6 +11,7 @@
 # alicesw CHẶN khi truy cập nhanh ⇒ mọi request tuần tự, nghỉ DELAY giữa các request, tải chương 1 luồng.
 # Bước 1+2 chạy chính file này ở tiến trình con (dùng chung 1 lần quét danh sách):
 #   python update_alicesw.py --tai [--chi-kiem] [--vpn auto|warp|protonvpn|none]
+#   --quet-het: quét hết mọi trang danh sách, không dừng theo mốc ngày lần trước
 #   --chi-kiem: chỉ quét danh sách, in số truyện mới / ứng viên chương mới, không tải, không ghi gì
 import os
 import re
@@ -166,7 +167,7 @@ def seed_cache(out, nid, origin_name, n, translations):
         print(f"  [!] Không thấy bản dịch {n} chương ⇒ dịch lại cả truyện.")
 
 
-def tai_truyen(only_check=False, vpn="auto"):
+def tai_truyen(only_check=False, vpn="auto", full=False):
     """Bước 1 + 2 trong 1 tiến trình con (cwd = thư mục alicesw), quét danh sách đúng 1 lần."""
     from pathlib import Path
     os.chdir(ALICE_DIR)
@@ -196,7 +197,11 @@ def tai_truyen(only_check=False, vpn="auto"):
     last = state.get("last_run")
     stop_before = ((datetime.strptime(last[:10], "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
                    if last else STOP_BEFORE)
-    print(f"[*] Lần tải trót lọt gần nhất: {last or 'chưa có'} ⇒ chỉ quét truyện cập nhật từ {stop_before}.", flush=True)
+    if full:  # --quet-het (ô "Quét lại tất cả" của tool 4): không ngày nào < "" ⇒ không dừng theo ngày
+        stop_before = ""
+        print("[*] Quét lại tất cả: đi hết mọi trang danh sách, không theo mốc lần trước.", flush=True)
+    else:
+        print(f"[*] Lần tải trót lọt gần nhất: {last or 'chưa có'} ⇒ chỉ quét truyện cập nhật từ {stop_before}.", flush=True)
     had_err = False  # có lỗi ⇒ KHÔNG dời mốc last_run (lần sau còn quét lại đoạn này)
 
     # ---------- Bước 1: truyện lỗi lần trước + quét danh sách + tải truyện mới ----------
@@ -374,7 +379,7 @@ class AliceUpdater:
             c = self.count
             self.ui("step", ("Đã dừng" if self.stop.is_set() else "Tải xong") + f" — {c['new']} truyện mới, "
                     f"{c['upd']} truyện có chương mới, {c['err']} lỗi")
-            self.log("[OK] Tải xong bản gốc. Muốn dịch + đưa lên web: chạy mục \"alicesw — dịch\" trong \"4. Tải và cập nhật truyện.bat\".")
+            self.log("[OK] Tải xong bản gốc. Muốn dịch + đưa lên web: chạy mục \"alicesw — tải + dịch\" trong \"4. Tải và cập nhật truyện.bat\".")
             return
         if not self.stop.is_set():
             self.step(3, "Dịch Google")
@@ -507,7 +512,7 @@ def make_app(root):
 def main():
     if "--tai" in sys.argv:
         vpn = sys.argv[sys.argv.index("--vpn") + 1] if "--vpn" in sys.argv else "auto"
-        sys.exit(tai_truyen(only_check="--chi-kiem" in sys.argv, vpn=vpn))
+        sys.exit(tai_truyen(only_check="--chi-kiem" in sys.argv, vpn=vpn, full="--quet-het" in sys.argv))
     import tkinter as tk
     root = tk.Tk()
     app = make_app(root)

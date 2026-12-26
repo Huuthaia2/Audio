@@ -1,0 +1,1834 @@
+==============================
+ TITLE: Khoảng Cách Gần Nhất Của Trái Tim
+==============================
+
+
+
+==================== Chương 1 ====================
+
+Tôi nhờ cậu bạn trúc mã giúp mình đuổi theo người trong mộng.
+
+
+Châu Tri Lễ dẫn tôi đi dạo phố chọn quần áo, còn mỹ miều lấy lý do:
+
+
+​「 Ăn diện đẹp đẽ một chút thì tỷ lệ tỏ tình thành công mới cao. 」
+
+
+​Tôi thay chiếc váy dài trắng tinh do chính tay cậu chọn, cất tiếng hỏi:
+
+
+​「 Cậu chắc chắn mặc thế này người ta sẽ đồng ý sao? 」
+
+
+Cậu ấy tràn đầy tự tin đáp lời:
+
+
+​「 Yên tâm đi, cậu mà mặc bộ này tỏ tình với tôi thì tôi gật đầu đồng ý ngay. 」
+
+
+​「 Tôi thích cậu. 」
+
+
+​「 Cậu diễn tập với tôi thì có tác dụng gì? Phải xông thẳng đến trước mặt người ta mà nói! 」
+
+
+​Nửa đêm, cậu bạn trúc mã mới chợt nhận ra có điều gì đó sai sai. Cậu như người sắp chết bỗng giật mình ngồi phắt dậy, tự tát vào mặt mình hai cái.
+
+
+. . .
+
+
+[01]
+
+
+Tôi và Châu Tri Lễ là thanh mai trúc mã.
+
+
+Thế hệ phụ huynh đều có tình bạn chơi với nhau từ nhỏ, thế nên việc qua lại thăm hỏi cực kỳ thường xuyên.
+
+
+Điều đó cũng dẫn trực tiếp đến việc tôi và Châu Tri Lễ bằng tuổi nhau, đã cùng nhau mặc chung một chiếc quần từ bé, thế nhưng Châu Tri Lễ chỉ thừa hưởng nhan sắc đỉnh cao của ba mẹ Châu, còn nửa điểm IQ cũng không thừa hưởng nổi!
+
+
+Nhìn đứa con trai nhà mình ngây thơ nộp lên toàn bộ thư tình và quà cáp mà đám con gái ở trường nhét vào ngăn kéo, cặp sách của nó, mẹ Châu thở dài:
+
+
+​「 Mấy cô bé này thích con đúng là xui xẻo tám đời. 」
+
+
+Tôi cực kỳ đồng tình.
+
+
+​「 Đầu óc này của nó rốt cuộc là di truyền từ ai thế? Chẳng giống em chút nào, hồi nhỏ anh có ngốc thế không? 」
+
+
+​Có lần sang chơi, tôi vô tình nghe được màn trút bỏ trách nhiệm quen thuộc của mẹ Châu.
+
+
+​「……Giống cậu nó.」Ba Châu cười nói.
+
+
+Mẹ Châu im lặng một lát, hình như thấy rất có lý, bèn gật đầu đồng tình.
+
+
+Nhìn Châu Tri Lễ đang chơi Sudoku ở phòng khách, tôi lại thấy cậu ấy vẫn rất giống ba Châu, hơn nữa còn là con hơn cả cha*!
+
+
+—
+
+
+(*) Câu thành ngữ gốc là Thanh xuất ư lam nhi thắng ư lam (青出于蓝而胜于蓝/Qīng chū yú lán ér shēng yú lán), có nghĩa là "màu xanh lấy từ cây chàm mà xanh hơn cây chàm" – Câu này xuất phát từ tác phẩm Tuân Tử: "Phần xanh lấy từ cây chàm, mà xanh hơn cây chàm" (Nguyên văn: 青，出于蓝，而胜于蓝).
+
+
+(Cây chàm (lam) có màu xanh, qua quá trình nhuộm, người ta tạo ra màu xanh (thanh) đậm và đẹp hơn cả lá chàm ban đầu.)
+
+
+Câu thành ngữ này mang chỉ học trò giỏi hơn thầy, hoặc thế hệ sau giỏi giang, tài năng, vượt trội hơn thế hệ trước.
+
+
+… … …
+
+
+[02]
+
+
+Tôi từng nghe mẹ kể về những chiến tích phong lưu thời trẻ của ba Châu.
+
+
+Tóm gọn lại, đó là câu chuyện về một công tử ăn chơi lướt qua muôn bụi hoa mà lá chẳng vướng thân.
+
+
+Còn Châu Tri Lễ, thủ đoạn trong chuyện tình cảm thật sự giống hệt ba Châu.
+
+
+​Điểm khác biệt duy nhất là cậu ấy khá giữ mình, chưa từng chủ động trêu chọc ai.
+
+
+Giống như một kẻ si tình chính hiệu, vừa thuần tình lại vừa chung thủy.
+
+
+Giả như cậu thật sự có bạn gái.
+
+
+​Nói đến mấy bức thư tình và quà cáp bị cậu ấy nộp lên kia, cậu ấy vốn ghét nhất con gái si mê mình, rõ ràng là muốn mượn dao giết người, giải quyết dứt điểm một lần cho xong.
+
+
+Chỉ là Châu Tri Lễ đánh giá thấp mức độ cởi mở của phụ huynh nhà mình, đừng nói đến chuyện cấm cản hay chia rẽ đôi trẻ, họ hoàn toàn chẳng có ý định để giáo viên biết, cũng chẳng thèm quản.
+
+
+Vỏ bọc là ngây thơ, bản chất thực sự mới là thâm hiểm.
+
+
+Kế này không thành, cậu ấy lại nảy sinh kế thứ hai.
+
+
+Cậu chĩa thẳng mũi nhọn về phía tôi.
+
+
+… … …
+
+
+[03]
+
+
+​「 Cậu thực sự không cân nhắc một chút sao? Cao 1m89, đẹp trai lại có cơ bụng, có tiền lại còn hào phóng, dẫn ra ngoài thì cực kỳ nở mày nở mặt. 」
+
+
+Không nhớ rõ đây là lần thứ mấy Châu Tri Lễ thuyết phục rồi, tôi đã có thể quen thói trở mình tiếp tục ngủ, đến cả mắt cũng chẳng thèm mở.
+
+
+​「 Ôn Tuần, cậu đúng là một người phụ nữ vô tình. 」
+
+
+​Cậu oán trách như thế.
+
+
+​「Ừ.」
+
+
+Tôi chỉ khẽ đáp một tiếng, quyến luyến sự ấm áp của chiếc chăn.
+
+
+Đúng vậy, kế thứ hai của cậu ấy chính là bắt tôi giả làm bạn gái để chắn vận đào hoa giúp mình.
+
+
+​「 Anh đây có chỗ nào không tốt? Giấc mơ của chín trăm triệu thiếu nữ đấy nhé! Chuyện hời thế này mà cậu không chịu làm à. 」Cậu ấy thở dài, nằm lên giường tôi.
+
+
+​「 Này, cho tôi xin chút chăn với, lạnh quá. 」Châu Tri Lễ kéo kéo góc chăn của tôi, muốn đắp lên người mình.
+
+
+Tôi tung một cước đá thẳng cậu ấy xuống giường,「 Cút xa một chút. 」
+
+
+Thanh mai trúc mã, là chuyện tốt, mà cũng chẳng phải chuyện tốt.
+
+
+Đã mười tám tuổi rồi, tên nhãi này vẫn giống hệt hồi tám tuổi, muốn tranh chăn với tôi, nằm chung một chiếc giường với tôi.
+
+
+​Đúng là xui xẻo tám đời mà.
+
+
+… … …
+
+
+[04]
+
+
+​Để Châu Tri Lễ từ bỏ đại kế thuyết phục của mình, tôi đành sinh ra kế thứ ba.
+
+
+Tôi cũng bắt đầu lừa cậu ấy làm quân sư tình yêu cho mình.
+
+
+​「 Các cậu đều là con trai, cậu thấy cậu ấy sẽ thích kiểu con gái thế nào? 」
+
+
+Tôi nói mình đã thích lớp trưởng, kêu cậu ấy hiến kế giúp mình theo đuổi người ta.
+
+
+​Cậu ấy trợn tròn mắt:
+
+
+​「 Cậu hỏi tôi á?! Sao tôi biết được! 」
+
+
+Theo dõi bản đầy đủ, cập nhật nhanh nhất tại Khoảng Cách Gần Nhất Của Trái Tim full
+
+
+​「 Hai người chẳng phải bạn thân chí cốt sao? 」
+
+
+​Châu Tri Lễ im lặng hai giây, đắp lại chiếc áo khoác tôi vứt trên bàn cậu ấy lên đầu tôi:
+
+
+​「 Không được yêu sớm. 」
+
+
+​Tôi phẫn nộ kéo chiếc áo khoác từ trên đầu xuống, kiểu tóc của tôi bị làm rối tung cả lên rồi!
+
+
+​「 Tại sao cậu bắt tôi giả làm bạn gái cậu để yêu đương thì được, tôi yêu thật lại không được? 」
+
+
+Cậu ấy mặc chiếc áo khoác đó vào, ngậm miệng bước ra khỏi cửa phòng.
+
+
+Tôi nhìn bóng lưng cậu, ấm ức bất bình——
+
+
+Rõ ràng mẹ Châu mua cho hai đứa kiểu dáng giống hệt nhau, tôi mặc vào trông như một quả bóng, nhưng khoác lên người cậu ấy lại mang một vẻ cấm dục khó tả.
+
+
+Dáng người chuẩn thì hay ho lắm chắc?
+
+
+Có dáng chuẩn thì không cần trả lời câu hỏi của tôi à?
+
+
+Tôi đuổi theo chất vấn.
+
+
+… … …
+
+
+
+==================== Chương 2 ====================
+
+[05]
+
+
+​Bên ngoài tuyết rơi trắng xóa tựa lông ngỗng.
+
+
+Trong nhà, chúng tôi quây quần bên bàn ăn lẩu nóng hổi.
+
+
+Món ăn mẹ tôi giỏi nhất chính là lẩu.
+
+
+​「 Tri Lễ ăn nhiều một chút đi, con xem con gầy đi kìa. 」Bà vừa tiếp lời, vừa dùng đũa chung gắp một miếng sách bò cho Châu Tri Lễ.
+
+
+​「 Cảm ơn dì Tần, mỗi lần ăn lẩu là con lại đặc biệt nhớ loại nước chấm do dì pha, hôm nay cuối cùng cũng được ăn rồi. 」Tên này lúc này lại dẻo miệng phết.
+
+
+​Nhưng mẹ tôi lại rất thích nghe,「 Cái thằng bé này, muốn ăn lúc nào cứ tìm dì Tần, dì chẳng biết gì khác, riêng khoản nấu lẩu là giỏi nhất! 」
+
+
+​Vị trí của tôi và Châu Tri Lễ lần nào cũng ngồi sát cạnh nhau, rất gần.
+
+
+Dưới gầm bàn, tôi âm thầm dẫm cậu một cái.
+
+
+Nét mặt cậu không đổi, lại dẫm ngược lại tôi một phát.
+
+
+​Ồ hô, cậu còn dám dẫm trả cơ à?
+
+
+Tôi liếc cậu một cái.
+
+
+Cậu híp mắt cười nhìn tôi.
+
+
+Tôi lại giáng cho Châu Tri Lễ một đạp thật mạnh, rồi nhanh chóng đứng dậy:
+
+
+​「 Con ăn no rồi ạ! Để con đi lấy tráng miệng cho mọi người nhé! 」
+
+
+​「 Ây da Tiểu Tuần, đúng là hiểu chuyện. Nhìn đứa con trai nhà dì xem, chỉ biết ăn thôi. 」Mẹ Châu khen ngợi.
+
+
+​「 Đâu có đâu có, cũng chỉ là thấy hôm nay hai người sang nên thể hiện chút thôi. 」Mẹ tôi khiêm tốn đáp. Hiểu con gái không ai bằng mẹ, bà có lẽ không biết rõ tình hình cụ thể, nhưng cũng không khó đoán ra tôi chắc lại gây ra chuyện gì rồi, muốn chuồn đây mà.
+
+
+Tôi ra bếp bưng bánh pudding trong tủ lạnh ra, lúc quay lại phòng ăn, Châu Tri Lễ đã đứng dậy chuẩn bị xin phép để rời đi.
+
+
+Nghe bảo lát nữa cậu còn có lớp học thêm.
+
+
+​「 Vất vả thật đấy. 」Mẹ tôi xót xa nói,「 Ngoài trời tuyết to thế này mà vẫn phải đi học cơ à. 」
+
+
+​「 Không sao đâu, học online ấy mà. 」Mẹ Châu cười đáp.
+
+
+​「 Vậy lên phòng Tiểu Tuần nghe giảng đi! Giấy bút đều có sẵn, đỡ phải chạy đi chạy lại mất công. 」Mẹ tôi đề xuất.
+
+
+​「 Cảm ơn dì Tần ạ. 」Châu Tri Lễ cong khóe mắt cười nói.
+
+
+… … …
+
+
+[06]
+
+
+Tôi nghiêm túc nghi ngờ cậu ấy cố tình.
+
+
+Lúc tôi về phòng, cậu ấy đang chiếm dụng chiếc ghế dài mới giao đến của tôi.
+
+
+​「 Đứng lên! Cậu không phải đang học sao? Đây đâu có chút dáng vẻ đang học hành nào? 」
+
+
+​Châu Tri Lễ không mảy may động lòng.
+
+
+​「 Tai cậu bị ghế tựa ăn mất rồi à? 」
+
+
+Tôi bất mãn tiến lên muốn kéo cậu ấy đứng dậy.
+
+
+Tên này lại ra hiệu suỵt với tôi, dùng giọng Anh-London trôi chảy nói gì đó.
+
+
+Tôi phản ứng lại, cậu ấy đang bật mic.
+
+
+Lắng nghe dăm ba câu chữ rời rạc, có lẽ là lớp học với giáo viên nước ngoài.
+
+
+Tôi thấy mình đuối lý, chuẩn bị nằm ườn về giường chơi game, cậu ấy tóm lấy cổ tay tôi, kéo tôi ngồi lên ghế tựa.
+
+
+「?」
+
+
+Tôi nghiêng đầu nhìn Châu Tri Lễ.
+
+
+Cậu ấy chỉ ra vẻ đàng hoàng nghiêm túc học bài, đến một ánh mắt cũng không thèm liếc nhìn tôi, cứ như người vừa kéo tôi lên ghế hoàn toàn không phải cậu vậy.
+
+
+Ghế tựa không lớn lắm, chắc là cậu ấy dịch sang trái một chút nên mới miễn cưỡng chứa nổi hai chúng tôi.
+
+
+​Cánh tay hai chúng tôi hầu như dán sát vào nhau.
+
+
+Thoáng ngửi qua, tôi vẫn có thể ngửi thấy mùi sữa tắm quen thuộc trên người Châu Tri Lễ.
+
+
+Tôi thấy khoảng cách này có chút không đúng lắm, muốn đứng dậy, cậu ấy lại tóm lấy tôi, ngăn cản.
+
+
+Tôi cảm thấy khó hiểu, dùng khẩu hình miệng hỏi cậu ấy:
+
+
+​「 Cậu có chuyện gì à? 」
+
+
+Cậu ấy cũng không phát ra tiếng mà đáp:
+
+
+「 Ngồi đi. 」
+
+
+「?」
+
+
+Xì, đằng nào cũng là tôi hời, ngồi thì ngồi.
+
+
+Tôi không nhúc nhích nữa, nhắm mắt lại là muốn đi ngủ.
+
+
+Lò sưởi trong phòng rất ấm, nhưng hơi ấm liên tục tỏa ra từ người Châu Tri Lễ còn ấm hơn nữa.
+
+
+Hồi chưa hiểu chuyện, cứ mỗi dịp mùa đông là tôi lại rất thích tìm cậu ấy dính lấy, tên này cứ như một cái lò sưởi ấy.
+
+
+… … …
+
+
+[07]
+
+
+​Lúc tỉnh dậy, trời đã tối mịt từ lâu.
+
+
+​Châu Tri Lễ vẫn ở bên cạnh tôi, chỉ là bây giờ cậu ấy đang chơi game.
+
+
+​「 Tỉnh rồi à? 」
+
+
+​Cậu ấy lười nhác cất tiếng gọi.
+
+
+​「 Cậu vẫn chưa về nhà à? 」tôi hỏi.
+
+
+​「 Cậu vừa mới tỉnh ngủ còn gì, tôi đợi chút nữa rồi về. 」
+
+
+​「 Tôi tỉnh hay không thì liên quan gì đến việc cậu về hay không? 」tôi thành thật hỏi.
+
+
+​「……」Cậu liếc tôi một cái, đưa ra đánh giá:「 Đúng là đồ không có lương tâm. 」
+
+
+Tôi chẳng hiểu ra sao, nhưng vô duyên vô cớ bị mắng, đời nào tôi chịu thiệt thòi này:
+
+
+​「 Sao hả? Cậu định nói cho tôi biết lớp trưởng thích kiểu con gái thế nào rồi sao? 」
+
+
+Động tác trong tay đối phương khựng lại một nhịp, sau đó trực tiếp thoát game:「Nói chung là không phải kiểu như cậu. 」
+
+
+​「 Tôi thì sao hả? 」tôi nhíu mày, tôi vừa xinh đẹp lại vừa học giỏi! Chẳng lẽ còn có người chuyên thích kiểu vừa không có nhan sắc vừa đứng bét lớp cơ à?
+
+
+​「 Ừm…… Chênh lệch lớn quá, cậu ta sẽ tự ti đấy. 」Không biết nghĩ đến cái gì, Châu Tri Lễ bỗng đổi giọng.
+
+
+Nhưng tôi mặc kệ nguyên nhân gì đi nữa.
+
+
+Tôi hài lòng gật đầu,「 Được rồi, vậy tôi sẽ cố gắng giúp cậu ấy bắt kịp nhịp độ của mình. 」
+
+
+… … …
+
+
+[08]
+
+
+Không biết vì lý do gì, Châu Tri Lễ bỗng đồng ý giúp tôi theo đuổi người ta.
+
+
+​Tôi rất ngạc nhiên, nhưng thấy mọi chuyện tiến triển tốt nên cũng không hỏi tỉ mỉ.
+
+
+​「 Cậu phải để cậu ta nhìn thấy sự ưu tú của cậu! 」
+
+
+​Châu Tri Lễ cầm một tờ phiếu đăng ký cuộc thi, trên đó đã điền sẵn tên tôi.
+
+
+Tôi im lặng.
+
+
+​「 Tôi cảm thấy thành tích đứng nhất khối liên tiếp của mình đã đủ chứng minh bản thân ưu tú cỡ nào rồi. 」
+
+
+​Cậu ấy lại xua tay,「 Không, cậu phải khiến khoảng cách giữa hai người… không, ừm, nói thế nào nhỉ, khiến cậu ta nhận thức sâu sắc hơn rằng không cố gắng tử tế thì sẽ không xứng với cậu! Có được như thế thì sau này mới trân trọng. 」
+
+
+​Tôi tỏ ý nghi ngờ:
+
+
+​「 Thật hay giả đấy? 」
+
+
+​「 Cậu đã nhờ tôi giúp rồi mà còn không tin tôi à? Tôi với cậu ta thân thiết thế cơ mà! Sao tôi lại không hiểu cậu ta được? 」
+
+
+Tôi không nghi ngờ.
+
+
+Nhưng khi giáo viên tổ chức họp cho tất cả học sinh tham gia cuộc thi, tôi liếc nhìn người ngồi cạnh mình, mím môi:
+
+
+​「Xin hỏi bạn học Châu vì sao lại xuất hiện ở đây thế?」
+
+
+Cậu ấy ra vẻ nghiêm túc đáp:
+
+
+​「 Đương nhiên là tham gia cuộc thi rồi! 」
+
+
+​「 Chẳng phải cậu từng chê cuộc thi vừa nhàm chán vừa chiếm thời gian rảnh, thà về nhà chơi vài ván game còn hơn cơ mà? 」
+
+
+​「 Ồ, tôi nghĩ lại rồi, tranh thủ thi đấu lấy một suất tuyển thẳng, thế là thời gian rảnh để chơi game của tôi hình như lại càng nhiều hơn ấy mà. 」
+
+
+Tôi cảm thấy có điều gian trá, nhưng những gì cậu ấy nói hình như cũng không sai.
+
+
+Thế là tôi tạm thời chấp nhận lời giải thích này.
+
+
+… … …
+
+
+
+==================== Chương 3 ====================
+
+[09]
+
+
+Sau khi tham gia cuộc thi, tôi phát hiện mình lại càng không có thời gian để đi theo đuổi người ta.
+
+
+​Đống bài tập này nối tiếp đống bài tập khác đang chờ tôi cày, đầu sắp hói đến nơi rồi.
+
+
+Liếc nhìn Châu Tri Lễ đang hà hơi vẽ tranh lên cửa sổ bên cạnh, tôi cất tiếng hỏi:
+
+
+​「 Cho nên sau khi thể hiện sự ưu tú của tôi xong, phải theo đuổi thế nào nữa đây? 」
+
+
+​Cậu ấy ngẩn ra vài giây, mới phản ứng lại tôi đang nói gì, ra vẻ nghiêm túc đáp:
+
+
+​「 Làm bài tập cho đàng hoàng vào, đợi cậu lấy được suất tuyển thẳng rồi, cậu có thể danh chính ngôn thuận mượn cớ sang dạy bài cho cậu ta, bồi dưỡng tình cảm rồi! 」
+
+
+Tôi gật đầu, đã hiểu.
+
+
+​「 Thế sao cậu vẫn còn đang vẽ tranh? Không muốn được tuyển thẳng nữa à? 」
+
+
+Châu Tri Lễ nhìn ra cửa sổ, cậu ấy vẽ hết bông hồng này đến bông hồng khác, bông nào cũng xấu một cách đặc sắc.
+
+
+​「 Tôi làm ngay đây. 」Cậu nói.
+
+
+Lúc làm bài tập, cậu ấy rất tập trung, khác hẳn với vẻ cợt nhả ngày thường, khuôn mặt góc cạnh rõ ràng cũng dịu lại mấy phần.
+
+
+Chẳng trách người ta bảo đàn ông lúc nghiêm túc là đẹp trai nhất.
+
+
+Tôi đảo mắt liếc qua bài tập cậu ấy đang làm, quả không hổ danh là kẻ vạn năm về nhì, dấu phẩy thập phân ở bước cuối cùng tính sai.
+
+
+Lại liếc qua câu trước đó, đáp án chép sai.
+
+
+Bất cẩn đến mức này, bảo sao chưa từng có lúc nào thi thắng nổi tôi, tôi thầm nhủ trong lòng.
+
+
+… … …
+
+
+[10]
+
+
+Sắp đến kỳ thi cuối kỳ, số người trong phòng tự học tăng lên gấp mấy lần.
+
+
+​Chỗ ngồi còn phải dựa vào việc tranh giành.
+
+
+Để có thể ngồi vào chiếc ghế tatami yêu thích, mỗi lần tan học buổi trưa tôi đều là người đi sớm nhất.
+
+
+​Châu Tri Lễ không thể hiểu nổi sự u mê đặc biệt này của những thiên tài như chúng tôi, nhưng cậu ấy vẫn sẽ giúp tôi đi mua cơm mang đến phòng tự học.
+
+
+Sau đó tôi ra khu vực ăn uống bên ngoài ăn cơm, còn cậu ngồi vào vị trí của tôi làm bài tập, tiếp tục chiếm giữ chỗ ngồi.
+
+
+​「 Bạn học, tiện làm quen một chút chứ? 」
+
+
+Tôi quay lại, liền nhìn thấy bên cạnh "ngôi báu" của mình xuất hiện thêm một cô em khóa dưới.
+
+
+​「 Xin lỗi, cậu có thể nhường chỗ một chút được không? 」
+
+
+Nhìn thấy tôi, Châu Tri Lễ thẳng thừng nói.
+
+
+Nữ sinh khóa dưới thuận theo ánh mắt của cậu ấy quay đầu lại, liền nhìn thấy tôi:
+
+
+​「 Không… xin lỗi, làm phiền rồi ạ! 」
+
+
+Sau đó nhanh chóng rời đi.
+
+
+​「 Cậu lại giúp tôi chuốc thêm thù hằn rồi đấy. 」
+
+
+​Vì tôi muốn theo đuổi lớp trưởng, nên kế thứ hai của Châu Tri Lễ đành phải gác lại. Nhưng chẳng mấy chốc cậu ấy lại nảy sinh ra kế thứ ba, chỉ có điều vẫn là một ý tưởng tồi tệ——
+
+
+Luôn bám theo tôi, khiến người khác hiểu lầm quan hệ của chúng tôi, từ đó đạt được mục đích mượn tay tôi để từ chối đào hoa.
+
+
+Cậu ấy giải thích rất đỗi đàng hoàng:
+
+
+​「 Tôi chưa từng nói cậu là bạn gái tôi, tôi chỉ nói sự thật thôi, còn lại đều là bọn họ tự suy diễn đấy chứ. Hơn nữa giúp bạn học không được yêu sớm, đây cũng là trách nhiệm của một học sinh ba tốt như cậu mà! Bạn học Ôn Tuần quả nhiên là tấm gương của chúng ta. 」
+
+
+Đối với điều này, tôi bày tỏ sự khinh thường.
+
+
+Giống như lần này vậy, cậu ấy nói sự thật là “Xin lỗi, cậu có thể nhường chỗ một chút được không?”, thoạt nhìn có vẻ chỉ là để tôi có thể thuận lợi ngồi về chỗ cũ, nhưng khoảnh khắc nữ sinh kia quay đầu nhìn thấy tôi, kết hợp với câu nói ấy, cô ấy sẽ hiểu ẩn ý của cậu ấy là “Xin lỗi, tôi có bạn gái rồi, cô ấy bây giờ đã quay lại, cậu có thể rời đi chưa”.
+
+
+​Nhìn xem, xảo quyệt biết bao.
+
+
+Bạn học Châu Tri Lễ “ngây thơ trong sáng”.
+
+
+​「 Cậu phải giải thích rõ ràng với lớp trưởng đấy, nếu không mà ảnh hưởng đến chuyện tôi theo đuổi người ta, tôi tuyệt đối sẽ không bỏ qua cho cậu đâu. 」
+
+
+​「Ồ.」
+
+
+Làm bài tập lâu thật sự sẽ khiến người ta ngẩn ngơ.
+
+
+Tôi xoa xoa cái cổ đang hơi mỏi nhừ, muốn vận động gân cốt chút.
+
+
+​「 Hi, ghép bàn được chứ? 」Một giọng nam ôn hòa vang lên.
+
+
+​Tôi ngẩng đầu lên, lớp trưởng Từ Thời Dật đang cười, còn để lộ hai chiếc răng khểnh đặc trưng.
+
+
+​Châu Tri Lễ nhíu mày, hình như muốn nói điều gì đó.
+
+
+Tôi chớp chớp mắt, cười nói:
+
+
+​「 Đương nhiên là được! 」
+
+
+… … …
+
+
+[11]
+
+
+Vốn dĩ là bàn bốn người, ngay cả khi thêm Từ Thời Dật, không gian vẫn rộng rãi.
+
+
+Tôi không hiểu sao Châu Tri Lễ cứ nhất định phải ngồi sát Từ Thời Dật như thế. Bảo bọn họ là bạn thân chí cốt, chẳng lẽ lại thật sự cong luôn rồi chứ?
+
+
+Nhưng dù sao đối tượng tôi muốn theo đuổi cũng đã đến, tôi cảm thấy mình vẫn phải làm chút gì đó.
+
+
+​「 Lớp trưởng, cuộc thi lễ hội nghệ thuật cậu có đội chưa? Hay chúng mình cùng tham gia nhé? 」tôi chủ động bắt chuyện.
+
+
+​「 Được chứ. 」
+
+
+​「 Thêm tôi một suất đi. 」Châu Tri Lễ hào hứng nói.
+
+
+Tôi lườm cậu ấy, chen chân vào náo nhiệt cái gì không biết.
+
+
+Lễ hội nghệ thuật thường niên của trường, tính ra cuộc thi hát là đông người nhất——bởi vì có tiền thưởng.
+
+
+Lại còn một vạn tệ lận đấy.
+
+
+Theo nguyên tắc "có tiền mà không kiếm đúng là đồ ngốc", cho dù là học sinh hát lệch tông cũng sẽ đến góp vui, nghĩ nhỡ đâu dẫm phải vận may chó ngáp phải ruồi mà thắng thì sao?
+
+
+Tổng cộng có hai hạng mục đơn ca và nhóm.
+
+
+Hạng mục nhóm thường có các ban nhạc xuất hiện, rất đặc sắc, hơn nữa tiền thưởng lại gấp đôi.
+
+
+Lớp trưởng biết đàn piano, tôi biết hát, lập đội tham gia hạng mục nhóm thì chí ít cũng giật được một giải bình chọn yêu thích chứ nhỉ?
+
+
+​「 Vậy ba chúng ta cùng lập đội nhé? 」Từ Thời Dật lại thấy đông người náo nhiệt thì hay hơn.
+
+
+… … …
+
+
+[12]
+
+
+​Nhưng tôi không ngờ người lại có thể đông thế này.
+
+
+Nhìn mười con người chật ních trong phòng tập, tôi rơi vào trầm tư.
+
+
+Excuse me? Thế giới hai người đã hứa đâu rồi?
+
+
+Trốn đi nào, tình yêu ơi.
+
+
+So với sự cạn lời của tôi, Châu Tri Lễ lại tỏ ra vui vẻ hơn hẳn.
+
+
+Cậu ấy tay trái ôm lấy Từ Thời Dật, tay phải khoác vai Diệp Huyền Hòa, ho khan một cách vô cùng bài bản:
+
+
+​「 Tôi chính thức tuyên bố! Vô địch thiên đoàn của chúng ta từ nay chính thức thành lập! Tràng vỗ tay ở đâu nào! 」
+
+
+Đám người này cơ bản toàn là bạn bè chơi bời lêu lổng của cậu ấy, vỗ tay lèo tèo vài cái rồi bắt đầu bóc mẽ:
+
+
+​「 Châu gia, chúng ta tính chơi bài gì thế? 」
+
+
+​「 Đúng đấy, đã gọi là vô địch thiên đoàn rồi thì không phải quất ngay một bài thật bùng nổ sao? 」
+
+
+Tôi lặng lẽ chuồn vào góc phòng.
+
+
+Muốn ngỏm ghê, nhưng lại thấy kẻ đáng chết đích thị là người khác.
+
+
+​「 Vậy quyết định bài《Yellow》đi! 」Châu Tri Lễ chớp chớp mắt nhìn tôi,「 Cô nàng hát chính của chúng ta có ý kiến gì không nhỉ? 」
+
+
+​「 Không có. 」Đây là bài hát năm ngoái tôi và cậu ấy từng nghe, lúc đó tôi cực kỳ mê ban nhạc, từng lớn tiếng khoác lác rằng thi Đại học xong cũng phải lập một ban nhạc để hát bài này, không ngờ cậu ấy vẫn còn nhớ.
+
+
+Đàn organ, lớp trưởng Từ Thời Dật.
+
+
+Guitar điện, Châu Tri Lễ, Trần Sâm.
+
+
+Trống, Diệp Huyền Hòa nổi tiếng lạnh lùng xa cách trong truyền thuyết.
+
+
+Guitar bass, Trương Hành Kiện.
+
+
+Tôi nhìn bốn người thừa ra còn lại, sao thế? Chúng ta còn có đội tạo bầu không khí nữa à?
+
+
+… … …
+
+
+
+==================== Chương 4 ====================
+
+[13]
+
+
+​Mục đích buổi họp chỉ là để làm quen và chốt bài hát. Dù sao thì việc tập luyện phần của mình cũng cần một khoảng thời gian, thế nên sau khi chốt xong là đến giờ "tám chuyện" của bọn họ.
+
+
+Tôi cũng chỉ quen mỗi Châu Tri Lễ, lớp trưởng và cậu nam thần lạnh lùng trong truyền thuyết kia, còn những người khác thì thật sự không thân.
+
+
+Trước mặt người lạ, tôi vẫn rất nghiêm chỉnh.
+
+
+Bọn họ mải tám chuyện mặc kệ bọn họ, tôi lôi kéo lớp trưởng – người cũng chẳng có sở thích buôn dưa lê – ngồi tán gẫu đôi ba câu.
+
+
+​「 Hai người bên kia, đừng có lập phe phái riêng chứ. 」Châu Tri Lễ bất ngờ nhắc khéo.
+
+
+Tôi lườm cậu, tên này làm quân sư kiểu gì thế không biết?
+
+
+​「 Nào có. 」Từ Thời Dật cười ôn hòa đáp.
+
+
+Sau đó mục "tám chuyện" không hiểu sao kết thúc, trực tiếp tua nhanh đến đoạn ai về nhà nấy, mẹ ai nấy tìm.
+
+
+Trên đường về nhà, tôi triển khai một cuộc phê bình gay gắt đối với hành vi phá đám vừa rồi của Châu Tri Lễ.
+
+
+Cậu ấy nhếch mép, giả vờ vô tội:
+
+
+​「 Chúng ta phải nắm bắt tốt chừng mực, không được quá vồ vập, khoảng cách tạo nên vẻ đẹp mà~ 」
+
+
+​「 Hừ. 」tôi cười lạnh,「 Tốt nhất là thế. 」
+
+
+… … …
+
+
+[14]
+
+
+Việc học tập bình thường, luyện tập ban nhạc, cày bài tập thi đấu, hầu như đã chiếm hết toàn bộ thời gian của tôi.
+
+
+​Mức độ bận rộn của tôi khoảng thời gian này tăng lên có thể thấy rõ bằng mắt thường.
+
+
+Ba tôi xót con gái, muốn xin phép cho tôi nghỉ học thư giãn một chút, nhưng bị tôi nghiêm túc từ chối.
+
+
+​Không có lý do gì khác, chiến thắng đang ở ngay trước mắt, ráng chịu đựng qua mấy tháng này là sắp thoát kiếp cấp ba rồi.
+
+
+Nhờ sự kiên trì không ngừng mặt dày nhắn tin trò chuyện với cậu ấy, quan hệ giữa tôi và Từ Thời Dật cũng dần trở nên thân thiết hơn.
+
+
+​Không làm theo cách của vị quân sư quạt mo Châu Tri Lễ, ngược lại tiến triển suôn sẻ hơn rất nhiều.
+
+
+Lễ hội nghệ thuật nhanh chóng đến.
+
+
+​Mặc dù mọi người vẫn chưa được xem buổi biểu diễn của Vô Địch Thiên Đoàn, nhưng chỉ nhìn vào đội hình thôi đã cảm nhận được hai chữ "vô địch" nặng nhường nào.
+
+
+Tôi, Châu Tri Lễ, Diệp Huyền Hòa, ba gương mặt thường trú trên tường tỏ tình của trường, bất kể ai bị nhắc tên riêng lẻ thì độ nổi tiếng cũng cực kỳ đáng kể.
+
+
+Đặc biệt là Diệp Huyền Hòa, thiết lập nhân vật bên ngoài lạnh lùng, sau khi kỹ năng đánh trống tạo ra sự tương phản đáng yêu với thiết lập ấy bị bóc trần, tiếng hò reo lại càng bùng nổ hơn.
+
+
+Tôi an ủi Từ Thời Dật:
+
+
+「 Không sao đâu, cậu cứ việc nằm ngửa, bọn tôi gánh cậu bay. 」
+
+
+​Từ Thời Dật lại dở khóc dở cười.
+
+
+​「 Đang tán gẫu gì đấy hai vị, chuẩn bị lên sân khấu thôi kìa. 」Châu Tri Lễ không biết chui từ xó nào ra, đứng chen vào giữa hai chúng tôi.
+
+
+​Dạo gần đây cái tên này cứ như được ban cho kỹ năng tốc biến ấy, lúc nào cũng xuất hiện đột ngột, rồi ngắt quãng cuộc trò chuyện.
+
+
+Tôi cảm thấy đường tình duyên của mình sao mà lận đận thế không biết.
+
+
+… … …
+
+
+[15]
+
+
+Ánh đèn sân khấu chiếu xuống, tôi càng nhìn không rõ khán giả bên dưới.
+
+
+Nói không rõ là cảm giác gì, bài hát đã được luyện tập vô số lần dường như sớm đã hình thành phản xạ cơ bắp, vào khoảnh khắc tiếng đàn guitar vang lên đầu tiên, tuôn trào như trút nước.
+
+
+Rất nhiệt huyết.
+
+
+Đến đoạn nhạc đệm, tôi làm theo động tác đã bàn trước, quay lưng lại.
+
+
+Chỉnh lại tai nghe, ánh mắt vô tình chạm phải Châu Tri Lễ.
+
+
+Hôm nay cậu ấy mặc một bộ đồ trang trọng, sơ mi trắng quần âu đen, càng tôn lên bờ vai rộng eo thon chân dài; bên ngoài lại khoác thêm chiếc áo khoác denim đen, cài một chiếc trâm cài áo trông có vẻ giá trị không nhỏ, đeo guitar điện trên lưng, mang một phong thái hoàn toàn khác biệt.
+
+
+Nghe tiếng hò reo của mấy cô em fan girl dưới khán đài, không khó để thấy tối nay cậu ấy đã lên đồ bảnh bao, thu hút đến mức nào.
+
+
+Không báo trước một tiếng, cậu ấy nháy mắt với tôi
+
+
+Dưới khán đài thét chói tai, nhưng tôi lại nghe rõ được nhịp tim mình hẫng đi một nhịp.
+
+
+Sắc đẹp làm mê hoặc lòng người, tôi suýt thì quên mất đoạn nhạc đệm sắp kết thúc.
+
+
+Tôi làm như không có chuyện gì quay người lại, một lần nữa đối diện với sân khấu.
+
+
+「 I swam across…… 」
+
+
+Nằm trong dự kiến, nhóm chúng tôi vượt qua đội đứng thứ hai với cách biệt hoàn toàn hơn năm trăm phiếu, giật giải bình chọn yêu thích.
+
+
+Nằm ngoài dự tính, chúng tôi hân hoan rinh về chiếc cúp quán quân, cùng với hai vạn tệ tiền thưởng.
+
+
+Tôi từng đứng trên bục nhận giải vô số lần, nhưng vì là một cuộc thi nghiệp dư, đây là lần đầu tiên, và có lẽ cũng là lần cuối cùng.
+
+
+Thật ra tôi không phải là một người nhiệt tình tham gia các hoạt động, lần này coi như vô tình trúng mánh.
+
+
+「Ohhhhhhhh……」
+
+
+Tôi không ngờ bốn kẻ dư thừa kia lại đích thị là tổ tạo bầu không khí thật.
+
+
+Lúc chúng tôi nhận giải xong, chụp ảnh lưu niệm xong, chuẩn bị bước xuống sân khấu, bọn họ đột nhiên lao xộc lên đài… bắt đầu khua chân múa tay hò hét.
+
+
+Xấu hổ quá đi mất, phải làm sao đây?
+
+
+Hay là giả vờ không quen biết nhỉ?
+
+
+Ủng hộ tác giả bằng cách đọc truyện tại Truyện Full
+
+
+Ừm, cứ quyết định vậy đi.
+
+
+Trong đám đông, tôi lặng lẽ bước sang một bên, âm mưu lẩn trốn để xuống sân khấu.
+
+
+​「 Cô nàng hát chính của chúng ta định đi đâu thế này? 」Bên tai vang lên giọng nói trong trẻo của Châu Tri Lễ.
+
+
+Tôi giật mình hoảng hốt, Châu Tri Lễ không biết đã nhét thứ gì vào lòng bàn tay tôi, lạnh ngắt.
+
+
+Tôi rũ mắt nhìn xuống, đó là một chiếc trâm cài áo.
+
+
+​「 Chúc mừng đạt giải nhé. 」
+
+
+… … …
+
+
+[16]
+
+
+​Kỳ nghỉ đông hẹn lại lên, chẳng mấy chốc đã đến Tết Nguyên đán.
+
+
+Hai nhà chúng tôi xưa nay vẫn luôn tụ họp đón năm mới cùng nhau, năm nay cũng không ngoại lệ.
+
+
+Tôi vừa ngủ dậy, liền nghe thấy động tĩnh bê đồ đạc dưới lầu.
+
+
+​「 Tiểu Tuần, ra dán giấy cửa sổ nào! 」Mẹ thấy tôi đứng trên cầu thang, liền cất tiếng gọi.
+
+
+​「 Con xuống ngay đây. 」tôi đi xuống lầu, vừa vặn đối mặt với Châu Tri Lễ đang quàng chiếc khăn quàng cổ màu đỏ.
+
+
+​「 Chào buổi sáng. 」Tay cậu cầm giấy cắt cửa sổ, tay kia cầm mấy quả quýt đường.
+
+
+Tôi nhướng mày, kể từ sau khi tặng chiếc trâm cài áo ở lễ hội nghệ thuật, cậu ấy đã rất lâu không sang nhà chơi. Lúc này lại ra vẻ như không có chuyện gì xảy ra.
+
+
+Nhưng tôi cũng lười suy đoán tâm tư nhỏ nhặt của thiếu niên tuổi dậy thì, ăn vội mấy quả quýt cậu ấy đưa, cùng cậu ấy dán những tấm giấy cửa sổ đỏ thắm.
+
+
+​「 Chữ “Phúc” phải dán ngược, như vậy mới là “Phúc đảo”*. 」
+
+
+​Cậu ấy gật đầu, nhìn chữ “Phúc” trên giấy cửa sổ, xoay ngược lại rồi dán lên.
+
+
+​Pháo hoa đêm giao thừa là thứ không thể thiếu.
+
+
+Nhưng bây giờ khu đô thị không cho phép đốt pháo hoa pháo nổ, để tạo chút không khí nghi lễ, mẹ Châu đã mua pháo điện tử.
+
+
+​「 Tri Lễ, ra bấm pháo đi con! 」Mẹ Châu hào hứng gọi lớn.
+
+
+​「 Dạ…… 」Châu Tri Lễ bất đắc dĩ bước ra cửa, “tách” một tiếng bấm công tắc pháo điện tử, để nó “lách cách đì đùng” một hồi, lúc này mới dọn cơm.
+
+
+​Bữa cơm tất niên ăn sủi cảo, vẫn là truyền thống cũ.
+
+
+Chỉ là năm nay hình như có chút khác biệt.
+
+
+Tôi đang cắm cổ húp sủi cảo của mình, bỗng nhiên cắn phải một v*t c*ng ngắc, ê hết cả hàm……
+
+
+Tôi khựng lại, nhằn ra nhìn kỹ, hóa ra là một đồng xu 1 tệ.
+
+
+​「 Ái chà, cuối cùng cũng ăn trúng rồi kìa. 」Mẹ cười nói,「 Ăn được sủi cảo có nhét đồng xu, năm mới vạn sự hanh thông đấy. 」
+
+
+Tôi mỉm cười, chuyển ánh mắt sang bát của Châu Tri Lễ bên cạnh.
+
+
+Nếu không đoán nhầm, trong bát cậu ấy chắc cũng có sủi cảo chứa đồng xu.
+
+
+Và quả nhiên, dưới cái nhíu mày nhẹ của Châu Tri Lễ, phỏng đoán của tôi đã được chứng thực.
+
+
+… … …
+
+
+—
+
+
+(*) Vào dịp Tết Nguyên Đán, người Trung Quốc có phong tục dán hoặc treo chữ Phúc (福 – fú) màu đỏ trước cửa nhà nhằm cầu mong may mắn, bình an và hạnh phúc. Đặc biệt, nhiều gia đình còn dán ngược chữ Phúc do hiện tượng đồng âm trong tiếng Trung.
+
+
+> Chữ Phúc (福) xuôi: Biểu thị mong ước may mắn, phước lành, tài lộc và hạnh phúc đến với gia đình trong năm mới.
+
+
+> ​Chữ Đảo (倒): Trong tiếng Trung, chữ đảo có nghĩa là lộn ngược, đảo ngược.
+
+
+> ​Chữ Đáo / Đến (到): Có phát âm gần giống với chữ đảo. Trong ngữ cảnh này, nó mang ý nghĩa là "đã đến", "đến nơi".
+
+
+Khi người ta dán chữ "Phúc" lộn ngược lại, theo tiếng Trung sẽ gọi là "Phúc đảo" (福倒). Âm đọc của từ này nghe hệt như câu "Phúc đáo" (福到) – nghĩa là "Phúc đã đến rồi" hoặc "Phúc đến nhà rồi".
+
+
+Chính vì thế, việc cố tình dán ngược chữ Phúc là một cách "chơi chữ" bằng hình ảnh và ngôn từ với ngụ ý cầu may: mong rằng tài lộc, may mắn và phước lành sẽ "đảo" ngược rơi xuống, chính thức gõ cửa và bước vào nhà trong năm mới.
+
+
+
+==================== Chương 5 ====================
+
+[17]
+
+
+Sau bữa cơm tất niên, tôi ngồi ở phòng khách cùng các bậc trưởng bối xem Gala xuân vãn.
+
+
+“Người hướng i (introvert) gì, người hướng e (extrovert) nào? Chúng ta là người một nhà ie tương thân tương ái!”
+
+
+Tôi lặng lẽ nhìn những trò hề năm nào cũng cũ rích, thật lòng cảm thấy hơi nhàm chán.
+
+
+Cũng may trọng tâm của mọi người không đặt ở chương trình.
+
+
+​「 Tri Lễ cũng tham gia cuộc thi đấu phải không? Đừng có gắng sức quá, đừng học theo con bé Tiểu Tuần suốt ngày chỉ biết cắm đầu vào học, sức khỏe mới là quan trọng nhất đấy. 」Mẹ tôi kéo Châu Tri Lễ càm ràm.
+
+
+​Châu Tri Lễ lại hiếm khi kiên nhẫn đáp lời:
+
+
+​「Vâng, sức khỏe mới là vốn quý.」
+
+
+「 Tiểu Tuần này, dì hỏi nhỏ con một chuyện nhé. 」Thấy sự chú ý của Châu Tri Lễ không ở hướng này, mẹ Châu xích lại gần tôi thì thầm:「 Hôm trước chiếc trâm cài áo dì đấu giá tặng cho nó tự nhiên không thấy đâu nữa, hỏi nó thì nó bảo mang tặng người khác rồi, con có biết tặng cho ai không? 」
+
+
+Tôi bỗng thấy hơi chột dạ:
+
+
+​「 Tặng ai cơ ạ? 」
+
+
+​「 Hừm, dì mà biết thì đã chẳng phải hỏi con.」
+
+
+​「 Dạ… con cũng không biết nữa. Hay là con giúp dì hỏi cậu ấy nhé? 」
+
+
+​Mẹ Châu lại lắc đầu, thở dài:
+
+
+​「 Thôi đi, để nó mà biết dì đang thăm dò chuyện riêng của nó thì còn ra thể thống gì nữa? Chuyện hôm nay phải giữ bí mật đấy nhé! Không được để lộ ra ngoài một chữ nào! 」
+
+
+​「Dạ vâng!」
+
+
+​“Chúng ta cùng nhau đếm ngược nào!” Trên tivi, người dẫn chương trình dõng dạc nói.
+
+
+“10, 9, 8……”
+
+
+​「 7, 6, 5. 」Một giọng nam quen thuộc vang lên bên tai tôi.
+
+
+Tôi quay đầu lại, khuôn mặt điển trai của Châu Tri Lễ phóng đại ngay trước mắt.
+
+
+​「 3, 2, 1, Chúc mừng năm mới, Ôn Tuần. 」Cậu ấy cười cong đôi mắt, hơi thở ấm áp phả vào cổ tôi.
+
+
+Tôi ngẩn ngơ một thoáng, cười nói:
+
+
+​「 Chúc mừng năm mới, Tri Lễ. 」
+
+
+… … …
+
+
+[18]
+
+
+​Kỳ thi đấu diễn ra sau Tết, do đó kỳ nghỉ đông của chúng tôi bị rút ngắn lại.
+
+
+Tôi và Châu Tri Lễ vẫn duy trì thói quen check-in phòng tự học đều đặn như cơm bữa, thêm vào đó, tôi thỉnh thoảng vẫn kèm bài trực tuyến cho Từ Thời Dật.
+
+
+​「 Bài tập đơn giản thế này mà cậu ta cũng không biết làm? Kiểu này không ổn rồi nha. 」Châu Tri Lễ theo thói quen mỉa mai.
+
+
+​「 ……Cậu ấy chẳng phải bạn thân chí cốt của cậu à? 」tôi có hơi không hiểu nổi người này nữa rồi.
+
+
+​「 Hừm, anh em thì vẫn ra anh em, nhưng kém thì vẫn phải thừa nhận thôi. 」Châu Tri Lễ thản nhiên đáp.
+
+
+​「 Đây chẳng phải chủ ý của cậu sao? Bảo cậu ấy bắt kịp nhịp độ của tôi mà. 」
+
+
+Châu Tri Lễ nghẹn lời, dù sao thì cậu ấy cũng đâu thực sự muốn cô làm như thế.
+
+
+Địa điểm thi đấu lần này được định ở thành phố S, thế nên trước ngày thi một hôm, trường đã bao trọn một chuyến xe chở tất cả chúng tôi đến nơi diễn ra cuộc thi.
+
+
+Hiếm hoi lắm mới bị mất ngủ, tôi quyết định lẻn lên sân thượng khách sạn hóng gió, tìm kiếm cơn buồn ngủ đã bay biến đi đâu mất.
+
+
+Vừa bước ra khỏi cửa liền chạm mặt Châu Tri Lễ đang ngậm một cây kẹo m*t.
+
+
+​「 Muộn thế này rồi mà chưa ngủ? Đứng đây làm gì thế? 」tôi hỏi.
+
+
+​「 Muộn thế này rồi mà còn ra ngoài? Mất ngủ sao? 」Châu Tri Lễ ngược lại hỏi tôi.
+
+
+​「 Tôi lên sân thượng. 」
+
+
+​「……Cậu đừng có nghĩ quẩn đấy nhé. 」Cậu im lặng một lát rồi cất lời an ủi.
+
+
+​「……Tôi chỉ lên hóng gió thôi mà.」 Tôi cũng thấy cạn lời.
+
+
+​「 Ồ, vậy tôi đi cùng cậu. 」Cậu ấy chỉnh lại áo khoác, ra điều cool ngầu đút tay vào túi quần,「 Đi thôi. 」
+
+
+Tôi không hỏi kỹ vì sao cậu ấy lại xuất hiện đúng lúc ngay trước cửa phòng mình, cũng chẳng hỏi vì sao cậu ấy lại muốn cùng mình lên sân thượng. Những đáp án ấy trong lòng tôi tự hiểu, và cậu ấy cũng rõ.
+
+
+Trăng đêm hôm đó rất tròn, tuyết đã ngừng rơi, chúng tôi đứng trên sân thượng, nhưng vẫn bị cái lạnh làm cho run lẩy bẩy.
+
+
+​「 Cậu muốn vào trường đại học nào? 」Châu Tri Lễ hỏi.
+
+
+​「 Đại học Q. 」
+
+
+「 Được. 」
+
+
+Đây có lẽ là lần đầu tiên chúng tôi thẳng thắn hỏi đối phương về dự định tương lai như thế, nhưng chắc chắn sẽ không phải là lần cuối cùng.
+
+
+… … …
+
+
+[19]
+
+
+​「 Cái này thế nào? 」
+
+
+​「 Hở hang quá. 」
+
+
+​「 Thế còn cái này? 」
+
+
+​「 Giống con thằn lằn vậy. 」
+
+
+「……」
+
+
+Chớp mắt lại là tháng Sáu của một năm khác.
+
+
+Cuộc thi đấu năm lớp mười một, cả tôi và Châu Tri Lễ đều như ý nguyện nhận được suất tuyển thẳng, thế là năm lớp mười hai biến thành giai đoạn đệm trước Đại học, trải qua một năm hạnh phúc vui vẻ tự tại, lại còn không có bài tập về nhà.
+
+
+Nhưng con người không thể quá rảnh rỗi, quá rảnh rỗi cũng rất nhàm chán. Thế nên sau khi lêu lổng vài ngày, chúng tôi bắt đầu xem trước kiến thức chuyên ngành, đồng thời dự định ngay năm nhất sẽ thi đỗ chứng chỉ tiếng Anh CET-4.
+
+
+Rồi cuối cùng cũng đợi được kỳ thi Đại học, hai học sinh được tuyển thẳng không cần thi cử rất chu đáo ra đứng ngoài cổng trường thi, làm "thần thi cử" cho các bạn học, để mọi người ké chút vía may mắn.
+
+
+​"Tốt nghiệp", từ này đã từng xa vời biết bao.
+
+
+​「 Tôi quyết định tỏ tình đây. 」Ba ngày sau kỳ thi đại học, tôi đột ngột cất lời.
+
+
+Tay đang chơi game của Châu Tri Lễ khựng lại:
+
+
+​「 Rồi sao nữa? 」
+
+
+​「 Quân sư à, lúc này cậu nên hiến kế cho tôi rồi đấy. 」tôi ra vẻ nghiêm túc nói.
+
+
+Thế là cậu ấy dẫn tôi đến trung tâm thương mại.
+
+
+Đi mua quần áo.
+
+
+「 Cậu muốn tôi chọn thì lấy chiếc này đi. 」Châu Tri Lễ đưa qua một chiếc váy, giọng nói có vẻ ấm ức.
+
+
+Tôi bước vào phòng thử đồ thay quần áo.
+
+
+Cậu ấy ngồi tại chỗ, nghiến răng nghiến lợi, cúi đầu dùng điện thoại mắng xối xả vào một khung chat nào đó.
+
+
+Khoảnh khắc tôi bước ra, cậu lập tức thay đổi sắc mặt, dáng vẻ thản nhiên gió thoảng mây bay khiến nhân viên cửa hàng bên cạnh ngơ ngác không hiểu gì.
+
+
+Tôi thay chiếc váy dài màu trắng tinh khôi mà cậu ấy chọn, hỏi:
+
+
+​「 Cậu chắc chắn mặc thế này thì người ta sẽ đồng ý không? 」
+
+
+Cậu tự tin đáp:
+
+
+​「 Cứ yên tâm đi, nếu cậu mặc bộ này tỏ tình với tôi thì chắc chắn tôi sẽ đồng ý ngay lập tức. 」
+
+
+​「Tôi thích cậu.」
+
+
+​「 Cậu tập luyện với tôi thì có ích gì nào? Đi đến trước mặt cậu ta mà nói ấy! 」Châu Tri Lễ nhíu mày.
+
+
+​「……」Tôi thở dài thườn thượt, vô cùng đồng tình với quan điểm ban đầu của bố Châu.
+
+
+Nửa đêm, Châu Tri Lễ nằm trên giường, bực bội trở mình qua lại mãi mà không ngủ được. Bỗng nhiên linh quang lóe lên, cuối cùng cũng nhận ra điều gì đó không ổn, giật mình bật dậy, tự tát cho mình hai cái.
+
+
+Cậu ấy cẩn thận mở khung chat của tôi lên và gửi tin nhắn:
+
+
+​【Cái đó… lời cậu nói ban ngày còn tính không thế…】
+
+
+… … …
+
+
+Theo dõi bản đầy đủ, cập nhật nhanh nhất tại Khoảng Cách Gần Nhất Của Trái Tim
+
+
+[20]
+
+
+Cảnh tuyết rơi ở Đại học Q năm nào cũng lên hot search.
+
+
+​「 Anh chụp từ dưới lên ấy, không thì trông chân em ngắn lắm. Chú ý chút xem nào, phải chụp được cả cái đình ở phía sau em nữa chứ! 」
+
+
+Trong màn tuyết bay lất phất, Châu Tri Lễ bị tôi sai bảo đến mức mồ hôi đầm đìa.
+
+
+Cuối cùng, nhìn bức ảnh thành phẩm, tôi mới miễn cưỡng gật đầu:
+
+
+​「 Được rồi, lấy tấm này vậy. 」
+
+
+Anh ấy thở phào nhẹ nhõm, nắm lấy tay tôi, cười nói:
+
+
+​「 Giờ thì về nhà thôi! 」
+
+
+Sau khi lên Đại học, căn hộ mà người nhà mua cho hai đứa cuối cùng cũng có chỗ dùng đến.
+
+
+Dù không thường xuyên, nhưng thỉnh thoảng hai đứa vẫn cùng nhau về căn hộ ở lại, tận hưởng những nét đẹp của cuộc sống.
+
+
+Về đến nhà, hai đứa liền thay bộ áo ngủ bằng vải lông cừu đôi.
+
+
+Châu Tri Lễ vào bếp nấu chocolate nóng, tôi đi vào phòng sách chọn sách.
+
+
+Sau đó tụ họp lại trên chiếc ghế dài ở phòng khách.
+
+
+Mùa đông, tôi thích cuộn tròn trong lồng ngực anh để đọc sách.
+
+
+Còn Châu Tri Lễ lại thích ôm tôi cùng đọc sách, rồi thỉnh thoảng lại đút cho tôi món chocolate nóng mà anh yêu thích, mong tôi công nhận sở thích của mình.
+
+
+Xét theo một phương diện nào đó, chúng tôi cũng là một cặp rất bù trừ cho nhau.
+
+
+… … …
+
+
+
+==================== Chương 6 ====================
+
+Thanh mai trúc mã, vốn dĩ là kiểu quan hệ mập mờ nhất trong tiểu thuyết.
+
+
+​Tôi nghĩ, điều này cũng không phải là không có lý.
+
+
+Tôi ốm yếu nằm trên giường, nghiêng đầu nhìn Châu Tri Lễ đang ngồi bên mép giường, cẩn thận nghiền nát viên thuốc giúp mình, cảm giác trong lòng bỗng ấm áp lạ thường.
+
+
+​「 Nào, há miệng ra. 」Châu Tri Lễ một tay cầm ly nước ấm, tay kia cầm chiếc thìa đựng viên thuốc, muốn đút cho tôi.
+
+
+Tôi ngoan ngoãn há miệng, thuốc vừa chạm vào đầu lưỡi liền nhíu mày:
+
+
+「 Đắng quá. 」
+
+
+​「 Đây. 」Cậu ấy sớm đã chuẩn bị sẵn, biến ra một cây kẹo m*t khều khều bên môi tôi.
+
+
+Tôi nhận lấy.
+
+
+Vị ngọt thanh của kẹo nhanh chóng lấn át đi vị đắng ngắt của thuốc.
+
+
+​「 Ngủ đi, ngủ một giấc dậy là khỏe ngay ấy mà. 」Cậu giúp tôi đắp lại chăn, thay một miếng dán hạ sốt khác, giọng điệu vô cùng dịu dàng.
+
+
+Tôi nhắm mắt lại, thế nhưng hơi thở thanh mát thuộc về cậu ấy vẫn quẩn quanh ở chóp mũi, mãi không chịu tan đi.
+
+
+​Hai đứa tôi từ nhỏ đã dính lấy nhau chơi đùa.
+
+
+Những khoảnh khắc bố mẹ ngọt ngào kéo nhau đi du lịch, bỏ mặc hai đứa ở nhà tự trông chừng lẫn nhau thế này, đếm từ sau cấp hai đến nay thì nhiều không thể kể xiết.
+
+
+Tôi thường xuyên nhìn thấy Châu Tri Lễ hờ hững rút ra từ trong ngăn bàn cả một bạt ngàn thư tình cùng quà cáp, không thể không thừa nhận rằng, dẫu tính cách có phần ngổ ngáo đi chăng nữa thì cậu ấy đúng là một tên vừa rất được hoan nghênh lại vừa đắt giá.
+
+
+Lửa gần rơm lâu ngày cũng bén, đạo lý này tôi đã hiểu từ khi còn nhỏ.
+
+
+Đã thích thì tôi phải phát huy tối đa lợi thế của mình, ra tay từ sớm để sớm rinh người về làm của riêng.
+
+
+Một trong những cái lợi của việc làm thanh mai trúc mã chính là tôi sớm đã len lỏi vào mọi ngóc ngách trong cuộc sống của Châu Tri Lễ.
+
+
+Lần đầu tiên cậu ấy vào bếp, lần đầu tiên chơi game, lần đầu tiên giành giải thưởng, lần đầu tiên thi rớt, lần đầu tiên lừa gạt đồ ăn vặt của mấy cô bé khác, bất kể là vui buồn giận hờn, bên cạnh cậu ấy luôn có sự hiện diện của tôi.
+
+
+Nhưng không phải chuyện gì cũng nằm trong tầm kiểm soát của tôi.
+
+
+​「 Từ chối dứt khoát thế cơ à, chẳng lẽ cậu có cô gái mình thích rồi sao? 」Không biết là đã chứng kiến biết bao nhiêu cô gái lấy hết dũng khí đến tỏ tình rồi ôm nỗi thất vọng ra về, Ôn Tuần năm mười lăm tuổi bỗng cảm thấy tò mò.
+
+
+​Thế nhưng cậu ấy vừa bóc quýt cho tôi vừa hờ hững đáp:
+
+
+​「 Cậu đoán xem? 」
+
+
+​「 ……Có thì có, không có thì thôi, bày đặt chơi trò cậu đoán xem làm gì. 」tôi nhận lấy múi quýt cậu ấy đã bóc sẵn, cạn lời đáp.
+
+
+​「 Có.」
+
+
+​「 Ai vậy? 」Không nói rõ được đó là cảm giác gì, tôi thừa nhận vào khoảnh khắc nghe thấy đáp án ấy, tâm trạng tôi có chút phức tạp.
+
+
+Cậu ấy chỉ lại bóc thêm một múi quýt khác đưa sang:
+
+
+​「 Một nhỏ ngốc. 」
+
+
+Năm mười sáu tuổi, tôi hiểu ra rằng khi thích một ai đó, bản thân cũng phải đồng thời hoàn thiện chính mình. Chỉ khi biết yêu lấy bản thân trước, chúng ta mới có đủ khả năng ôm ấp nhiều yêu thương hơn nữa.
+
+
+Thế là tôi bước vào hành trình nhiều năm liền độc chiếm ngôi đầu khối, tích cực tham gia đủ mọi loại cuộc thi lớn nhỏ.
+
+
+Tôi tốt đẹp thế này, mà cậu ấy lại đối xử với tôi tốt đến vậy, thật sự không có dù chỉ một chút nguyên nhân nào là vì đã động lòng hay sao?
+
+
+Đối với chuyện này, tôi tự chấm cho mình một dấu chấm hỏi thật to, tạm thời đứng ngoài quan sát.
+
+
+Cấp ba, cũng đồng nghĩa với việc tư duy chín chắn hơn rất nhiều.
+
+
+Những bức thư tình Châu Tri Lễ nhận được ngày một nhiều hơn.
+
+
+​Cậu ấy dường như có hơi mất kiên nhẫn.
+
+
+Tôi nhìn gương mặt sắc nét ngày càng tuấn tú của cậu ấy, không khỏi cảm thán, quả thực con trai mười tám tuổi trổ mã thay đổi từng ngày, thứ thay đổi không chỉ có khuôn mặt, mà còn cả trái tim suýt chút nữa đã thành "bậc thầy thả thính" kia nữa.
+
+
+Chỉ có điều tính tình thâm trầm xảo quyệt ấy lại cứ như đã khắc sâu vào trong xương tủy.
+
+
+Châu Tri Lễ lại bắt đầu lợi dụng gương mặt của mình để ra chiều ngây thơ vô hại, chơi trò đi mách lẻo.
+
+
+Nhìn những bức thư tình được cậu ấy "ngoan ngoãn" nộp lên trên, tôi chợt dập tắt luôn ý định viết thư tình nặc danh.
+
+
+Không được, mấy bức thư tình này cậu ấy còn chẳng thèm mở ra xem mà đem nộp thẳng lên luôn. Tôi viết thì có ích gì?
+
+
+Ôn Tuần năm mười bảy tuổi bắt đầu nghĩ đến những phương án khác.
+
+
+Lần đầu tiên nghe thấy Châu Tri Lễ ngỏ lời muốn tôi đóng giả làm bạn gái cậu ấy, tôi thừa nhận trong lòng mình đã khẽ dao động.
+
+
+Nhưng lòng tham của tôi quá lớn, cái tôi muốn không chỉ là diễn kịch giả vờ.
+
+
+Nên tôi đã từ chối.
+
+
+Nào ngờ lần này cậu ấy lại chấp nhất đến thế.
+
+
+Mỹ nhân trước mắt, tôi chỉ đành chấp nhận số phận.
+
+
+Tôi nghĩ ra một diệu kế——
+
+
+Tôi cố tình nói rằng mình sắp đi tán tỉnh người khác, sau đó dùng chính những lời khuyên theo đuổi người khác mà cậu ấy truyền thụ để quay sang cưa cẩm ngược lại cậu.
+
+
+Cách này còn có thể khiến cậu ấy từ bỏ luôn cái ý định bắt tôi "đóng giả" kia.
+
+
+​Một mũi tên trúng hai đích.
+
+
+Nhiều năm sau, trong một lần tôi say rượu, Châu Tri Lễ vô tình biết được bí mật này, liền véo má tôi, bị kế hoạch của tôi làm cho bật cười tức giận:
+
+
+​「 Nói em là đồ ngốc quả chẳng oan chút nào cả, anh đã rõ ràng thế rồi mà em vẫn còn ngồi đấy chơi trò kéo co tâm lý. Em có biết lúc đó suýt chút nữa anh đã xách dao chém luôn cả Từ Thời Dật rồi không hả? 」
+
+
+Về sau, xét về chuyện này, tôi cho rằng đây là sự lệch pha về góc nhìn do khác biệt giới tính gây ra, hoàn toàn không liên quan gì đến chỉ IQ đứng đầu khối suốt bao nhiêu năm của tôi cả.
+
+
+Đừng có mà nhận vơ đổ vạ nghe chưa.
+
+
+… … …
+
+
+
+==================== Chương 7 ====================
+
+Nhỏ ngốc nào đó vậy mà lại để mắt tới người khác.
+
+
+Tức chết tôi mất.
+
+
+Từ Thời Dật, cậu được lắm, dám đào góc tường nhà tôi à?
+
+
+Tôi nén cơn giận, từ chối ý định nhờ tôi giúp cô ấy theo đuổi tên chó chết Từ Thời Dật của Ôn Tuần.
+
+
+​「 Không được yêu sớm. 」
+
+
+Thế mà cô ấy lại vì một tên đàn ông tồi nào đó mà tức tối chất vấn tôi tại sao cô ấy hẹn hò với tôi thì được, mà hẹn hò với Từ Thời Dật thì lại không.
+
+
+A a a a a a a cái tên chó chết đó thì xứng chỗ nào! Tôi và cậu quen nhau bao lâu rồi? Cậu ta và cậu quen nhau bao lâu rồi chứ? Cậu ta chắc chắn không có ý tốt, đang dụ dỗ cậu đấy!
+
+
+Cố tình dùng lý do học trực tuyến để ở lại, học bài trong phòng cô ấy, tôi định bụng sau giờ học sẽ phân tích cho cô ấy nghe về tác hại của việc yêu sớm.
+
+
+Nhưng nhìn dáng vẻ phồng má trợn mắt của cô ấy, tôi vô thức kéo phắt cô ấy lại bên mình, cùng cuộn tròn trên chiếc ghế tựa.
+
+
+Da thịt chạm nhau, người tôi cứng đờ, nhưng vẫn dịch người sang bên trái một chút, cố gắng tránh để có thêm tiếp xúc nào nữa.
+
+
+Dù sao thì cũng chẳng còn là trẻ con nữa rồi, danh không chính ngôn không thuận thì vẫn phải giữ khoảng cách một chút.
+
+
+Cô ấy cứ thế tựa vào người tôi mà ngủ thiếp đi.
+
+
+Ôn Tiểu Tuần, lớn ngần này rồi sao vẫn chẳng có chút đề phòng nào thế hả?
+
+
+Tôi cũng là đàn ông đấy nhé.
+
+
+Không muốn đánh thức cô ấy dậy, rõ ràng giờ học đã kết thúc từ lâu, vậy mà tôi lại chẳng nỡ đứng lên rời đi.
+
+
+Tham lam tận hưởng khoảng thời gian ấm áp hiếm hoi giữa hai đứa.
+
+
+Tôi thừa nhận tôi cũng là một cậu bạn đầy mưu đồ riêng.
+
+
+Cô ấy thỉnh thoảng rất thích chống đối, thế nên tôi cố tình thuận theo ý cô ấy.
+
+
+Giả vờ đầu hàng, quyết tâm cung cấp thông tin tình báo sai lệch.
+
+
+Sorry nha, không có ý gì khác đâu, chỉ là yêu sớm là không đúng! Tôi không thể trơ mắt nhìn cô tiểu thanh mai của mình bước lên con đường không thể quay đầu này được!
+
+
+Thi đấu ư? Đăng ký! Bận rộn chút thì tốt, xuất sắc lên một chút thì tốt, đừng cho tên đàn ông tồi kia cơ hội, đâu phải con mèo con chó nào cũng xứng với Tiểu Tuần nhà chúng ta đâu.
+
+
+Dụ dỗ cô ấy cùng tôi tham gia thi đấu, nếu thuận lợi thì chúng tôi lại có thể cùng nhau được tuyển thẳng vào cùng một trường Đại học.
+
+
+​Thật tốt quá.
+
+
+​Điều gì phải đến rồi cũng sẽ đến.
+
+
+Dù tôi có gõ đầu cảnh cáo riêng với Từ Thời Dật thế nào đi nữa, bảo cậu ta phải học hành cho đàng hoàng, giữ khoảng cách an toàn với cô ấy, nhưng dù sao cũng học chung một lớp, hai người họ kiểu gì cũng vẫn sẽ chạm mặt nhau.
+
+
+Cô ấy muốn lập đội thi đấu cùng cậu ta.
+
+
+​Còn tôi thì sao, tôi thì sao chứ? Tôi vẫn còn đứng lù lù ở ngay bên cạnh đây này!
+
+
+​Trọng sắc khinh bạn.
+
+
+Vô tình quá đi mất.
+
+
+Lập ban nhạc thì đương nhiên càng đông người càng tốt rồi!
+
+
+Tôi nhớ trước đây cô ấy từng nói sau khi thi Đại học xong muốn lập ban nhạc, chi bằng thực hiện luôn trước kỳ thi đại học đi. Điều kiện của chúng ta là gì chứ? Khả năng hành động tuyệt đối phải mạnh mẽ!
+
+
+Kêu gọi người này một tiếng, hô hào người kia một câu, cuối cùng cũng gom góp được một ban nhạc ra trò ra trống.
+
+
+Cuối cùng còn dùng thông tin tình báo của ai đó làm điều kiện trao đổi, kéo cả Diệp Huyền Hòa – kẻ kém hơn tôi một chút xíu – vào chung.
+
+
+​Ừm, thế này thì cầm chắc giải bình chọn yêu thích làm vốn lót tay rồi.
+
+
+Nhỏ ngốc ấy cũng sẽ không đến mức phải khóc nhè nữa.
+
+
+Có chuyện gì thế này? Tại sao cô ấy và cái thằng nhóc Từ Thời Dật đó lại ngày càng xích lại gần nhau hơn vậy?
+
+
+Vì để duy trì tình nghĩa anh em, tôi đã có một cuộc nói chuyện vô cùng nghiêm túc với Từ Thời Dật, thế nhưng cậu ta cứ khăng khăng bảo là Ôn Tuần tự chủ động tìm cậu ta trò chuyện trước.
+
+
+​Tôi khinh! Cậu nhìn mặt tôi đây này, sờ thử lương tâm mà nói xem, cô ấy đời nào lại đi bỏ mặc tôi không thèm trò chuyện mà lại đi tìm cậu? Có thể có chút tự mình hiểu lấy được không hả?
+
+
+Hôm nay cô ấy rất đẹp.
+
+
+Thôi được rồi, ngày nào cô ấy cũng rất đẹp cả.
+
+
+Nhưng hôm nay là ngày hiếm hoi cô ấy lên sân khấu biểu diễn, tôi quyết định phải lưu lại kỷ niệm một chút.
+
+
+Thế là tôi lục tung cả nhà lên, cuối cùng cũng tìm ra chiếc trâm cài áo mà mẹ tôi đấu giá được hôm trước.
+
+
+Cài lên áo vest của tôi, ừm, hôm nay tôi cũng đẹp trai đến mức xứng đôi vừa lứa với cô ấy.
+
+
+Ánh đèn sân khấu vô cùng chói lọi, rải đều lên người cô ấy, khiến cô ấy càng trông giống như đang tự phát sáng vậy.
+
+
+Cô ấy quay người lại, ôm trọn lấy ánh nhìn nhiệt thành chẳng kịp che giấu của tôi.
+
+
+Tôi nảy ra ý hay, tặng cô ấy một cái nháy mắt.
+
+
+Có thể thấy rõ cô ấy đã bị vẻ đẹp trai của tôi làm cho mê mẩn tâm hồn rồi.
+
+
+Đoạn nhạc đệm kết thúc, cô ấy quay người tiếp tục biểu diễn.
+
+
+Lúc này tôi mới thở phào nhẹ nhõm.
+
+
+Cùng cô ấy đứng chung trên bục nhận giải là khoảnh khắc vô cùng hiếm hoi.
+
+
+​Tâm trạng tôi vô cùng hạnh phúc.
+
+
+Sau chuyện này chắc chắn trên Tieba sẽ có càng nhiều người cảm thấy hai đứa tôi rất xứng đôi cho xem!
+
+
+​Hầy, đúng là có mắt thẩm mỹ!
+
+
+Nhưng nhỏ ngốc này không biết đang nghĩ gì trong đầu.
+
+
+Nhìn bóng dáng cô ấy từng chút một di chuyển xuống dưới sân khấu, tôi liền nhấc gót bước theo sau, buông lời trêu chọc:
+
+
+​「 Cô nàng hát chính của chúng ta định đi đâu thế này? 」
+
+
+Cô ấy như thể bị dọa cho giật mình.
+
+
+Tôi có hơi hối hận, sao tự nhiên lại dọa cô ấy sợ thế chứ?
+
+
+Bắt gặp đôi mắt trong veo của cô ấy, tâm trí tôi khẽ dao động, thành kính tháo chiếc trâm cài áo xuống rồi tặng cho cô ấy.
+
+
+​Món phụ kiện nằm ở nơi gần trái tim tôi nhất, dùng vật này làm lời tạ tội, nguyện dâng hiến tất cả những gì tôi có.
+
+
+My God.
+
+
+… … …
+
+
+
+==================== Chương 8 ====================
+
+Tôi vẫn luôn tin rằng con người mùa đông nhất định phải ngủ đông.
+
+
+Sao lại có chuyện không cần ngủ đông? Đùa gì thế! Trời lạnh thế này cơ mà!
+
+
+Tôi vô cùng lưu luyến chiếc chăn ấm áp của mình, chuông báo thức kêu đến mấy lần đều bị tôi tàn nhẫn tắt đi, dửng dưng không màng tới.
+
+
+Châu Tri Lễ lại hoàn toàn ngược lại, trước khi chuông báo thức reo một hai phút là anh đã dậy rồi, đồng hồ sinh học cùng tốc độ thức dậy này khiến người ta phải trầm trồ thán phục.
+
+
+​「 Còn chưa chịu dậy à? 」Anh bước vào phòng, thấy tôi cuộn tròn trong chăn, mỉm cười kéo tôi dậy.
+
+
+​「……Anh làm gì thế. 」tôi mơ mơ màng màng bị anh ấy lôi ra khỏi chăn, thần trí vẫn chưa hoàn toàn tỉnh táo.
+
+
+Anh sát lại gần hôn lên má tôi:「 Hiếm hoi lắm mới đến cuối tuần, chúng ta phải trân trọng thời gian hẹn hò.」
+
+
+Tôi cạn lời:「 Hiếm hoi lắm mới đến cuối tuần, chúng ta phải trân trọng thời gian ngủ đông của mình. 」
+
+
+Châu Tri Lễ nhìn chiếc đồng hồ trên cổ tay, kim đồng hồ đã chỉ thẳng mười hai giờ, do dự một lát rồi vẫn cất lời:「 Đã cho em ngủ đông đến tận trưa rồi đấy, chúng ta có thể nhường nhịn nhau một chút được không? 」
+
+
+Bao nhiêu năm nay, tôi vẫn luôn không tài nào hiểu nổi tại sao mùa đông Châu Tri Lễ lại không thích rúc trong nhà.
+
+
+Chăn không êm, hay là máy sưởi không ấm?
+
+
+Bất đắc dĩ bị anh ấy lôi ra khỏi chăn, tôi đút tay vào túi áo phao, nhìn anh tỉ mỉ chỉnh trang quần áo giúp mình trước khi ra cửa.
+
+
+Dường như Châu Tri Lễ rất có hứng thú với mấy cái cẩm nang kiểu "những việc các cặp đôi nhất định phải làm".
+
+
+​Cực kỳ thích kéo tôi đi check-in mấy mục kiểu như thế.
+
+
+Ví dụ như bây giờ, vị đại thiếu gia nào đó đang lái siêu xe, kiên quyết chạy thẳng vào ngõ nhỏ để mua khoai lang nướng.
+
+
+Tôi ngồi trong xe, nhìn xung quanh chật hẹp cùng những người đi đường đang chật vật bước đi.
+
+
+Nói thật lòng, có những lúc tôi thật sự rất muốn gọi cảnh sát.
+
+
+​「 Lần sau anh muốn vào ngõ nhỏ, có thể đừng lái xe vào không? 」Ảnh hưởng đến người đi đường quá đấy.
+
+
+Anh đưa cho tôi một củ khoai lang nướng vừa mua xong, vô tội chớp chớp mắt:「 Nhưng chẳng phải em bảo lạnh sao? 」
+
+
+Tôi ôm củ khoai lang nướng ấm áp trong tay, cắn một miếng, vị ngọt thơm vô cùng,「 Có anh ở cùng thì em không lạnh nữa. 」
+
+
+Đáy mắt anh bừng sáng.
+
+
+Sau đó, anh ấy liền đỗ ngay chiếc xe vào chỗ đậu xe gần nhất, muốn cùng tôi đi bộ quay về.
+
+
+Tôi thở dài một hơi, người đàn ông do chính mình chọn, chỉ đành chiều chuộng thôi chứ sao.
+
+
+Châu Tri Lễ sóng vai bước đi cùng tôi, bất thình lình nhét bàn tay trái vào túi áo bên phải của tôi, siết chặt bàn tay đang co ro trong túi của tôi lại.
+
+
+Tôi ngước mắt lên.
+
+
+Anh cười nói:「 Tay em lạnh quá, anh sưởi ấm cho em một chút nhé. 」
+
+
+… … …
+
+
+||​ Ngoại truyện 4.
+
+
+​Vào ngày cưới, Từ Thời Dật cũng được mời đến.
+
+
+Chỉ là thân phận được mời của cậu ta lại rất đáng ngẫm, không phải là anh em tốt của chú rể, mà đường đường lại là… bà mai sao?
+
+
+Mọi người mãi vẫn không hiểu nổi vị "bà mai" này rốt cuộc đã làm những gì? Sao bọn họ lại chẳng hay biết chút nào cơ chứ?
+
+
+Nguyên do ấy chỉ có ba người trong cuộc mới rõ.
+
+
+​「 Chúc mừng tân hôn nhé! 」Từ Thời Dật chúc phúc,「 Hy vọng tôi sẽ không còn phải trở thành một mắt xích trong chuỗi play của hai người nữa. 」
+
+
+Tôi nhướng mày, ý tứ sâu xa:「 Cảm ơn lớp trưởng vì màn hỗ trợ thần thánh năm đó nhé, quả nhiên có một đồng đội tốt là chuyện vô cùng quan trọng. 」
+
+
+Châu Tri Lễ tuy hơi khó chịu đôi chút, nhưng cũng mỉm cười nâng ly:「 Nghe nói cậu cũng sắp kết hôn rồi, đến lúc đó đừng quên mời chúng tôi đến uống rượu mừng đấy nhé. 」
+
+
+Chỉ có điều vào đêm động phòng hoa chúc tối hôm đó, mọi chuyện lại chẳng hề nhẹ nhàng thoảng gió như thế——
+
+
+Tôi siết chặt tay, đuôi mắt đỏ hoe.
+
+
+Anh đứng từ trên cao nhìn xuống:「 Nói xem nào? Tại sao cứ nhất định phải chọn cậu ta làm trợ thủ thế hả? 」
+
+
+Tôi không đáp.
+
+
+Anh ấy mỉm cười gian xảo, ác ý tăng tốc độ lên:「 Hửm? Không định giải thích chút nào sao? 」
+
+
+Tôi tức đến mức muốn cho anh một đấm, nói gì thì cũng là chiến hữu bao nhiêu năm nay, tình huống của lớp trưởng thế nào không phải anh không biết! Tôi và cậu ta chỉ là chị em tốt với nhau thôi, rõ chưa hả!
+
+
+Thế nhưng ngặt nỗi lúc này hoàn toàn không còn chút sức lực nào, đành phải tạm thời gác lại, đợi đến lúc thanh toán sòng phẳng sau.
+
+
+… … …
+

@@ -51,6 +51,10 @@ CATEGORY_MAP = [
     (26, ["phong cách & cảm xúc", "phong cách", "cảm xúc", "slice of life", "thiếu niên", "người tình", "tình đơn phương", "mảnh ghép", "sắc màu", "ngày đầu", "mùa hạ", "gác", "góc khuất", "ra đời", "đàn bà", "18+", "18+ nhẹ", "19+", "1v1", "2 nam 1 nữ", "bỏ nhà đi bụi", "cao h", "caoh", "comic", "cái chai em cầm", "có thật", "cẩu huyết", "cận thuỷ lâu dài", "cổ đại", "cực khoái", "duyên trời tác hợp", "dụ nhau", "ghen tuông", "gái trinh", "h tục", "h văn", "h+", "he", "hiện đại", "hoàn thành", "htuc", "hài hước", "hư cấu", "hải tặc 18+", "hằng ngày", "hệ thống 18+", "hồi xuân", "không tam quan", "kinh dị", "kinh dị cơ thể", "kinh nghiệm làm tình", "kích thích", "lãng du 2772", "lãng mạn", "lôi", "lọ lem 18+", "nguyên bản", "nguyên san", "nguyên tác", "ngôn tình", "người đẹp quái vật 18+", "ngọt", "ngọt sủng", "nhật ký mây mưa", "nhẹ nhàng", "niên thượng", "nữ cường", "nữ sa đọa", "nữ sạch", "nữ viết", "nữ viết truyện", "phản anh hùng", "pt", "seri", "siêu anh hùng 18+", "song tình", "sp", "sảy thai", "sắc", "sắc 18+", "sắc hiệp", "sắc hiệp viện", "sắc hoàn", "sắc nặng", "sủng", "thi muội 1", "thi muội 2", "thi muội 3", "thi muội 4", "thô tục", "thần điêu 18+", "trinh thám", "truyện 18+", "truyện 21+", "truyện dịch", "truyện femdom", "truyện hàn", "truyện ma 18+", "truyện ngắn", "truyện ntr", "truyện nữ kể", "truyện sex . xxx", "truyện sex cuckold", "truyện sex có hình ảnh", "truyện sex có thật", "truyện sex cắm sừng", "truyện sex gangbang", "truyện sex hay", "truyện sex khổ dâm", "truyện sex kinh dị", "truyện sex lén lút", "truyện sex nhẹ nhàng", "truyện sex nặng", "truyện sex tình cảm", "truyện sex tưởng tưởng", "truyện sex ông già", "truyện sex đồng tính luyến ái", "truyện sắc", "truyện sắc hiệp", "truyện teen", "truyện tưởng tượng", "truyện đô thị", "tu tiên đô thị", "tâm lý", "tâm sự bạn đọc", "tình cảm", "tình dục", "tình một đêm", "tình văn", "tưởng tượng", "tấm cám 18+", "từ ngữ thô tục", "tự kể", "áo dài", "đô thị", "đô thị tình duyên", "đụ người yêu cũ", "ảnh nude"])
 ]
 
+# Truyện không khớp nhóm nào, hoặc nhóm khớp không có thư mục (19, 21, 22) ⇒ vào đây (anh Thai chốt 2026-12-25).
+# Không để lại ở gốc BASE_DIR: update_index.py bỏ qua file ở gốc ⇒ truyện không hiện trên web.
+OTHER_FOLDER = "27-Khác"
+
 def get_folder_by_id(folder_id):
     for folder_name in os.listdir(BASE_DIR):
         if folder_name.startswith(f"{folder_id}-"):
@@ -109,24 +113,29 @@ def process_file_with_path(file_name, file_dir):
             target_id = fid
             break
             
-    if target_id:
-        target_folder_name = get_folder_by_id(target_id)
-        if target_folder_name:
-            dst_dir = os.path.join(BASE_DIR, target_folder_name)
-            dst_path = os.path.join(dst_dir, file_name)
-            
-            # Chỉ xử lý nếu thư mục đích khác thư mục hiện tại
-            if os.path.normpath(file_path) == os.path.normpath(dst_path):
-                return f"[*] {file_name} already in {target_folder_name}"
+    if not target_id and not all_tags:
+        # Không đọc được trang (lỗi mạng / truyện đã gỡ) ⇒ để nguyên ở gốc, lần chạy sau thử lại
+        return f"[!] {file_name}: không đọc được thể loại trên trang, lần sau thử lại"
 
-            try:
-                if os.path.exists(dst_path):
-                    os.remove(dst_path)
-                shutil.move(file_path, dst_dir)
-                return f"[OK] {file_name} -> {target_folder_name}"
-            except Exception as e: return f"[ERR] {file_name} move error: {e}"
+    target_folder_name = get_folder_by_id(target_id) if target_id else None
+    if not target_folder_name:
+        if os.path.normpath(file_dir) != os.path.normpath(BASE_DIR):
+            return f"[*] {file_name} no match, giữ nguyên chỗ cũ"  # --all: truyện đã nằm trong thư mục thể loại
+        target_folder_name = OTHER_FOLDER
+    dst_dir = os.path.join(BASE_DIR, target_folder_name)
+    dst_path = os.path.join(dst_dir, file_name)
 
-    return f"[-] {file_name} no match"
+    # Chỉ xử lý nếu thư mục đích khác thư mục hiện tại
+    if os.path.normpath(file_path) == os.path.normpath(dst_path):
+        return f"[*] {file_name} already in {target_folder_name}"
+
+    try:
+        os.makedirs(dst_dir, exist_ok=True)
+        if os.path.exists(dst_path):
+            os.remove(dst_path)
+        shutil.move(file_path, dst_dir)
+        return f"[OK] {file_name} -> {target_folder_name}"
+    except Exception as e: return f"[ERR] {file_name} move error: {e}"
 
 def main():
     # Mặc định: chỉ chia thể loại cho truyện MỚI TẢI (nằm ngay ở gốc BASE_DIR).

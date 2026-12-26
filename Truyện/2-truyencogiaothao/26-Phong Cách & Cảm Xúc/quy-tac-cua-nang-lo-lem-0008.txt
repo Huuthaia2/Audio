@@ -1,0 +1,901 @@
+==============================
+ TITLE: Quy Tắc Của Nàng Lọ Lem
+==============================
+
+
+
+==================== Chương 1 ====================
+
+Không phải mỗi một cô bé Lọ Lem đều có thể trở thành công chúa, từ nhỏ An Lan đã biết được đạo lý này. Dựa theo miêu tả trong tiểu thuyết, cô bé Lọ Lem có một ông bố hèn nhát, một bà dì ghẻ hung dữ, lại còn có hai cô chị xinh đẹp nhưng chỉ thích đố kỵ, mà cô vừa hay phù hợp với bối cảnh đó, đồng thời còn có một em trai, là cậu em tà ác mà dì ghẻ mang đến.
+
+
+Khi cô còn bé, tin vào truyện cổ tích, tin vào có lẽ có, luôn tin rằng một ngày nào đó cô bé Lọ Lem sẽ trở thành công chúa, nhưng nhiều năm trôi qua, trải qua thay đổi chóng vánh, cô vẫn chỉ là một cô bé Lọ Lem, một cô bé Lọ Lem náu mình giữa chốn đô thị.
+
+
+“Cô An này, tôi cũng đã già rồi, có vài thứ không thể nói, cô chớ có trách…” Thầy Kim đảm nhiệm chức tổ trưởng tổ bộ môn toán học ở thành phố W, ông vừa cúi đầu xem ghi chép vừa nói, lúc nói chuyện là nếp nhăn trên mặt cũng nhúc nhích theo, nhìn vô cùng thân thiết.
+
+
+An Lan vội nói, “Thầy Kim, thầy phê bình như thế làm tôi được chiều mà sợ đấy, có chỗ nào không tốt xin thầy cứ chỉ bảo.”
+
+
+Cả thành phố đang tiến hành hoạt động nghiên cứu giảng dạy quy mô lớn ở trường trung học thực nghiệm thành phố W, một tuần sau An Lan phải đứng lớp một buổi công khai trong hoạt động nghiên cứu giảng dạy này, chủ yếu là liên quan đến “toán vui – ma phương*”, cô và thầy Mặc Phong tổ trưởng tổ toán học đã nghiên cứu rất lâu, vì để có được giờ học thú vị mà đổi đến bảy tám phương án, dùng hết tâm huyết, lúc này ở văn phòng lại nghe thấy thầy Kim phê bình, không khỏi nhụt chí, vẫn chưa được, có rất nhiều chỗ còn có thiết sót rõ ràng.
+
+
+(*Trong toán vui, một ma trận kì ảo bậc n (còn gọi là ma phương hay hình vuông ma thuật) là một cách sắp xếp n² số, thường là các số nguyên phân biệt, trong một bảng vuông sao cho tổng n số trên mỗi hàng, cột, và đường chéo đều bằng nhau. Ma trận kì ảo chuẩn chứa các số nguyên từ 1 đến n².)
+
+
+“Về phong thái giảng dạy thì không sai, tài liệu dạy học cũng thế, nhưng có nhiều chỗ vẫn không liên quan chặt chẽ đến bài thi lắm. Lúc giảng bài nhất định phải tự tin, trong lời ăn tiếng nói cũng cần trau dồi…” Thầy Kim nghe rất kỹ, viết chi chít một đống trên sổ, chỉ ra từng điểm, An Lan nghe xong không khỏi gật đầu, liền nói cám ơn, thầy Mặc Phong ở bên cũng liên tục gật đầu.
+
+
+Thầy Kim chia sẻ rất nhiều kinh nghiệm, chưa gì đã đến giờ cơm trưa, vậy là hẹn cùng nhau đi ăn. Đi cùng bọn họ trừ ba giáo viên ra còn một cô gái thực tập sinh nữa, hôm qua mới đến, cô mấy mặt tròn tròn, mắt thanh mày đẹp, không nói nhiều, chỉ im lặng nghiêm túc lắng nghe, thỉnh thoảng lại ghi chép lại. An Lan nhớ lại thời điểm ban đầu mình đi thực tập, luôn chỉ có một mình cô độc, vậy là đi tới gõ bàn của cô ấy, khẽ cười, “Bạn học này, cùng đi ăn thôi.”
+
+
+“Vâng.” Cô ấy cũng mỉm cười lại, tròng mắt sáng lên, sắc mặt vui mừng.
+
+
+Đoàn người đi đến nhà ăn giáo viên, đột nhiên cô gái ấy kéo tay An Lan lại, “Cô An, em nhớ mình đã từng gặp cô rồi.”
+
+
+An Lan sửng sỡ, không khỏi bật cười, “Người nói những câu này với tôi, em tuyệt đối không phải là người đầu tiên đâu.”
+
+
+Quả thật là vậy, cô đã nghe mấy câu này quá nhiều rồi, bạn trai Hà Viễn Hành bây giờ đã bắt chuyện với cô như thế. Anh là chú của cậu học sinh Hà Thích lớp bên cạnh, vì Hà Thích hay mắc lỗi, đã đến văn phòng mấy lần, cũng không biết thế nào mà nhìn trúng An Lan, ra sức theo đuổi, cả ngày tặng hoa tặng quà, nhất thời làm kinh động đến cả văn phòng. Vì chuyện này mà An Lan rất buồn bực, thậm chí còn kéo Hà Thích ra nhờ cậu khuyên nhủ. Hà Thích nhai kẹo cao su, đôi mắt phượng nhướn lên, “Cô à, cô thế này thì không phải rồi, cô có biết vì sao chú em lại theo đuổi cô không, là thích hợp.”
+
+
+An Lan không nói gì, thầm nghĩ mình tức nước vỡ bờ đã dùng sai phương pháp, liền phất tau cho cậu quay về. Hà Thích đi được mấy bước thì lại cười híp mắt quay đầu nhìn cô, trên gương mắt trắng nõn là nụ cười không đứng đắn tẹo nào, “Cô à, cô nói cho em biết đi, chú em có chỗ nào không tốt, để em về bảo chú ấy thay đổi!”
+
+
+Lần thứ hai An Lan không nói gì, vẫy tay, “Quá nhiệt tình, cô không chịu nổi.”
+
+
+“Ồ, thì ra cô thích nước sôi đun ếch*.”
+
+
+(*Muốn luộc ếch thì trước cho vào nước lạnh, rồi sau đó đun nóng từ từ không để chú ta để ý, đến khi nước sôi thì chú ếch mới bắt đầu cảm thấy không thoải mái, nhưng lúc này đã muộn rồi. Tương tự với câu “mưa dầm thấm đất” trong tiếng Việt.)
+
+
+An Lan hóa đá.
+
+
+Bối cảnh của Hà Thích cô cũng ít nhiều biết được, nghe nói ông nội là cán bộ quân khu, bố làm chính trị, mẹ làm buôn bán. Một người đàn ông tuổi trẻ tài cao như Hà Viễn Hàng thì có thể kém cỏi đến đâu chứ, hơn nữa anh còn rất tuấn tú, ra tay hào phóng, nhất định là có không ít cô gái thích. Thân phận của cô thế này, cao quá không với nổi, cũng không vùng vẫy nổi.
+
+
+An Lan nghĩ cảm thấy không ổn, liền hẹn anh một lần, muốn nói cho anh biết giữa hai người bọn họ là không thể, đừng lãng phí thời gian với cô nữa. Lần hẹn đầu tiên là ở một quán cà phê hạng sang, cô không quen uống cà phê, ở bên người đó ba năm, cô vẫn không có thói quen uống cà phê. Hà Viễn Hàng thấy An Lan nhíu mày nhìn cà phê, liền quả quyết bỏ cà phê đi gọi nước trái cây cho cô.
+
+
+Mắt Hà Viễn Hàng rất giống Hà Thích, khẽ híp một cái, trong con ngươi mang theo mấy phần vui mừng, “Cô An, anh cho là chúng ta rất hợp nhau.”
+
+
+An Lan cảm thấy lời này quá thẳng, cân nhắc mãi mới nhàn nhạt nói, “Anh Hà này, tôi cho rằng có thể giữa hai chúng ta có con kênh vắt ngang đấy.”
+
+
+Cô nghĩ con kênh vắt ngang giữa hai người có thể khiến bọn họ cách xa vạn dặm.
+
+
+“Em không biết đâu, tôi vừa gặp em đã yêu rồi. Em biết thế nào gọi là vừa gặp đã yêu không? Vừa gặp đã yêu chính là nảy sinh tình cảm dạt dào, là cô gái anh luôn nhớ tới đột nhiên xuất hiện trong tầm mắt anh, tình cảm của anh liền như núi lửa phùn trào không đỡ nổi.”
+
+
+An Lan luôn cảm thấy cặp chú cháu này như đúc từ một khuôn ra vậy, ngay cả cách nói chuyện cũng giống nhau. Cô không khỏi thở dài, “Anh Hà, vừa gặp đã yêu có lẽ chỉ là ấn tượng đầu tiên của anh về tôi mà thôi, anh không hề biết gì về tôi cả. Hai người ở bên nhau, còn phải cân nhắc rất nhiều yếu tố. Trước đây tôi đã yêu một lần rồi, cuối cùng thất bại, đả kích rất lớn.”
+
+
+Hà Viễn Hàng nhấp một ngụm cà phê, tựa như đang nghĩ gì đó, lẩm bẩm nói, “Cũng vì bị đã kích rồi mới có thể tìm được ngọt ngào trong mối tình khác.”
+
+
+“Hơn nữa cũng không phải anh không biết gì về em, chúng ta đã gặp nhau mấy lần rồi, lúc anh đợi Hà Thích cũng đã từng nghe em giảng bài… Cũng nghe em nói chuyện với các giáo viên khác…”
+
+
+An Lan không có ấn tượng tốt lắm về Hà Viễn Hàng, người như thế cô đã gặp nhiều rồi, công tử nhà giàu, miệng lưỡi trơn tru, tự cho là đúng. Hôm đó cũng không tiếp tục nói chuyện được gì nữa, An Lan tìm một cái cớ rồi vội vã rời đi.
+
+
+Nhưng sau ngày hôm đó, Hà Viễn Hàng không còn nhiệt tình ngày ngày tặng hoa tặng quà cho cô nữa. Chỉ là thỉnh thoảng lúc cô rảnh rỗi sẽ gọi điện cho cô, cuối tuần lại hẹn cô đi ăn. Anh gọi cô bốn năm lần cô mới có thể ra ngoài một lần, lâu dần, trái lại An Lan phát hiện ra con người Hà Viễn Hàng không tệ, dù vẫn có chút khuyết điểm, ví dụ như anh hút thuốc, đi hộp đêm.
+
+
+Cho đến giờ ở trước mặt cô, Hà Viễn Hàng không giấu giếm gì khiếm khuyết của mình, anh nói, “Đàn ông hút thuốc mới quyến rũ.” Anh còn nói, “Đàn ông đi hộp đêm không nhất định là tay chơi, thỉnh thoảng mệt mỏi tìm chỗ thả lỏng mà thôi.”
+
+
+May mà cô cũng không phải là người theo đuổi hoàn mỹ.
+
+
+Nhưng anh cũng được xem như là một quý ông, xưa nay chưa từng hút thuốc trước mặt cô, vì cô nói mình ghét mùi thuốc lá.
+
+
+Anh rất dễ dàng biết được sở thích của cô, cái gì cũng chiều cô, biết cô thích xem phim tình cảm, liền mua vé rồi chờ cô. Biết cô thích ăn đồ ngọt ở quán Cookie, lúc đến trông Hà Thích cũng tiện tay mua một phần cho cô.
+
+
+Thời gian về lâu, An Lan cũng dần cảm động, cô không phải kiểu vì một người mà mãi mãi không yêu nữa, dù sao cũng là anh đã phụ cô, chứ không phải cô phản bội anh.
+
+
+
+==================== Chương 2 ====================
+
+Hoạt động nghiên cứu giảng dạy được tiến hành đúng kỳ hạn, ngày hôm ấy, gần như toàn bộ giáo sư đứng đầu thành phố W đều đến tham gia thí nghiệm dạy học.
+
+
+Sau khi được thầy Kim nhận xét tiết học, dựa theo những khuyết điểm mà thầy chỉ ra, An Lan điều chỉnh lại giáo án, đồng thời làm thêm phương án thứ chín. Vận dụng thêm một vài kiến thức về phương trình, giản lược bớt đôi chỗ còn rườm rà, lại phải đưa phần giới thiệu vào video. Vì giờ học này, mấy ngày qua cô gần như không được ngủ ngon.
+
+
+Buổi sáng, khi Hà viễn Hàng đưa cô đến đã cho cô một thanh sô cô la Le Conté,rồi nở nụ cười nói, “Thả lỏng ra nào, cố lên.”
+
+
+“Ừ.” An Lan quay đầu nhìn anh, dưới ánh mặt trời, nước da của anh đặc biệt trắng nõn, đôi mắt phượng hơi nheo lại, mang theo chút tà ác mê hoặc lòng người, rất đẹp.
+
+
+Tiết học diễn ra suôn sẻ, theo lời đánh giá của một giáo sư là bài giảng của cô đi sâu vào vấn đề, tạo cảm giác hứng thú cho người học. Mặc dù còn thiếu sót ở một số chi tiết nhưng cũng đã rất tốt rồi. Tiếp theo lại nghe một thầy giáo khác giảng bài, dù sao cũng là giờ học được chuẩn bị đầy đủ, nên bài giảng cũng rất thành công.
+
+
+Cuộc họp buổi sáng kết thúc, An Lan cảm thấy thở phào nhẹ nhõm. Gần đây vẫn chưa nộp bảng công tác của giáo viên chủ nhiệm, còn phải quay về làm cho kịp nữa. Vừa về văn phòng, đã thấy Hà Thích ngồi trước máy vi tính của cô chơi game, nhếch mép cười đểu với cô, “Nhìn mặt cô ửng hồng như thế, xem ra tiết học rất thuận lợi nhỉ. “
+
+
+An Lan tức giận đi đến vặn tai cậu, “Giáo viên ngữ văn của em không dạy em cách dùng từ ngữ à?”
+
+
+Hà Thích chỉ vào thầy Ngô đứng một bên mà nói, “Thầy Ngô đã từng đã dạy em rồi, thành tích ngữ văn của em như thế nào thì cô có thể hỏi thấy ấy.”
+
+
+Thầy Ngô không khỏi phì cười, “Thằng nhóc này, mặt dày thật đấy.”
+
+
+Trước kia khi Hà Thích vẫn còn học trung học thì mình còn có thể quang minh chính đại chỉnh cậu nhóc, nhưng nay cậu cũng đã lên lớp Mười rồi, láu lỉnh, lúc nào cũng cười đùa không đúng đắn, muốn mắng cũng không mắng được. Nhưng lần nào An Lan cũng không nhịn được mà nói cậu, “Em đấy, hễ cứ rảnh rỗi là lại chạy tới đây, hôm nay là thứ sáu, không cần đi học à?”
+
+
+“Bây giờ không phải là giờ ăn trưa sao? Chú nói đồ ăn ở cangteen khó nuốt quá, bảo em mang ít đồ ngon đến cho cô, đây này, cho cô đấy.” Vừa nói cậu vừa lấy một chiếc túi lớn dưới ngăn bàn ra, “Trong này có nhiều lắm, cô đừng có chiếm một mình, nhớ chia cho các thầy cô khác một phần nữa đấy.”
+
+
+An Lan có chút dở khóc dở cười, sao cậu nhóc này lại giống ông cụ non vậy chứ, cô cầm lấy túi rồi đưa một hộp thịt bò cho cậu, “Dạ dày em không tốt, ăn nhiều chút, ngoan ngoãn đi học đi, buổi trưa nếu mệt thì đi ngủ một giấc.”
+
+
+Các giáo viên khác trong văn phòng cười cả lên, khi giáo viên và học sinh không còn ở trong mối quan hệ là người dạy và người học thì thường luôn tỏ ra khách khí. Giữa trưa Hà Thích còn có tiết nên vội vã rời đi, An Lan chia một phần thức ăn cho các giáo viên khác trong phòng, vừa định gọi điện thoại cám ơn Hà Viễn Hàng, chợt thấy cô bé thực tập sinh thì cũng chia cho cô ấy một phần. Cô nàng cũng không khách sáo, vừa ăn vừa nói, “Cô à, chỉ mới có hai ngày thôi mà trình độ của cô đã tăng lên nhiều rồi đấy.”
+
+
+An Lan nghe câu này mà mát lòng mát dạ.
+
+
+Cô nàng thực tập nói tiếp, “Cô có thể cho em biết tình hình lớp học của cô được không, em cần phải ghi chép lại một ít thông tin.”
+
+
+“Ừ, được chứ, em có cần tài liệu gì không?” Cô thuận tay nhận lấy bảng biểu thực tập của cô ấy,trang đầu viếttên của cô bé thực tập sinh, Lê Hiểu Nhã, một cái tên dịu dàng điềm đạm. Cô nhìn một cái, lấy danh sách học sinh trong bàn làm việc ra, vị trí chỗ ngồi, bảng phân công trực nhật, bảng thông tin, vân vân. Lê Hiểu Nhã lại hỏi, “Xin hỏi công việc thường ngày của cô là gì?”
+
+
+“Hả?”
+
+
+“Là công việc làm chủ nhiệm ấy.”
+
+
+“Cái này…” Năm nay cũng mới là năm đầu tiên An Lan đứng lớp chủ nhiệm, mặc dù có rất nhiều chỗ chẳng qua là làm cho có hình thức, nhưng khi vừa bắt đầu vẫn có chút lóng ngóng tay chân. Nghĩ ngợi một hồi, cô liền nói sơ qua, “ Giám sát đốc thúc học sinh tự học đầu giờ,tập thể dục buổi sáng, rồi tự học vào buổi trưa… Chủ yếu là kịp thời xử lý khi có chuyện xảy ra, ừ, đại khái chính là như vậy.”
+
+
+Lê Hiểu Nhã vừa nghiêm túc ghi chép, vừa luôn miệng nói cám ơn.
+
+
+Lúc xế chiều, lớp An Lan làm chủ nhiệm được nghỉ môn tin học, mà cô vừa đúng lúc có giờ dạy, bèn để Lê Hiểu Nhã đến trông lớp. Cô dạy ở ngay lớp bên cạnh, nếu có chuyện gì xảy ra đều có thể biết rõ ràng, mới đầu còn nghe thấy lớp mình xì xà xì xầm ồn ào, cho là Lê Hiểu Nhã không có cách nào quản được lũ quỷ đấy, bèn đi sang định nói mấy câu, nhưng qua lớp cửa kính trong suốt, nhìn Lê Hiểu Nhã đứng trên bục giảng, mang theo thần thái không giận mà uy, lạnh lùng nói, “Không muốn tự học thì đi ra ngoài cho cô.”
+
+
+An Lan nhìn dáng vẻ này của Hiểu Nhã, đột nhiên nhớ đến một người. Thấy lớp học đã lắng xuống, cô lại quay về tiếp tục lên lớp, nhìn cô bé ngày bình thường dịu dàng ít nói là thế, thật không ngờ lại là một cô nhóc lợi hại, rất cóphong thái của giáo viên.
+
+
+Thời gian thực tập chỉ có tuần lễ, không dài cũng không ngắn. Thật ra Lê Hiểu Nhã khá là hoạt bát, hầu như lúc ở trường đều ở chung với cô, nghe cô giảng bài, buổi trưa cùng cô đi ăn, bình thường còn tham khảo vài vấn đề với cô nữa, nhưng dù sao cũng là sinh viên đại học năm ba, vẫn còn chút e dè với giáo viên, không dám đùa quá trớn.
+
+
+Hai tuần lễ trôi qua rất nhanh, lúc Lê Hiểu Nhã đi vẫn lưu luyến không thôi, “Cô An, em thực sự thích cô lắm.”
+
+
+An Lan không khỏi cười khẽ, để lộ lúm đồng tiền thấp thoáng bên má, “Cô cũng rất thích em, khi về nhớ chuẩn bị dạy thử kỹ vào đấy, cố gắng lên.”
+
+
+Vì thời gian đã trễ nên hai người cùng đi ra cổng trường với nhau, sau đó hai người lại giống cùng đang đợi người vậy. Lê hiểu nhã cười hì hì nói, “Cô chờ bạn trai à?”
+
+
+“ Ừ.” An Lan thản nhiên gật đầu, “Em thì sao?”
+
+
+“Anh họ của em, a… Anh ấy đến rồi, em chào cô.” Một chiếc Cadillac xa xỉ đắt tiền dừng ngay trước cổng trường, cửa kính từ từ hạ xuống, An Lan nhìn sang bên kia, vừa vặn đối mắt với cặp mắt nhỏ dài lạnh nhạt, có chút bất ngờ, lại có chút hoảng hốt sợ hãi, cơ thể cô cứng lại, rồi nhanh chóng quay sang Lê Hiểu Nhã chào, “Tạm biệt.”
+
+
+Lê Hiểu Nhã vừa định đi thì người đàn ông lái xe kia đã đi thẳng về phía An Lan, anh mặc âu phục màu đen, người cao, trên người có khí chất ngang ngược chỉ thuộc về mình anh. Đáy mắt sâu thẳm, có vẻ căm phẫn chưa chạm đến đáy mắt, tim An Lan đập thình thích. Dù đã xa cách nhiều năm, cô vẫn không thể nào bình tĩnh nổi khi đứng trước mặt anh. Người đàn ông kia chìa tay ra với An Lan, “Chào cô An, cảm ơn cô thời gian qua đã chăm sóc Tiểu Nhã.”
+
+
+An Lan cúi đầu, điều chỉnh lại hô hấp, rồi cũng đưa tay ra nhẹ nhàng nắm lấy tay anh, toét miệng cười để lộ hàm răng trắng bóng, “Chào anh, đó cũng là điều nên làm thôi mà.”
+
+
+“Còn nữa, đã lâu không gặp.” Anh buông tay cô ra, rồi quay sang Lê Hiểu Nhã còn đang há hốc mồm vì kinh ngạc, “Hiểu Nhã, đi thôi.”
+
+
+“Vâng.” Lê Hiểu Nhã quay lại vẫy tay với An Lan, trong con ngươi đen trắng ánh lên vẻ quá đỗi ngác nhiên, An Lan cũng vẫy tay lại với cô ấy, đột nhiên nhớ ra Lê Hiểu Nhã đã nói vào ngày hôm đó, trước kia cô ấy đã biết cô rồi, thì ra là thật.
+
+
+Xe của Hà Viễn Hàng cũng nhanh chóng đến, ngồi trong xe huýt sáo với An Lan, vẫy tay với cô, “Đến đây nào.”
+
+
+“Ừ.” An Lan giẫm lên giày cao gót vội vàng đi đến, Hà Viễn Hàng giúp cô thắt dây an toàn, rồi nhân tiện lén hôn trộm lên mặt cô một cái, không đứng đắn nói, “Sao em cứ thích ngẩn người ra thế, đồ ngốc này.”
+
+
+“Đột nhiên nghĩ đến một vài chuyện mà thôi.” An Lan khẽ cười.
+
+
+
+==================== Chương 3 ====================
+
+*Chương này có nội dung ảnh, nếu bạn không thấy nội dung chương, vui lòng bật chế độ hiện hình ảnh của trình duyệt để đọc.
+
+
+
+==================== Chương 4 ====================
+
+An Lan chọn trường đại học sư phạm W, thành phố W và quê nhà nằm một nam một bắc, cách nhau rất xa. Lại bởi vì mỗi tháng sinh viên sư phạm được mấy mươi ngàn tiền trợ cấp, học phí cũng rẻ đi, lên đại học rồi nhận mấy suất dạy kèm tại nhà cũng có thể tích được ít tiền, sau khi tốt nghiệp sẽ dễ kiếm việc làm hơn.
+
+
+Bất kể là nhất thời chập mạch hay muốn né tránh, tóm lại đã quyết đinh ý này rồi.
+
+
+Đối với lựa chọn này, đợi đến khi thư thông báo gửi tới nhà, em họ và bác mới hay tin. Bác không có ý kiến nào với lựa chọn của cô, nghề giáo viên này cũng không tệ. Nhưng đêm hôm đó Lưu Miện hai mắt đỏ hoe, lạnh lùng nhìn cô, "Em vì muốn trốn tôi ư?"
+
+
+"W là một thành phố đẹp, mà đại học sư phạm W cũng rất khá. Là một thành viên của cái nhà này," Cô nhấn mạnh vào ba chữ cái nhà này, "Chị cần phải tiết kiệm thay mọi người."
+
+
+"An Lan, bất kể em đi đến đâu, tôi cũng sẽ nhanh chóng đuổi kịp được em thôi." Lông mày Lưu Miện vừa thô vừa đậm, lúc này hai mắt mở to, vẻ mặt nhìn rất dữ dằn, có thể thấy được cậu rất tức giận, lúc này cậu ta đã cao một mét bảy lăm, chèn ép đi đến gần cô nhìn cô từ trên xuống, cô chỉ cảm thấy bí bách.
+
+
+"Lưu Miện, đừng đấu tranh vô ích nữa, chị chỉ xem em là em trai, nếu em cứ khăng khăng làm theo ý mình, thì chúng ta cũng đừng là chị em gì nữa cả." An Lan xoay người dọn dẹp hành lý, "Em còn nhỏ, chẳng qua chỉ là tình cảm trong thời kỳ trưởng thành thôi, qua một thời gian nữa là ổn, chị sẽ không để trong lòng." Cô phớt lờ cậu, xoay người bắt đầu dọn xếp hành lý, Lưu Miện nhìn tấm lưng khom khom của cô, giang hai tay ra ôm lấy, khẽ sụt sùi một tiếng, "An Lan, tôi thật lòng đấy."
+
+
+An Lan dừng lại, rồi gạt ngón tay cậu ta ra, "Lưu Miện, đừng hủy hoại bản thân, cũng đừng hủy hoại chị."
+
+
+Đến thành phố W phải ngồi tàu hai ngày hai đêm, sau khi xuống tàu, cô mệt mỏi kéo vali của mình đi. Cô không đem theo nhiều đồ, chỉ có mấy bộ quần áo đơn giản. Bước ra khỏi ga tàu, cô mơ màng, không có chút quen thuộc nào với đường xá nơi đây. Hôm nay cách ngày khai giảng còn một tháng nữa, cô phải tìm một việc làm trước đã. Không thể mong đợi vào công ty lớn được, chỉ có thể tìm nơi nhận người giúp việc. Cũng may số cô khá đỏ, trước khi trời tối đã tìm được công việc phục vụ ở khách sạn grand tại tòa nhà Kim Mậu, bao ăn bao ở, lương tháng tám trăm, ngoài ra sẽ còn có tiền boa nữa.
+
+
+Mỗi ngày làm việc từ chín giờ sáng làm đến một giờ trưa, rồi từ bốn giờ chiều làm đến tám giờ tối. Cô thấy giữa đó còn có thời gian rảnh, vậy là một tuần sau, lại tìm được xung quanh đó công việc dạy thêm, là một đứa bé khôn khéo, mức lương là ba mươi đồng. Thật ra ngày nào cũng rất cực, lúc không bận thì một mình lo một phòng, lúc bận thì mình cô lo đến mấy phòng, hận không thể mọc thêm mấy tay, nhưng cô cảm thấy rất tốt, sau khi quen nữ tiếp viên tại đây, cô biết ở nơi này có một người phục vụ tên Tiếu Manh Manh, là đàn chị đại học sư phạm, sắp lên năm ba rồi, giám đốc Ngô ở đây là chị họ của cô ấy, cho nên kỳ nghỉ hè nào cô ấy cũng đến đây làm. Lúc rảnh rỗi, Manh Manh sẽ dẫn cô đi dạo khắp nơi, để cô quen dần với tình hình nơi đây.
+
+
+Quen biết Lê Thành Du rất tình cờ. Đó là ngày cuối cùng cô làm việc ở đây, anh là một người khách trong phòng cô phục vụ, căn phòng này tương đối đặc biệt, có cả hết tám người, đều là đàn ông trẻ tuổi, mỗi hành vi cử động đều mang theo khí chất cao quý, đó là nếu bọn họ không mở miệng nói chuyện. An Lan đứng bên cạnh gắp rau ăn, nghe thấy mấy người ăn mặn cười nhạo mà không khỏi đỏ mặt tía tai, rồi bỗng một người đàn ông trong đó như phát hiện ra điều gì, nhìn một cái, trên mặt có vẻ không chịu nổi nữa, "Cô ra ngoài đứng đi."
+
+
+An Lan gật đầu, đang định rời đi thì lại đột nhiên nghe thấy một giọng nam trầm thấp nói, "Tiểu thư phục vụ này, xin chờ chút đã, rót cho tôi ly trà được không?"
+
+
+Đây là lần đầu tiên An Lan thấy anh, lông mày cong cong đến tận tóc mai, phóng khoáng lại có vẻ ngang ngược, đặc biệt là đôi mắt dài hẹp dưới hàng lông mày kia, vô cùng quyến rũ, khi đối mặt với anh, cô không tránh khỏi đỏ mặt, thấp giọng nói, "Xin chờ chút ạ."
+
+
+"Thành Du? Cậu mà uống trà ư?" Có người kháng nghị.
+
+
+"Tửu lượng tôi thấp, say sẽ làm loạn, các cậu còn muốn được mở mang một lần sao?" Giọng anh nhàn nhạt, mang theo mấy phần cợt nhả. Khi An Lan bưng trà đến trước mặt anh, anh nhận lấy nói cám ơn, rồi lại móc mấy tờ tiền giấy màu đỏ trong ngực ra đặt vào tay cô, cười nhạt, "Tiểu thư, có thể lấy hộ chúng tôi bốn bộ bài tới đây được không?"
+
+
+"Hả?" An Lan sực tỉnh, "Không cần nhiều vậy đâu."
+
+
+Có người ồn ào, "Khó có dịp Thành Du hào phóng như hôm nay, lại còn có tiền boa đấy."
+
+
+An Lan mặt mỏng ngượng ngùng, thấy người đàn ông trước mắt gật đầu một cái, mới từ từ nhận lấy, cô nhanh chóng đem bốn bộ bài tiến lên đến, mặc dù nhận tiền boa rất vui, nhưng trong lòng vẫn có chút ai oán, nhưng lại nghĩ đến tối nay là ca của mình, không biết bọn họ còn muốn giày vò đến đâu nữa. Nếu muốn chơi bài thì đến mấy chỗ ăn chơi khác không được sao, sao lại phải là ở đây chứ, vốn định tám giờ xong việc, nhưng đoán có lẽ tối này không được ngủ ngon rồi.
+
+
+Sau khi An Lan đi vào, có hơi do dự không biết rốt cuộc là nên ra ngoài hay lại đứng ở cửa tiếp nữa, Thành Du nhìn cô một cái, "Bên ngoài nắng, vào đây ngồi đi, có gọi gì thì chúng tôi sẽ bảo cô."
+
+
+Khách hàng là thượng đế, cô không thể đuổi khách đi được, nhưng nếu kéo dài đến mười một giờ thì cô cũng không cách nào chịu nổi, thấy bọn họ càng chơi càng hăng, bèn tìm đại một băng ghế ngồi xuống, cơn buồn ngủ ập đến, cô mơ màng lim dim đôi mắt. Bỗng cảm giác có người lay vai cô, cô mơ màng đáp một tiếng rồi ngẩng đầu lên, lại là Thành Du, anh cười cười với cô, "Đi thế chỗ giúp tôi, tôi vào nhà vệ sinh."
+
+
+"Ừ." Cô không chút suy nghĩ ngồi vào chỗ trống, nhưng chợt nghĩ đến thì lại cảm thấy lúng túng, ba người còn lại trong bàn cũng không nói gì. Chia bài cho cô, bọn họ đang đánh Bách Biến Song Khấu*, cô biết, hơn nữa công phu cũng không thấp. Từ nhỏ cô đã rất nhạy cảm với con số rồi, bây giờ đánh bài cũng giống thế, cô đánh ba ván, bốc chỗ nào thắng chỗ đó, vận may không tệ, thậm chí bốc lần thứ ba còn được bát điều. Đến lần bốc thứ tư, cô cảm thấy có người đứng sau lưng mình, cô căng thẳng, suýt nữa đã đánh sai bài, có người kéo tay cô, "Đợi đã, đánh cái này trước."
+
+
+(*Luật chơi tương tự chơi phỏm/tá lả, nhưng chỉ khi đánh ra hết bài trong tay người chơi mới tính là thắng, thường chơi với hai bộ bài.)
+
+
+"Ờ." Cô gật đầu, đánh xong lá bài này, cô muốn trả lại cho anh. Lại nghe thấy người đàn ông bên tay trái cô nói, "Mẹ kiếp, trúng cửa xấu rồi, hôm nay Thành Du cậu thua đậm, cơ mà vừa nãy cô ta đã thắng cho cậu hơn ba ngàn đấy."
+
+
+Thành Du cười khẽ, "Tiểu thư phục vụ này, cô giúp tôi bốc hai lá nữa, tiền thắng sẽ là của cô, coi như tôi thua, hôm nay tôi không đủ may mắn, đánh bài cũng thua."
+
+
+Không thể không nói, An Lan hơi rung động, nhưng cô vẫn cảm thấy làm thế không tốt, bèn gãi đầu, thành thật nói, "Như vậy không hay lắm, thiệt thòi cho anh quá."
+
+
+"Vậy phải làm sao?"
+
+
+"Chia năm năm đi." Đột nhiên cô thấy nếu mặt dày thêm thì tốt biết mấy, từ nhỏ đến lớn cô đánh bài chưa bao giờ thua, chẳng qua là đã thấy nhiều ví dụ của việc đánh bài, nên cơ bản cũng không tham gia nhiều. Hôm nay có cơ hội, sao lại không làm chứ, dù sao qua đêm nay, cũng không ai biết ai. Mọi người cười ồ lên, ngay cả bàn bên ngoài cũng nhìn sang đây.
+
+
+"Được." Lê Thành Du gật đầu đồng ý ngay tức khắc.
+
+
+Trên bàn đánh bài, hễ nói xui thì chính là xui, An Lan thắng hết, gần như bốc lá nào thắng lá ấy, Lê Thành Du kéo ghế đến ngồi bên cạnh cô nhìn, cười cười khen không ngớt miệng.
+
+
+Mải đánh cho đến mười hai rưỡi, An Lan càng đánh càng hăng. Trước khi cô thi đại học cũng là như thế này, càng giải đề càng lên tinh thần, lúc này trong lòng cô khua tay múa chân, trừ ban đầu Lê Thành Du thua ra, cô còn thắng được hơn hai mươi ngàn, đột nhiên cô dừng tay, "Đã trễ thế này rồi, các anh không ngủ à?"
+
+
+"Cô bé sợ bọn anh ăn quỵt đấy à, ha ha." Người đàn ông ngồi đối diện cười lớn, "Cô gái này, cô nói thật đi, có phải cô ăn gian không đấy? Mấy tay đánh bài điêu luyện như chúng tôi lại thua trong tay cô."
+
+
+An Lan bình tĩnh nói, "Không phải mấy người các anh cũng thấy rõ đấy à?"
+
+
+Lê Thành Du nhìn đồng hồ, "Được rồi được rồi, cũng nên giải tán thôi, mấy cậu lôi tiền ra đây, tiền mặt."
+
+
+Anh chia đại số tiền ra làm hai, rồi đẩy chống nhiều hơn vào tay An Lan, "Đây là cô kiếm được, cầm đi."
+
+
+"Cám ơn." Không thể không nói, mặc dù An Lan thắng nhưng lúc này lại cảm thấy khá khó chịu, cô tiễn bọn họ ra cửa, "Đi thong thả ạ."
+
+
+Người đàn ông đi cuối cùng quay người lại, "Tiểu thư phục vụ này, có thể cho tôi xin số điện thoại được không?"
+
+
+An Lan ngẩn ra, "Xin lỗi, tôi không có điện thoại."
+
+
+"À, thế à, vậy dùng số tiền này mua một cái đi, ha ha."
+
+
+Nhìn bọn họ rời đi, An Lan nghe được vài giọng nói nói, "Cô gái này nhìn trẻ quá, giống mới mười tám nhỉ?"
+
+
+"Đẹp đấy, tôi muốn n*n b*p gương mặt kia quá."
+
+
+Mặt An Lan đầy vạch đen, tặng bọn họ mấy chữ, con nhà giàu.
+
+
+Nhưng đợi đến khi cô sờ đến số tiền trong túi, không khỏi nói khẽ, mình đang nằm mơ sao?
+
+
+
+==================== Chương 5 ====================
+
+Bất kể có phải là mơ hay không, thì bảy ngàn ba trăm đồng cũng đã vào tay cô rồi, chỉ có tiền tới tay mới khiến người ta thỏa mãn nhất. Ngày hôm sau, An Lan lập tức cầm số tiền này đi đóng học phí, rồi lại mua một chiếc điện thoại tầm trung, số còn lại thì gửi vào ngân hàng. Từ nhỏ đến lớn cô đã biết được tầm quan trọng của tiền, cũng biết tiền đến không dễ, nên cô có sự cố chấp khác người đối với tiền, không nỡ phung phí một phần.
+
+
+Điều kiện của ký túc xá đại học sư phạm W cực tốt, bốn người ở một phòng, có vệ sinh trong, tầng dưới là bàn tầng trên là giường, còn được lắp máy điều hòa nữa. Cô đến sớm nhất, đem chăn đệm vừa được phát ra phơi ngoài ban công, rồi tự mình quét dọn một lần. Đến khi những người bạn cùng phòng và phụ huynh đến, chỉ cảm thấy trong phòng tỏa ra làn hơi mát mẻ, phòng đã được quét dọn sạch sẽ. Ngẩng đầu lên xuyên qua mùng treo màu trắng, thấy An Lan yên tĩnh ngồi trên giường nghe nhạc, cô nhẹ nhàng hi một tiếng chào hỏi bọn họ.
+
+
+Mọi người hàn huyên đôi ba câu khách sáo, An Lan lại tiếp tục nghe nhạc, lật giở cuốn Cổ Linh Toàn Tập thuê ở trong tiệm sách cạnh trường.
+
+
+Vào tháng chín, cơn nắng nóng vẫn chưa đi, trời oi bức đến phiền muộn. Xuống lầu ăn cơm, cô đứng trước bảng thông báo tìm người dạy kèm tại nhà. Suất gia sư lúc trước cô vẫn sẽ làm tiếp, thằng bé ấy rất thích cô. Cô kiểm tra danh sách chương trình học, xem thời gian có thể lo thêm một suất nữa không, đột nhiên liếc nhìn thông báo tìm gia sư dạy kèm vật lý lớp mười, tiền lương hợp lý, liền không chút do dự xé xuống. Khóa học cô giỏi nhất là vật lý, chỉ là vì làm theo nguyện vọng mà chuyển đến lớp toán, nhưng cô cũng khá thích toán học.
+
+
+Sau khi An Lan gọi điện, xác định vào trưa sẽ đến nhà học sinh xem sao. Cô đã quen với đường nơi đây rồi, nhưng vì để không đến trễ mà cô đã ra khỏi cửa sớm hơn giờ hẹn một tiếng. Bên ngoài trời nắng chang chang, mặt trời tỏa nắng nóng vô cùng, đợi đến khi cô đến nơi thì đầu đã đầy mồ hôi. Cô đứng ở cửa lôi khăn giấy ra lau sạch mồ hôi trên mặt trên cổ mình, xong lại sửa sang tóc tai, lúc này mới nhấn chuông cửa. Ở đây đều là những tòa nhà chọc trời, chắc hẳn cũng là một khu xa hoa. Không để cho cô kịp nghĩ nhiều, đã có một người phụ nữ mở cửa thay cô, qua một hồi quan sát tùy ý, trong mắt hai bên đều khá là hài lòng. An Lan cất tiếng chào hỏi, điều hòa trong phòng mở vừa đủ, rất thoải mái. Cô vào phòng sách, có một cô gái nhỏ nhắn xinh xắn ngồi gục bên bàn, xoay bút bi trong tay, trên mặt có vẻ mất hứng.
+
+
+"Từ Hiểu Nhược, cô giáo đến rồi này, mau lại đây ngồi đi, có gì không hiểu thì đem ra." Người phụ nữ đi đến gõ cửa, đặt một ly nước đá xuống trước mặt An Lan, An Lan nói cám ơn.
+
+
+Từ Hiểu Nhược không nhúc nhích, vẫn tiếp tục nằm bò ra bàn, dáng vẻ uể oải, "Đến thì đến thôi."
+
+
+Người phụ nữ có vẻ không vui, An Lan quay đầu mỉm cười nói, "Để cháu. "
+
+
+An Lan ngồi bên cạnh cô bé, rút vở bài tập của cô bé ra, vừa lật xem tập đề cô bé làm sai ở trước mặt, lại thỉnh thoảng bắt chuyện với em ấy. Cô nói không nhanh không chậm, giọng dịu dàng, tiếng phổ thông tiêu chuẩn, vô cùng êm tai. Cô cười bảo, "Em làm tốt lắm, rất nghiêm túc."
+
+
+Cuối cùng thì Từ Hiểu Nhược như tìm được đề tài chung, không khỏi dẩu môi, "Em ghét lý nhất, nhưng mẹ không cho phép em bỏ, bà ấy bảo học lý mới có nhiều đầu ra."
+
+
+An Lan cười, "Chị đã nói với mẹ em rồi, thành tích các môn toán anh sinh của em cũng không tệ, chỉ có môn vật lý là hơi yếu, mạnh lịch sử, địa lý thì rất kém, rất giỏi tin học, đúng không?"
+
+
+"Ừm…" Từ Hiểu Nhược có chút ngại ngùng, mỗi một đứa trẻ đều cần được quan tâm săn sóc, chỉ trong nháy mắt, Từ Hiểu Nhược đã có cảm giác thân thiết với An Lan hơn, "Địa lý của em kém lắm, kinh độ vĩ độ rồi hướng gió gì đó không biết một chữ nào. Em ghét địa lý cũng như vật lý vậy đó! Thi học kỳ lần này của em chỉ được 59 điểm môn lý thôi."
+
+
+Dáng vẻ cô nàng phát cáu lại trông rất đáng yêu. An Lan ừ một tiếng, "Vậy thì thế này nhé, vật lý và địa lý của chị không tệ, để chị dạy thêm cho em trước, xem em dễ tiếp thu ở mặt nào hơn, dù sao cũng chỉ mới khai giảng, có thể đổi văn học vật lý lại lần nữa mà, đến lúc đó chị có thể bàn bạc thêm với mẹ em, được không?"
+
+
+"Thật thế ư?" Từ Hiểu Nhược cười, nghiêm túc nghe An Lan giảng vật lý, từ hồi trung học An Lan đã say mê vật lý rồi, có lúc tĩnh tâm giải đề vật lý cũng có thể tự tiêu khiển, cô lấy mấy đề bài cô bé chưa hiểu ra giảng điểm chính cho cô bé, cô nói năng mạch lạc rõ ràng, vốn Từ Hiểu Nhược cũng không phải là đứa trẻ ngốc, vừa nghe cô nói thế, liền cảm thấy có mấy phần thú vị.
+
+
+"Thực ra thì bộ đề này không khó, đúng không?"
+
+
+"Vẽ thế này hả chị?"
+
+
+"Đúng thế."
+
+
+"Hình như cũng không khó lắm…" Từ Hiểu Nhược nhếch môi, "Do ông thầy lớp chúng em giảng khó hiểu quá, nên em mới không hiểu gì."
+
+
+"Sau này có chỗ nào không hiểu thì có thể đến hỏi chị." An Lan lại tiếp tục giải bài với cô bé thêm hai tiếng nữa, thấy thời gian đã đủ liền đứng dậy tạm biệt, "Nếu còn muốn học địa lý nữa thì lần sau chúng ta sẽ làm nhé?"
+
+
+"Để em xem nào, vật lý rồi, dù sao địa lý thi cũng đậu, sau này em không cần gặp lại nó nữa. Nhưng dù là khoa xã hội thì vẫn phải học vật lý thêm một năm nữa, ừm, quá thiệt thòi…" Cô bé cười, "Cô giáo, em cảm thấy mình có tương lai rồi."
+
+
+Lúc An Lan đi, người phụ nữ trò chuyên đôi câu với cô, rồi đặt vào trong tay cô tám mươi đồng thù lao hôm nay, híp mắt cười nói, "Sau này giao Hiểu Nhược lại cho cháu."
+
+
+An Lan gật đầu, "Cám ơn dì, tạm biệt dì."
+
+
+Buổi tối, chủ nhiệm lớp chủ trì mở cuộc họp lớp khai giảng, cơ bản là tự giới thiệu sơ về bản thân, rồi hứa hẹn vài câu chăm chỉ cần cù với chủ nhiệm. Vì cần có ủy an tạm thời, mà An Lan lại có thành tích đứng đầu lớp nên tạm thời được đội lên cái mũ ủy viên học tập. Sau khi về ký túc xá, có thể do An Lan nhạy cảm mà cảm thấy có ai đó rất không thoải mái với ủy viên học tập là cô, cô chỉ cười với cô ấy một tiếng, cũng không tiếp lời.
+
+
+Chương trình đại học dễ hơn hai cấp trung học nhiều, dù cô nhận hai suất gia sư thì vẫn còn dư thời gian, một bên dạy vào hai tư sáu, một bên dạy ba năm bảy và chủ nhật. An Lan mua một chiếc xe đạp, ngày ngày ăn tối xong là ra ngoài, sau đó đúng khoảng tám giờ sẽ về làm bài tập. Trong mấy tuần vừa khai giảng đó, luôn có rất nhiều hoạt động chào đón sinh viên mới, nhưng An Lan không hề tham gia, bạn cùng phòng không khỏi tò mò, hỏi cô đã đi đâu, An Lan cười nói, "Dạy thêm."
+
+
+Đối với hai chữ này, có người ghen tỵ, không ngờ nhanh như thế đã tìm được việc làm thêm, cũng có người khinh thường, chỉ có người cần tiền gấp mới phải nhanh chóng đi dạy thêm như thế, ngay cả cơ hội nghỉ ngơi hít thở cũng không có.
+
+
+Mấy bạn cùng phòng đều có biệt danh, Tiểu Cửu, Công Chúa, Phi Phi. Vì sao lại lấy biệt danh này, An Lan không hề hỏi nhiều, cô chỉ biết Tiểu Cửu là một cô gái mặt tròn, suốt ngày đòi giảm cân, Công Chúa là một mỹ nữ, cao ngạo hà khắc, Phi Phi đầu nhỏ, rất thích làm nũng. Hình như Công Chúa luôn có địch ý với cô, lúc này nghe thấy cô đi dạy kèm tại nhà, không khỏi đưa ra một vài ví dụ vì làm gia sư mà bị vất xác nơi hoang dã, trước h**p sau giết. An Lan nghe xong cũng không nói gì, chỉ cười cười, lấy quần áo đi vào phòng tắm.
+
+
+Thời gian hai ngày cuối tuần dạy kèm đổi thành buổi chiều, buổi chiều quá nóng, hơn nữa cô cần phải đi mua giày, đi xe đạp không có chỗ để cất. Vậy là bèn ngồi xe buýt đi, lúc xuống xe ở trạm xe buýt còn cách nhà Từ Hiểu Nhược một đoạn nữa, cô che dù bước đi chầm chậm, đột nhiên có một chiếc xe chậm rãi đi qua người cô, cô vội nhích vào trong. Nhà của Từ Hiểu Nhược ở tầng hai lăm trong cao ốc, lúc cô đứng đợi thang máy thì phát hiện có một người đàn ông đến đứng bên cạnh, người đàn ông đó xoay người sang gật đầu với cô, trong đôi mắt dài hẹp là tia cười nhạt, "Chúng ta lại gặp nhau rồi."
+
+
+Người này, chính là người đàn ông đồng minh hôm đánh bài đó, chia cho cô bảy ngàn ba. Cô hơi lúng túng, khẽ nghiêng đầu đi, trong lòng đang nghĩ nên quay đầu đi làm như không nhận ra, hay nên chào hỏi như thế nào. Cô khẽ mím môi, "Chào anh."
+
+
+Đợi một lúc, thang máy đã đến, người đàn ông đi đầu nhấn nút 25, cô thầm nghĩ, thật đúng là trùng hợp đó. Quả thật trùng hợp, hai người cùng lên một lầu, lại cùng đến một nhà. Người đàn ông hỏi, "Cô đến đây?"
+
+
+"Dạy kèm, còn anh?"
+
+
+"Họ hàng."
+
+
+Chuông cửa vang lên, cánh cửa bật mở, chủ nhà bước ra mở cửa, gọi tên anh, "Thành Du."
+
+
+
+==================== Chương 6 ====================
+
+Anh tên là Thành Du, Lê Thành Du, anh họ của Từ Hiểu Nhược, hôm nay đến cho cô bé vé ca nhạc. Từ Hiểu Nhược vuốt nhẹ tấm vé mà than phiền, "Mẹ em đúng thật là, ngày nào cũng bắt em học. Vất vả lắm Châu Kiệt Luân mới đến đây biểu diễn ca nhạc, em cũng khó khắn lắm mới xin di được. Vì buổi diễn lần này, ngày nào em cũng phải học hơn hai giờ."
+
+
+An Lan cười, chỉ vào một bài tập mà nói, "Sai rồi, làm lại."
+
+
+"Cô giáo à, chị đừng nghiêm khắc như vậy chứ."
+
+
+An Lan khẽ ho mấy tiếng, nghiêm túc nói, "Em không ngoan ngoãn giải xong tập đề này, thì cũng không cần kể chị nghe hôm nay cậu học sinh em thích đã làm gì nữa đâu."
+
+
+Từ Hiểu Nhược đỏ mặt, không nói gì nữa, nghiêm túc giải đề. An Lan khẽ nhếch môi, cô bé này luôn thích nói chuyện tình cảm với cô, muốn trưng cầu ý kiến. Nhưng thật ra nhiều năm qua bản thân cô rất khuôn phép, một lòng miệt mài học tập, không biết gì đến tình yêu, chẳng qua là đã từng thấy trong tiểu thuyết, quá phóng đại, quá ảo mộng.
+
+
+Đối với tình yêu, cô xem nó là đóa anh túc rực rỡ đầy mê hoặc cần phải tránh xa, nhưng quả của nó lại ẩn chứa chất độc, khiến người ta một khi đã nghiện thì không cách nào tự kiềm chế được, nên chẳng có lợi gì khi tiến đến gần cả.
+
+
+Cũng không biết tại sao Từ Hiểu Nhược lại đột nhiên hứng thú với vật lý như thế, chỉ vì chàng trai cô bé để ý cũng thích vật lý, An Lan không thể nào hiểu nổi khi cô bé lấy điều đó làm động lực học tập. Hiệu suất hôm nay không tệ, mới hai tiếng nhưng làm được rất nhiều đề, hai giờ vừa đến, Từ Hiểu Nhược còn kéo An Lan lại nói chuyện.
+
+
+Lúc An Lan bước ra khỏi phòng sách thì đã là bốn giờ chiều, Lê Thành Du vẫn còn ở đây, đang ngồi trên sô pha chuyện trò với mẹ Từ, đúng lúc An Lan nghe được mấy chữ then chốt, con gái, đẹp, gia cảnh không tệ. Cô lập tức hiểu ý, chào tạm biệt mẹ Từ, Lê Thành Du cũng nhân cơ hội đó mà chào ra về, cùng An Lan ra khỏi cửa. Chẳng qua khi cánh cửa sau lưng khép lại, An Lan nghe rõ Lê Thành Du thở dài. Bên khóe môi An Lan vương vấn nụ cười, đối với chuyện ép cưới thế này, cô đã thấy nhiều rồi, anh trai bạn tốt hồi cấp ba của cô đến tuổi lấy vợ, luôn bị nhà ca thán suốt ngày, lần nào về nhà cũng đều phải lén lút.
+
+
+Lê Thành Du khẽ ho, "Cô cười gì?"
+
+
+"Tôi có đâu." An Lan nhanh chóng đáp một câu đơn giản, ý cười trên mặt cũng vụt tắt.
+
+
+"Hôm đó cũng không thấy cô cười như thế." Cửa thang máy mở ra, hai người cùng bước vào không gian chật hẹp, lúc Lê Thành Du nói chuyện thường thích nghiêng đầu về phía đối phương, dáng vẻ như đang tập trung lắng nghe. Da anh không trắng lắm, lúc không nói gì lại có vẻ nghiêm túc, An Lan không dám nhìn anh, chỉ dán mắt lên con số hiển thị trên thang máy, "Chỉ là đột nhiên tôi nghĩ đến một chuyện mà thôi."
+
+
+Lê Thành Du cũng không hỏi nhiều, chỉ nhàn nhạt đáp một tiếng. Thang máy đã đến, An Lan đi sau lưng anh, chầm chậm đi xuống. Vốn cứ ngỡ sau này sẽ không gặp lại nhau nữa, nhưng ai ngờ chỉ mới mấy ngày ngắn ngủi mà đã lại chạm mặt nhau, chỉ cần bản thân tiếp tục dạy thêm suất này thì đoán có lẽ sau này vẫn còn cơ hội gặp mặt nữa. Trong lòng bắt đầu tính có nên trả số tiền kia lại hay không. Nhưng cô đã đóng học phí rồi, còn khoản tiến mà bác gái cho, cô muốn từ từ trả lại. Cô ngẩng đầu lên nhìn bóng lưng cao gầy của anh, đột nhiên chậm rãi xoay người lại, "Say nắng đấy à, còn không mau vào đi, đứng ngây đó làm gì?"
+
+
+An Lan không tự nhiên lắm, nhưng vẫn từ từ đi đến bên cạnh anh, mặc dù trong lòng vẫn có chút không nỡ, nhưng vẫn dũng cảm mở miệng, "Việc đó, Lê tiên sinh này, tôi cảm thấy vẫn nên trả số tiền kia lại cho anh thì hơn."
+
+
+"Vì sao?" Lê Thành Du không tin cô sẽ nói thế, "Số tiền kia vốn là của cô mà."
+
+
+"Tiền nhiều quá, tôi cứ thấy sờ sợ." Cô khẽ mím môi, ánh mắt chân thành.
+
+
+Lúc này Lê Thành Du đang dựa gần cô, cô không trang điểm, nhìn khá sạch sẽ. Ánh mắt cô sáng ngời, mũi cao môi mỏng, nghe nói con gái có khuôn mặt này thường hay bạc tình. Lê Thành Du không khỏi thấy buồn cười, nói cho cùng vẫn còn trẻ, tâm tư đơn thuần. Anh có thể nhìn ra, xuất thân của cô cũng không giàu có gì, áo quần trên người trông khá rẻ, lại còn xù lông nữa, trừ chiếc điện thoại mấy trăm đồng cầm trên tay ra, thì không có trang sức quý giá gì. Anh nghĩ một lúc rồi nói, "Cô nên biết nếu tôi lại lấy số tiền đó về thì tôi thành người thất tín rồi. Nếu không thì như vậy đi, nếu cô đã thấy có lỗi thì bao giờ mời tôi ăn một bữa là được, rồi thắng ít tiền hộ tôi, sao hả?"
+
+
+"A…" An Lan nghe xong thì không khỏi có vẻ khó xử, "Lê tiên sinh cũng nên bết, đánh bài chính là đánh mười thua chín đấy."
+
+
+"Nhưng trong mắt tôi cô là người đánh mười thắng chín." Lê Thành Du cong môi, trong đôi mắt đen trắng rõ ràng mang theo mấy phần trêu đùa, "Mấy người bọn họ mà có rượu vào là đầu óc như trên mây vậy, mới đầu còn nhớ được bài, càng về sau càng mơ hồ, hơn nữa còn rất công bằng, thua cũng sẽ không giật nợ."
+
+
+Nhìn ra An Lan còn có chút do dự, Lê Thành Du lại ừ một tiếng, "Không đồng ý cũng không sao, cô vốn không nợ tôi gì mà."
+
+
+An Lan quả quyết gật đầu, "Tối thứ bảy chủ nhật tuần nào tôi cũng rảnh cả, anh lưu số điện thoại tôi lại đi, nếu rảnh thì đến tìm tôi."
+
+
+Lê Thành Du nhập số điện thoại của cô vào điện thoại mình, rồi lại hỏi, "Tên gì?"
+
+
+"An Lan."
+
+
+"Vậy tối nay thì sao?" Thực ra Lê Thành Du cố ý, anh không thích đánh bài lắm, thậm chí còn có phần chán ghét, đúng như cô nói, mười lần đánh bài thì chín lần thua sạch. Nhưng có lúc lại không thoát được, cũng giống như tiệc sinh nhật hôm nay, không thể vắng tụ họp được. Mỗi người cần dẫn theo một người phụ nữ, không phải là anh không có, chẳng qua là không thể đụng đến mấy người phụ nữ kia được, đụng đến là phải dây dưa cả đời, dẫn An Lan đi là tốt nhất, một mũi tên trúng hai đích.
+
+
+"Ừ, được." An Lan nghĩ một luúc rồi đồng ý, đương nhiên không rõ anh có ý gì.
+
+
+Lê Thành Du có ý muốn đưa cô về, nhưng An Lan khoát tay từ chối. Không thể tùy tiện ngồi xe đàn ông cũng giống đạo lý không thể tùy tiện nằm giường đàn ông vậy,anh chẳng qua chỉ là anh họ học trò của cô, đối với cô vẫn chỉ là một người xa lạ. Cô tìm một cái cớ để tự rời đi, cô đến cửa hàng tổng hợp mua một đôi giày, gót hơi cao, đi vào rất thoải mái, dù giá có hơi chát. Nhưng cô vẫn quyết định mua, dù gì giày rẻ tiền thì chất lượng không tốt, đi đau cả chân, mang vào cũng không thoải mái, nghĩ ngợi một lúc rồi lại đi mua hai bộ quần áo, đồ mặc trên người đều đã mua được năm ngoái, vải vóc xù lông cả rồi.
+
+
+Bạn cùng phòng luôn thấy cô ngày ngày vội ra vội vào, lần đầu tiên thấy cô quay về với mấy túi trong tay, bèn rối rít vây đến, muốn xem nàng mua gì, con gái luôn có sự tò mò với đồ mới. Phi Phi cầm quần áo mới của cô ướm thử trên người, A, là kiểu mới của hãng XX đây mà, lần trước mình có thấy ở nhà rồi."
+
+
+Tiểu Cửu cũng thử một chiếc quần đùi, rồi dứt khoát trả về lại, "Lan Lan, vòng eo cậu là ba bảy đấy à, mẹ nó gầy thế. Mình buồn quá, sáu sáu đó sáu sáu* lận đó…"
+
+
+(*Bản gốc là một thước chín và hai thước, một thước bằng 1/3 mét, ở đây mình chỉ lấy số xấp xỉ gần đúng.)
+
+
+Công Chúa quét mắt nhìn, "Dù chỉ là hãng nhỏ, nhưng dù sao cũng tốt hơn bộ đồ bành cậu mặc trên người."
+
+
+An Lan cười một tiếng không đáp, chỉ dọn dẹp lại quần áo. Công Chúa vừa nói vừa nhìn An Lan, "Đúng rồi, tối nay bọn mình đến học viện tin học tham gia hội chào mừng tân sinh viên, mình có tiết mục đấy, cậu có muốn đi không?"
+
+
+An Lan dừng lại, "Xin lỗi, tối nay mình bận mất rồi."
+
+
+Lập tức sắc mặt Công Chúa trở nên khó coi, hừ một tiếng quay về giường của mình.
+
+
+Nhất thời, bầu không khí trong căn phòng đông cứng lại đến mức lạnh băng. Tiểu Cửu và Phi Phi trố mắt nhìn nhau, rồi lại liếc nhìn An Lan, An Lan vẫn chỉ cười như cũ, Công Chúa có địch ý với cô không phải ngày một ngày hai, cô có thể làm gì chứ. Hơn năm giờ chiều, Lê Thành Du gọi điện cho An Lan, khi đó An Lan đang tắm, Công Chúa nghe điện thoại thay cô. Đến lúc An Lan tắm xong đi ra, thấy Công Chúa cầm điện thoại của cô đứng ngoài ban công, không biết nói gì, đến gần mới nghe thấy cô ấy hỏi đi hỏi lại, "Rốt cuộc anh tên gì, tên là gì vậy?
+
+
+Giọng cô ấy vô cùng nũng nịu, An Lan chỉ thấy mồ hôi lạnh toát ra, biết số điện thoại của cô cũng không có nhiều người, mà người Công Chúa không biết có lẽ chỉ có Lê Thành Du, cô bèn hờ hững nói, "Anh ấy là người nhà học trò của tôi."
+
+
+Lúc Công Chúa xoay người lại, vẫn là gương mặt lạnh lùng đó, khẽ hếch cằm đầy cao ngạo. Cô ấy trả điện thoại lại vào trong tay cô, "Cái người này, sao lại không lễ phép vậy chứ."
+
+
+An Lan nhìn cuộc gọi đã bị ngắt kết nối, không khỏi thở dài, rồi gọi lại, "Alo, tôi là An Lan."
+
+
+Đối phương dở khóc dở cười lại có phần bất đắc dĩ, "Ai vậy chứ, tôi bị quấn lấy suýt nữa khai báo sạch mười tám đời tổ tông rồi."
+
+
+"Xin lỗi, vừa rồi tôi có việc."
+
+
+"Bây giờ cô xuống đi, tôi chờ cô trước cổng trường."
+
+
+"Ừm." Cô định hỏi làm sao anh biết trường của tôi, nhưng nghĩ lại thì cảm thấy cũng không cần thiết, bèn đáp lại, "Được". Cúp điện thoại, Công Chúa đang tính hỏi gì đó thì An Lan đã mím môi nói, "Anh ấy bảo hôm nay mình đến dạy thêm con nhà anh ấy vài giờ."
+
+
+Giải thích như vậy là tốt nhất, vừa hóa giải hiểu lầm ban đầu mà cũng hóa giải lúng túng lúc này. Công Chúa à ồ một tiếng, "Không thể nào, sao cậu không nói sớm chứ, nghe giọng còn trẻ lắm mà*."
+
+
+(*Bên Trung chỉ có hai xưng hô là wo/ni nên hầu như không thể biết được tuổi của đối phương qua cách gọi, bởi vậy Công Chúa tưởng “phụ huynh” Lê Thành Du đã lớn tuổi.)
+
+
+An Lan cong môi, thay quần áo ra ngoài.
+
+
+—
+
+
+Tránh nhầm lẫn tên thì chúng mình đã quyết định đổi tên Từ Hiểu Nhã thành Từ Hiểu Nhược. Chữ 若 còn có nghĩa là Nhã/Nhược và phát âm khác với chữ 雅 Nhã trong tên Lê Hiểu Nhã.
+
+
+
+==================== Chương 7 ====================
+
+Đến khi lên xe, bỗng An Lan thấy hơi bất an trong lòng. Cô nghiêng đầu đánh giá Lê Thành Du, động tác của anh rất thạo, lái xe vừa nhanh vừa ổn, vẻ mặt nghiêm túc lạnh lùng. Nhìn anh cũng không có giống người xấu, cô ngẩn ra, cũng chẳng biết vì sao mình lại chắc chắn đến thế nữa.
+
+
+Cô quay đầu lại nhìn thẳng về phía trước, nhìn kiểu tóc của mình trong gương, rồi lại cúi đầu nhìn phong cách ăn mặc hôm nay của mình, mặc áo sơ mi ren, phối với quần jean sẫm màu, đi đôi giày cao gót vừa mua, cảm giác tổng thể cũng không đến nỗi nào. Có cô gái nào không thích cái đẹp chứ, cô cũng thế, chỉ là không có điều kiện mua sắm, nên cô mới không muốn những thứ này, tránh khỏi phải tự ti.
+
+
+Xe dừng lại trong gara ngầm, cô vừa tháo dây an toàn vừa hỏi, "Ở đây là đâu thế?" Cô còn định hỏi là anh muốn tôi mời anh ăn gì, nhưng lại cảm thấy hơi nhỏ mọn nên đành im lặng.
+
+
+Lê Thành Du nghiêng mặt sang, nhếch môi từ tốn nói, "Nhà bạn tôi."
+
+
+"Hả?" An Lan không kịp nghĩ a một tiếng, sau đó bình tĩnh lại. Đánh bài mà, đến quán rượu đánh bài tới khuya chỉ làm tăng lượng công việc cho nhân viên mà thôi. Cô đi sau cách anh một mét, không nhanh không chậm bước theo. Nhà bạn anh ở tầng mười lăm, nhìn dáng vẻ này, xem ra nơi dây là một khu sang trọng.
+
+
+Ở trong thang máy, cô hơi sửa lại tóc mình, lúc này Lê Thành Du chuyển tầm mắt lên người cô, chậm rãi nói, "Bộ đồ này tôn dáng cô lắm, trông rất đẹp."
+
+
+Không có ai là không thích được khen, cô khẽ mỉm cười, hào phóng nhận, "Cám ơn."
+
+
+Khi cửa thang máy mở ra, An Lan nghe thấy âm thanh ồn ào huyên náo, cô hơi kinh ngạc nhìn sang Lê Thành Du, Lê Thành Du cũng biết không gạt được, đành ho khan một tiếng, "Một party sinh nhật, nên hơi ồn ấy mà."
+
+
+Trong con ngươi An Lan xẹt qua chút không vui, nhưng cũng không biểu hiện ra quá, làm ra vẻ bình tĩnh ồ một tiếng, rồi vẫn đi theo anh vào nhà bạn anh. Căn nhà rất lớn, bài trí lộng lẫy lại nhưng không dung tục, xa xỉ nhưng phong nhã. Cởi giày, giẫm đôi chân trần lên thảm nhung nhạt màu. Đặc biệt là ngọn đèn to trong phòng cứ như đèn lưu ly vậy, nhuộm màu ngũ sắc, làm cho căn phòng tăng thêm mấy phần ảo mộng. Người đến dự rất nhiều, có đến mười mấy người, trai gái xấp xỉ nhau. Có người thấy bọn họ đến, không khỏi lên tiếng, "Thành Du hả? Cũng dắt em gái phục vụ đến đấy à. Người này đúng là xấu, cố ý đến giật tiền đúng không?"
+
+
+Trong lòng An Lan cũng hiểu đôi chút, len lén liếc mắt. Đối với những người ở đây, cô coi như là quen mặt, bèn lễ phép cất tiếng chào hỏi, nhưng trong lòng lại lúng túng vô cùng. Lê Thành Du kéo cô đến bên cạnh, sắc mặt khó dò kín đáo giới thiệu, "Đây là bạn tôi, An Lan."
+
+
+Có cô gái trêu ghẹo, "Chính là bạn gái thần long thấy đầu không thấy đuôi* trong truyền thuyết đó ư?"
+
+
+(*Ý chỉ cô bạn gái bí ẩn, chỉ nghe danh chưa thấy mặt.)
+
+
+Lê Thành Du không thừa nhận cũng chẳng phủ nhận, nhìn sang chủ nhân đang bận rộn, "A Du, có gì ăn không, cho cô ấy ăn lót dạ trước."
+
+
+An Lan ngại ngùng khoát tay lia lịa. Lê Thành Du kéo cô qua một bên ngồi lên ghế sa-lông mềm, đùa nói, "Ở đây không cần phải khách khí, hôm nay là sinh nhật của A Du, Ngô Tư Du, cô chỉ cần chúc cậu ta sinh nhật vui vẻ là đủ, ở đây có gì ăn được, có gì chơi được thì cô cứ việc lấy thoải mái. "
+
+
+Ngô Tư Du nhìn sang, cười một tiếng với cô, An Lan cười cứng ngắc chúc anh ta sinh nhật vui vẻ, nhưng lúc này trong bụng lại vô cùng hối tiếc. Lê Thành Du rời đi chốc lát, một lúc sau cầm hai dĩa thức ăn đến, một dĩa là mì Ý, một dĩa xếp đầy trái cây và cả bánh pudding nữa. Anh đặt hai dĩa xuống trước mặt cô, rồi lại nhét nĩa vào trong tay cô, "Ăn gì trước đi."
+
+
+An Lan nói cám ơn, rồi ngẩng đầu lên nhìn về mấy cô gái cũng đang dán mắt nhìn cô, trong mắt lộ ra vẻ nghiền ngẫm. Cô gái ngồi đối diện cô thấy cô nhìn sang, bèn mỉm cười đầy thân thiện nói, "An Lan đúng không, còn là học sinh à?"
+
+
+"Vâng, năm nhất đại học." An Lan nhìn người phụ nữ đang nói chuyện cùng mình, trông cũng khá trẻ, nhưng giọng khi nói lại có vẻ mạnh mẽ, trang điểm kỹ càng, quần áo trang sức kiểu tóc đều được chăm chút kỹ càng, cô nhìn cô ấy, tầm mắt đều bị thu hút.
+
+
+Cô gái kia cười ngọt ngào bảo, "Thành Du thương em thật đấy."
+
+
+An Lan không đáp lại, thấy Lê Thành Du cũng bưng một dĩa mì Ý đến ngồi xuống bên cạnh cô, cười nói, "Nói gì đấy?"
+
+
+Ở đây không phải chỉ có một mình cô ăn, như vậy sẽ không tỏ ra quá đột ngột. An Lan thầm nghĩ, tụ họp như thế này còn hồi hộp hơn cả làm báo cáo trước mặt giáo viên học sinh toàn trường, vậy là cô dứt khoát cúi đầu ăn mì Ý, vị cà chua đậm đà lấp đầy khoang miệng, đồ ăn nhét vào miệng cô, cô cũng không cần trao đổi với người khác nữa. Cảm giác An Lan đem lại cho người khác là sự điềm tĩnh, cô không nói gì, gần như không cảm nhận được sự tồn tại của cô, đối lập hẳn với vẻ ồn ào trong căn phòng này.
+
+
+Nhưng cho dù cô không nói gì, thì chủ đề câu chuyện vẫn quấn lấy cô. Bởi vì cô là người mới trong này.
+
+
+"Thành Du, về sau hai người liên lạc như thế nào vậy?"
+
+
+Lê Thành Du vẫn ra vẻ cao thâm khó lường, "Đây chính là duyên phận, cũng chứng minh tài vận của tôi không tệ."
+
+
+"Hu… huýt, là số đào hoa chứ?"
+
+
+Lê Thành Du không giải thích, An Lan cũng chẳng phản bác. Cô nghiêng đầu nhìn anh, anh chỉ nhếch môi cười nhạt, dưới ánh đèn, nửa bên gò má chìm trong bóng tối, có mấy phần huyền bí.
+
+
+Trước kia An Lan vẫn cứ cho rằng sinh nhật chỉ cần ăn bánh gato là đủ, nhưng hôm nay mới phát hiện ra, sinh nhật của những người này còn rất khác. Món chính phong phú, đồ ăn điểm tâm trải đầy một bàn dài, nhìn còn có vẻ tinh tế hơn đồ ăn trong nhà hàng khách sạn. Rồi sau đó chẳng biết là ai nói một câu, đến giờ rồi, đèn trong phòng liền phụt tắt, bài hát chúc mừng sinh nhật vang lên, A Du được mọi người vây quanh, thổi tắt nến, cầu điều ước. Lại lần nữa ánh đèn sáng lên, mỗi một người đều phải nâng ly mời rượu người được chúc thọ. Tửu lượng của A Lan cũng khá, cô uống hết một ly lớn.
+
+
+Rồi sau đó, có vẻ như nghi thức đã kết thúc, tất cả mọi người đều tản ra, có vài người tụm lại uống rượu, còn có mấy người ra ban công hút thuốc. Những cô nàng thì xúm lại bàn chuyện thời trang. Bánh gato cắm đầy nến đó chẳng được ai hỏi han, cũng không có nhiều người muốn ăn. Đối với việc này, An Lan hơi nghi ngờ, Lê Thành Du ngồi bên cạnh cô cười, "Thích ăn gì thì cứ tự đi lấy đi, không cần phải trói buộc vậy đâu. Bọn họ ấy, tới chiều hôm nay mới tỉnh, lúc đến thì đã ăn rồi, còn mấy người này, nghiện thuốc lá nặng, phải ăn khói thuốc trước đã, còn mấy cô đó ấy à, giữ dáng, không ăn tối đâu."
+
+
+An Lan trợn mắt há mồm, "Còn anh?"
+
+
+"Không phải vừa nãy ăn mì với cô rồi đó sao?"
+
+
+"Nhưng dư nhiều đồ ăn thế này…"
+
+
+"Ừ, lát nữa chúng ta gói về là được." Lúc anh cười, đôi mắt cong cong, tựa vầng trăng khuyết vô cùng sáng ngời.
+
+
+Lúc này bên cạnh không có ai, An Lan thấp giọng, trợn mắt nhìn anh, "Anh lừa tôi đến đây?"
+
+
+"Không có, tuyệt đối không có." Anh buông tay ra, "Sắp đến giờ đánh bài rồi đấy, một ly rượu vừa nãy chắc không làm cô mất đi sự tỉnh táo đâu nhỉ."
+
+
+"…" Cô quay đầu đi, bỗng chẳng muốn nói gì thêm với anh, cô nghĩ, cô và bọn họ là người của hai thế giới. Cô đưa tay với lấy cà chua bi trong dĩa, cho vào miệng từ từ ăn. Trong lòng chỉ muốn lần tụ tập nhàm chán này mau chóng kết thúc.
+
+
+Một lúc sau, ván bài đã bắt đầu, Lê Thành Du trực tiếp đẩy An Lan lên, An Lan còn nghe thấy anh nhỏ giọng nói, "Cô ra trận giúp tôi, tôi giúp cô hốt đồ ăn."
+
+
+Lúc vừa mới đánh, An Lan không hềchiếm được lợi gì. Cô còn loáng thoáng nghe thấy cô gái ngồi cạnh nói, "Xem ra tài vận này cũng chỉ là hạng xoàng thôi nhỉ?"
+
+
+An Lan chẳng thèm để ý, lối đánh của cô khá tỉ mỉ, càng đánh càng tỉnh. Qua hai tiếng, bọn họ đúng là có chút mơ hồ rồi, nhưng còn cô, đầu óc vẫn đang làm việc với hiệu suất cao nhất, người này đánh con gì, người kia đánh con gì, giữ lại bài gì, cô nhìn rõ hết, cho tới giờ không hề đánh sai một lá. Lê Thành Du đứng nhìn, bên mép mang theo nụ cười nhàn nhạt, thỉnh thoảng ngẩng đầu lên nhìn mặt cô, gần như không có biểu cảm gì, con ngươi màu hổ phách, tràn đầy tự tin, trong sòng bạc tối kỵ nhất là để lộ nét mặt, sẽ bị người khác nhìn ra nội tình.
+
+
+Anh nghĩ, cô là một cô gái dễ nhìn, mỗi một lần gặp cô đều để lại cho anh cảm giác khác biệt.
+
+
+An Lan vung tay lên, nhanh chóng đánh con át chủ bài ra, mặt mày toát lên vẻ thoải mái, "Thắng rồi!"
+
+
+Lê Thành Du khẽ hé môi, mấy cô gái ngồi cạnh không khỏi vỗ tay, ánh mắt nhìn cô cũng không giống nhau, cảm thán từ sâu trong lòng. Rõ ràng là một cô gái dáng vẻ điềm tĩnh, nhưng trong mắt lại ngập tràn khoe khoang, không khỏi làm người ta bội phục.
+
+
+Lê Thành Du nhìn đồng hồ, "Mười giờ rồi, bọn tôi phải đi đây."
+
+
+Nhưng mọi người lại giữ anh lại không cho đi, "Cậu nghĩ dễ quá nhỉ, thắng rồi là chạy đấy hả. Cuộc sống về đêm của chúng ta chỉ mới bắt đầu thôi mà."
+
+
+Lê Thành Du chỉ An Lan, "Cô ấy bị cấm cửa, đến mười một giờ là phải về."
+
+
+Nhưng có người không có ý tốt, "Cậu sao có thể để cô ấy về chứ, một khắc đêm xuân đáng giá nghìn vàng mà." Vừa nói vừa vội vàng nhìn sang An Lan, An Lan đỏ mặt, cũng không nói gì, tròng mắt sáng ngời cứ vậy nhìn thẳng vào Lê Thành Du, trong mắt mang theo mấy phần uy h**p, anh tự xem mà làm đi. Lê Thành Du không khỏi bật cười, xoáy nước trong màu hổ phách kia cứ như muốn hút lấy anh vậy. Anh sờ cằm, nghiêm túc nói, "Đã như vậy, vậy thì chúng ta cũng phải bắt đầu sinh hoạt về đêm rồi, được rồi, đưa tiền của chúng tôi thắng được ra đây, đâu phải lúc nào cũng có cơ hội như thế này."
+
+
+Ngô Tư Du là người thua đậm hôm nay, về phòng lấy một xấp tiền dày cộp đi ra, rồi vung tay lên, "Đưa tiền, thả người."
+
+
+Lê Thành Du cầm lấy tiền, không hề khách khí chút nào, cười cười nói, "Xem ra cậu đen bạc đỏ tình đấy nhỉ."
+
+
+"Thành Thành, còn cậu là cả bạc lẫn tình đều đỏ, đừng có giả vờ hâm mộ người khác nữa, mau xéo đi!"
+
+
+Đợi đi khỏi nơi này, An Lan mới thở phào ra, cô lạnh giọng nói: "Cuối cùng cũng xong."
+
+
+Lê Thành Du có ý định chia tiền tiếp, nhưng An Lan lắc đầu liên tục, "Tôi không muốn."
+
+
+"Hả?"
+
+
+"Ừ, cầm tiền như lần trước tôi lại yên tâm thoải mái hơn nhiều." Cô thở dài, "tôi không quen với mấy trường hợp kiểu này, luôn cảm thấy không được tự do lắm." Giữa đám đông nổi bật tú lệ đó, cô cảm thấy mình như con vịt im lặng ngây ngô, mà cũng có thể là cô không hòa nổi mình vào tình cảnh đó.
+
+
+"Xin lỗi…" Lê Thành Du khẽ nói một câu, "Đã ăn no chưa, tôi mời cô đi ăn nhé?"
+
+
+"Không cần đâu, cám ơn anh, anh đưa tôi về là được, nêu anh cảm thấy tôi còn cần mời anh một bữa nữa thì cứ sắp xếp thời gian, nhưng đừng để tôi tham gia vào những bữa tiệc như thế nữa, tôi cảm thấy tóc mình bạc đi mấy sợi rồi."
+
+
+Bọn họ vừa nói vừa đi đến tầng hầm để xe, đột nhiên Lê Thành Du hỏi, "Một buổi tối thắng nhiều như thế, cô không có ý kiến gì ư?"
+
+
+"Phì." Cô khẽ cười, "Quả thật tôi có rất nhiều ý kiến, nhưng tôi sẽ không muốn thử nghiệm, vì tôi không phải anh, không có tiền đặt cược lớn đến thế."
+
+
+
+==================== Chương 8 ====================
+
+Ha, làm sao An Lan có thể muốn những thứ không phù hợp với thân phận của mình cơ chứ. Cô chỉ muốn học tập thật tốt, sau đó tìm được một công việc ổn định, còn phải báo đáp bác nữa. Bị mẹ bỏ rơi, cô cũng không phải là con ruột của ba, mặc dù đã nhập hộ khẩu vào nhà bác, nhưng cô cũng chẳng còn muốn trở về ngôi nhà đó nữa. Cô không có gì để dựa dẫm, chỉ có thể tự lực gánh sinh. Chứ thật ra, sâu trong lòng cô vẫn khao khát rất nhiều thứ, là những thứ kéo giãn khoảng cách giữa cô và những người khác. Nhưng cô chỉ muốn yên phân mà đạt lấy những thứ đó, chứ không phải là dựa vào việc đánh cược này.
+
+
+Trên đường trở về, cô hơi buồn ngủ, nhưng vẫn cố gắng mở to đôi mắt. Cô luôn cho rằng ngủ là chuyện riêng tư, mà cô lại là một người rất chú trọng vấn đề này. Khi cách cửa trường học một đoạn khá xa, cô liền nói, "Dừng lại ở đây là được rồi."
+
+
+"Lý do?"
+
+
+"Anh cũng biết mà." An Lan nói đùa, cởi dây an toàn rồi xuống xe, vẫy vẫy tay, "Tạm biệt Lê tiên sinh."
+
+
+" Ừ, tạm biệt."
+
+
+Lê Thành Du cũng vẫy tay với cô, bên môi nhàn nhạt ý cười, đột nhiên sực nhớ ra một việc, "Chờ một chút."
+
+
+"Ừ?" An Lan lại quay đầu lại, hơi cúi người xuống, "Còn có chuyện gì sao?"
+
+
+Lê Thành Du lấy một hộp đồ không to không nhỏ ở băng ghế sau ra đưa đến cho cô: "Đây có ít quà vặt, bạn đưa cho, cơ mà tôi không thích ăn ngọt." An Lan không muốn nhận, vừa định từ chối thì Lê Thành Du lại bổ sung một câu, "Coi như món quà xin lỗi cho tối nay đi, không chừng bây giờ trong lòng cô vẫn đang trách tôi đấy." An Lan không khỏi bật cười, dưới ánh đèn mờ ảo, đôi mắt cô sáng lên, cô cũng là một người phóng khoáng, bèn đưa tay ra nhận, "Vậy cám ơn anh rất nhiều. Tạm biệt."
+
+
+Cô cầm lấy rồi mới phát hiện ra hộp đồ này hơi nặng, bên ngoài bao bì vô cùng tinh xảo. Trong lòng hơi hối hận, vừa rồi nghe nói chỉ là ít quà vặt thôi, ai dè giờ mới hay đây là túi quà vặt đắt tiền. Cô đang suy nghĩ xem có nên trả lại hay không, nhưng vừa xoay người lại thì chỉ thấy ánh đèn sau đuôi xe, rẽ vào khúc cua rồi biến mất. An Lan lại nghĩ, dù gì hôm nay cô cũng giúp anh thắng không ít tiền rồi, nghĩ như vậy liền bình thường trở lại.
+
+
+Trường học ở ngay phía trước, cô mới đi mấy bước thì có một cô gái trang phục lộng lẫy không biết nhảy ra từ đâu đứng ở trước mặt cô. Đây không phải là Công Chúa sao? Gương mặt trang điểm tinh tế, tóc được bai lên. Trong tay đang cầm mấy chuỗi thịt nướng, nhưng không hề cảm thấy bất ngờ tí nào, ăn từng miếng từng miếng, động tác lịch sự mà ưu nhã. Một cô gái xinh đẹp, cho dù là ăn ở ven đường, thì nhìn vào cũng giống như đang thưởng thức một bữa tiệc. Cô ấy nhìn An Lan, cười như không cười.
+
+
+An Lan cười hỏi, "Biểu diễn thành công chứ?"
+
+
+"Dĩ nhiên rồi." Trong mắt Công Chúa mang theo ít kiêu ngạo, chia chuỗi thịt nướng trong tay cho An Lan, nhưng An Lan khoát tay nói, "Cám ơn."
+
+
+Công Chúa nhìn hộp quà trong tay An Lan, đôi môi đỏ mọng nhẹ nhàng mở ra, "Debauve&Gallais, sản phẩm của nước Pháp, mỗi thanh 94 đô la, một trong những loại sô cô la đắt nhất thế giới." Rồi cô ấy lại nói tiếp một câu, giọng nghe không rõ, "An Lan, hoá ra bên cạnh cậu có nhà giàu đấy à? Chiếc xe kia nhìn thì bình thường, nhưng chắc chắn không dưới một triệu đâu."
+
+
+An Lan cười nhạt một tiếng, "Lần này cô bé nhà anh ấy thi tháng đạt được thành tích cao, nên mới cho mình một hộp, thịnh tình khó khước mà, ừm… Không thể sao?"
+
+
+"Bọn họ lại còn để xe riêng đưa cậu về?"
+
+
+"Ừ, hôm nay học hơi muộn, không có xe buýt." Dáng vẻ An Lan vẫn là kiểu không thèm chú tâm mấy, cho dù là nói dối cũng nói một cách hợp tình hợp lý.
+
+
+"Oa, vậy mình có lộc ăn rồi." Công Chúa lại đổi sang vẻ mặt ngây thơ hồn nhiên, gọi Tiểu Cửu và Phi Phi đang mua đậu hủ thối bên đường: "Nhanh lên chút đi, có đồ ăn ngon này."
+
+
+Sau khi trở về kí túc xá, Công Chúa không đợi được nữa liền mở hộp ra, rõ ràng cầm khá nặng, nhưng bên trong chỉ có được mấy thanh. Công Chúa nhanh nhảu cầm lấy một thanh, mặt đầy hạnh phúc, "Lâu lắm rồi không được ăn sô cô la ngon như thế này." Nếm gần nửa thanh mới xoay người sang An Lan, le lưỡi hỏi, "Xin lỗi nhé, cậu không ăn sao?"
+
+
+An Lan cười một tiếng, cầm hộp lên để cho tiểu Cửu cùng Phi Phi cũng lấy ăn. Tiểu Cửu trung thành với nguyên tắc giảm cân, nhưng ánh mắt lại cứ dán chặt vào đó, qua một lúc sau, cuối cùng vẫn bị dụ dỗ, cầm lấy một thanh, Phi Phi cũng cảm thấy ăn thứ đắt tiền như vậy hơi ngại, nhìn sang An Lan chân thành cám ơn, rồi cũng lấy một miếng.
+
+
+Công Chúa ăn hết một thanh, lại mở miệng nói, "Sô cô la này mà phối chung với rượu vang hay rượu mạnh, thì mùi vị nhất định còn đậm đà hơn. Ăn nhanh lên một đi, để dành làm cái gì chứ, bị ch** n**c ăn không ngon đâu."
+
+
+Bên ngoài bóng loáng tỉ mỉ, màu khá tối, ăn vào vừa bùi vừa thơm. Hình như Công Chúa đã từng nghiên cứu về những thứ này, "Cậu biết không, phía sau mỗi thanh sô cô la đều chứa đựng một câu chuyện đấy…"
+
+
+Sự hiểu biết của An Lan với đồ ăn ngọt chỉ dừng lại ở việc bổ sung năng lượng, cô cũng không phải là một người thích ăn ngọt, vừa đắng lại vừa ngọt càng không phải thứ mà cô thích. Đêm nay không tắt đèn, mọi người cũng ngủ rất muộn. An Lan tắm xong leo lên giường đọc tiểu thuyết cũ, ba người kia thì tám chuyện trên trời dưới đất, hàn huyên một hồi rồi nhắc đến An Lan, Công Chúa liền hỏi An Lan không ngừng, "Người đàn ông kia trông đẹp trai quá, nhìn cũng trẻ nữa, chắc không phải là ba của học sinh nhà cậu đấy chứ?"
+
+
+An Lan khẽ dừng, "Mình chỉ phụ trách dạy thêm thôi, những việc khác thì mình không biết."
+
+
+Công Chúa ồ một tiếng, xách laptop chạy đến bên giường An Lan, mặt đầy nũng nịu:
+
+
+"Xem đi xem đi… ảnh chụp đẹp lắm đúng không, vì tối nay cậu không tới xem mình diễn, nên bây giờ mình phải phạt cậu xem hết đống này."
+
+
+An Lan ừ một tiếng, đồng thời cũng nghe thấy Tiểu Cửu ho khan kịch liệt. Công Chúa là người đẹp từ trong trứng nước, khí chất rất chuẩn, khi cô ấy đứng ở trên sân khấu, mặt mày hớn hở, sức sống căng đầy. Cô nàng có chất giọng rất ổn, hết sức êm tai.
+
+
+"Sân khấu này nhỏ quá, khó đưa dương cầm lên được. Từ nhỏ mình đã đi học dương cầm rồi, còn định thể hiện chút chứ. Mình còn muốn thổi sáo nữa cơ, nhưng đúng lúc ba mình đi khỏi, không có ai đưa sáo đến cho mình…" Công Chúa nằm vùi vào bên cạnh An Lan, lẩm bà lẩm bẩm, một lúc sau mới hỏi cô: "Cậu biết đánh đàn hay thổi sáo không?"
+
+
+An Lan lắc đầu một cái, "Mình chẳng biết gì cả."
+
+
+"Haiz, cậu đúng là hạnh phúc. Mẹ mình nói con gái phải được đào tạo bồi dưỡng từ nhỏ, không được than khổ, lại còn muốn đào tạo nhiều ngón nghề nữa cơ chứ. Nên ngay từ nhỏ mình đã bị ép học đàn dương cầm, khiêu vũ, ca hát, thổi sáo, đúng rồi, còn cả đàn tranh nữa."
+
+
+Cô nàng nói rất nhiều, thậm chí có vài chuyện An Lan nghe không hiểu, nhưng vẫn nhưng ra vẻ nghiêm túc lắng nghe chăm chú. Cuối cùng Công Chúa mới thỏ thẻ: "Mình muốn tìm một người giống như ba mình ấy, có tiền, có địa vị, đẹp trai lại dịu dàng."
+
+
+"Ừ…"
+
+
+"An Lan, nếu cậu thấy có ai nhìn thích hợp, thì giới thiệu cho mình đi."
+
+
+" Ừ…"
+
+
+An Lan ngáp liên tục, "Mình mệt quá, đi ngủ đây."
+
+
+"Mình muốn ngủ với cậu." Công Chúa làm nũng không chịu đi, An Lan khẽ dừng, nhàn nhạt nhìn cô nàng, "Mình không thích ngủ chung với người khác, sẽ khó ngủ."
+
+
+Công Chúa bướng bỉnh không chịu, An Lan cũng chỉ lẳng lặng nhìn cô ấy. Ánh mắt cô rất bình tĩnh, lại khiến cho ngươi khác không dám nhìn thẳng vào mắt. Công Chúa nhếch môi, bất đắc dĩ leo xuống. Sau khi tắt đèn, An Lan nhận được một tin nhắn từ Tiểu Cửu: "Cậu ấy có bệnh, là bệnh công chúa."
+
+
+"Cậu ấy là thím Tường Lâm mà, lời như vừa nãy mình đã nghe không dưới mười lần rồi." An Lan cười, nhắn lại một tin chúc ngủ ngon, sau đó khoá máy. Cô cũng chẳng thấy chỗ nào trên người Công Chúa là muốn lấy chồng, sinh ra trong gia đình giàu có, từ sớm đã được nuôi dưỡng thành đóa hoa trong nhà kính, cô nàng vẫn chưa bị cuộc sống mài dũa, nói cho cùng cô ấy cũng chỉ là một đứa trẻ.
+
+
+Chỉ là một đứa trẻ sao?
+
+
+Sáng hôm sau, vừa mới thức dậy, An Lan liền nhận được điện thoại của Lê Thành Du, giọng đối phương có chút không vui, "An Lan, cô đừng có nhiệt tình quá như vậy được không?"
+
+
+"Nhiệt tình?" An Lan không hiểu, đôi mày hơi cau lại, nhưng mơ hồ cảm giác được đã xảy ra chuyện gì đó.
+
+
+"Tôi còn chưa tới mức cần cô giới thiệu bạn gái cho tôi đâu."
+
+
+An Lan sầm mặt, "Hình như đôi ta có hiểu lầm rồi."
+
+
+"… Cậy Công Chúa gì đấy thì cô biết chứ?"
+
+
+"Ấy…" Giọng An Lan dần dịu đi, "Tôi biết."
+
+
+"Đúng lúc tôi đi ngang qua trường cô, có tiện đến gặp mặt một lát không?"
+
+
+"Ờ, được." An Lan mặc áo quần rồi rời khỏi giường, chợt nghe Công Chúa nói với cô, "An Lan, cái anh chàng Lê Thành Du kia vẫn chưa kết hôn đâu."
+
+
+"…" An Lan nhìn cô ấy một cái, lạnh lùng nói, "Cậu đụng vào điện thoại mình lúc nào đấy?"
+
+
+"Hì hì, Mình phải nắm bắt lấy hạnh phúc của mình chứ."
+
+
+An Lan lau mặt qua loa, buộc tóc lên rồi chạy xuống lầu, lần nào cũng là cô dọn dẹp đống bề bộn của người khác.
+

@@ -159,6 +159,7 @@ class LinkWorker:
         self.ui = ui
         self.up = U.Updater(ui)        # dùng lại: do_append (nối chương + was), run_script, bộ đếm, cờ dừng
         self.stop = self.up.stop
+        self.full = False              # True = quét cả danh sách, bỏ mốc lần trước (--quet-het)
 
     def log(self, msg):
         self.ui("log", msg)
@@ -185,6 +186,7 @@ class LinkWorker:
             # + tải truyện mới đăng, dừng sớm khi gặp trang không có gì mới). Bước cuối đã tự chạy auto_sort + update_index.
             self.log("[*] truyencogiaothao: quét cả nguồn (truyện mới + chương mới)...")
             start = time.strftime("%Y-%m-%d %H:%M")
+            self.up.full = self.full
             self.up.run()
             if U.load_meta().get("_done"):        # Updater ghi _done = quét hết, không lỗi, không bấm Dừng
                 update_state(gt_last_run=start)
@@ -344,7 +346,7 @@ class LinkWorker:
             if crawl and not self.stop.is_set():
                 last = mem.get("dt14_last_run")
                 after = None
-                if last:   # như bat 5: lùi 1 ngày so với lần quét trót lọt gần nhất cho thư thả
+                if last and not self.full:   # như bat 5: lùi 1 ngày so với lần quét trót lọt gần nhất cho thư thả
                     after = time.strftime("%Y-%m-%d", time.localtime(time.mktime(time.strptime(last[:10], "%Y-%m-%d")) - 86400))
                 self.log(f"[*] doctruyen14: lần quét trót lọt gần nhất {last or 'chưa có'} ⇒ "
                          + (f"chỉ lấy bài sửa từ {after}." if after else "lấy cả danh sách."))
@@ -717,6 +719,7 @@ def run_cli(links):
         elif kind == "prog":
             print(f"@@prog {a[0]} {a[1]}", flush=True)
     w = LinkWorker(ui)
+    w.full = "--quet-het" in links
     stop_f = os.environ.get("KHO_STOP_FILE")
 
     def watch():
@@ -725,7 +728,7 @@ def run_cli(links):
         w.stop.set()
         print("[*] Sẽ dừng sau truyện đang tải...", flush=True)
     threading.Thread(target=watch, daemon=True).start()
-    w.run(parse_links("\n".join(links)))
+    w.run(parse_links("\n".join(x for x in links if x != "--quet-het")))
     c = w.up.count
     print(f"[OK] {c['new']} truyện mới, {c['upd']} truyện có chương mới, {c['skip']} bỏ qua, {c['err']} lỗi", flush=True)
     return 0
