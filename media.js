@@ -625,9 +625,11 @@ function mPortrait(img) {
 // =====================================================================
 // Tên phim JavCC LUÔN dịch sang tiếng Việt, kể cả khi tắt nút dịch tiêu đề (anh Thai 2026-12-25) ⇒ mTtScan tìm [data-vi]
 const mVi = (v) => (M_JAV_SRC.has(v.src) ? ' data-vi="1"' : '');
+// Ngày của phim: yr=1 (javhdnow, 2026-12-26) ⇒ trang nguồn chỉ ghi năm ⇒ hiện năm, không có năm ⇒ để trống (đừng hiện ngày lấy link)
+const mFilmDay = (v) => (v.yr ? String(v.year || '') : mDate(v.upd || v.at));
 function mCardHtml(v, showFolder, extraSub = '') {
   const h = mH(v.id), pct = mPct(h) * 100;
-  const tNew = v.drama ? v.upd || v.at : v.at; // phim nhiều tập (thẻ bộ + thẻ tập ở lịch sử…): theo ngày ra tập, không theo ngày lấy link
+  const tNew = v.drama || M_JAV_SRC.has(v.src) ? v.upd || v.at : v.at; // phim nhiều tập (thẻ bộ + thẻ tập ở lịch sử…) + phim JAV: theo ngày ra, không theo ngày lấy link
   const isNewV = tNew && Date.now() / 1000 - tNew < 7 * 86400;
   return `<a class="mcard" href="#/video/watch/${v.id}" data-id="${v.id}">
     <div class="thumb">
@@ -638,7 +640,7 @@ function mCardHtml(v, showFolder, extraSub = '') {
       ${pct ? `<span class="progress" style="width:${pct}%"></span>` : ''}
     </div>
     <div class="title"${mVi(v)}>${esc(v.title)}</div>
-    <div class="sub">${extraSub || (v._eps && h && !h.del ? `${icon('play', 'fill sm')} Đang xem tập ${v.ep}/${v._eps.length}` : `${showFolder ? icon('folder', 'sm') + ' ' + esc(mLast(v.f)) + ' · ' : ''}${v._eps ? v._eps.length + ' tập · ' : ''}${mDate(v.upd || v.at)}`)}</div>
+    <div class="sub">${extraSub || (v._eps && h && !h.del ? `${icon('play', 'fill sm')} Đang xem tập ${v.ep}/${v._eps.length}` : `${showFolder ? icon('folder', 'sm') + ' ' + esc(mLast(v.f)) + ' · ' : ''}${v._eps ? v._eps.length + ' tập · ' : ''}${mFilmDay(v)}`)}</div>
   </a>`;
 }
 function mAlbumCardHtml(b, showFolder, extraSub = '') {
@@ -1922,7 +1924,7 @@ function mAgo(sec) {
 }
 function mWatchCard(v) {
   const src = v.f.split('/')[0], L = (o) => esc('#/video?' + new URLSearchParams({ f: src, ...o }));
-  const top = [v.views ? `${mCompact(v.views)} lượt xem` : '', v.likes ? `${mCompact(v.likes)} lượt thích` : '', (v.upd || v.at) ? `Cập nhật ${mAgo(v.upd || v.at)}` : '', v.dur ? mDur(v.dur) : '']
+  const top = [v.views ? `${mCompact(v.views)} lượt xem` : '', v.likes ? `${mCompact(v.likes)} lượt thích` : '', v.yr ? (v.year ? `Năm ${v.year}` : '') : (v.upd || v.at) ? `Cập nhật ${mAgo(v.upd || v.at)}` : '', v.dur ? mDur(v.dur) : '']
     .filter(Boolean).join(' • ');
   const links = (arr) => [].concat(arr || []).map((x) => `<a href="${L({ q: x })}">${esc(capName(x))}</a>`).join('');
   const field = (label, body) => body ? `<div class="vc-f"><div class="vc-h">${label}</div><div class="vc-v">${body}</div></div>` : '';

@@ -688,10 +688,10 @@ def git_sync():
         _git_lock.release()
         return {'ok': False, 'err': 'Tiến trình khác đang đồng bộ git, chờ chút.'}
     try:
-        # Lệnh git bị Android tắt ngang để sót index.lock ⇒ mọi lần reset sau đều hỏng (lỗi thật 2026-12-25). Lệnh git tối đa 180s
-        # ⇒ khoá cũ hơn 10 phút là khoá sót.
+        # Lệnh git bị Android tắt ngang để sót index.lock ⇒ mọi lần reset sau đều hỏng (lỗi thật 2026-12-25). Lệnh git tối đa 600s
+        # (reset tải danh mục mới, 12 MB từng quá 180s — 2026-12-26) ⇒ khoá cũ hơn 15 phút là khoá sót.
         lock = os.path.join(_repo(), '.git', 'index.lock')
-        if os.path.exists(lock) and time.time() - os.path.getmtime(lock) > 600:
+        if os.path.exists(lock) and time.time() - os.path.getmtime(lock) > 900:
             os.remove(lock)
             print('[media] Gỡ .git/index.lock sót')
         old = _git('rev-parse', 'HEAD').stdout.strip()
@@ -709,7 +709,7 @@ def git_sync():
             mine = [c for c in mine if _git('merge-base', '--is-ancestor', c, 'origin/main').returncode]
         if mine:
             _git('branch', '-f', 'kho-local', 'HEAD')  # giữ chỗ để quay lại nếu ghép lỗi
-        r = _git('reset', '-q', '--hard', 'origin/main')
+        r = _git('reset', '-q', '--hard', 'origin/main', timeout=600)
         if r.returncode:  # trước không kiểm ⇒ kẹt ở bản cũ mà vẫn báo ok (lỗi thật 2026-12-25)
             return {'ok': False, 'pending': len(mine), 'err': 'git reset lỗi: ' + (r.stderr or r.stdout).strip()[:300]}
         _git('clean', '-qfd', '-e', '/Media/sub/')  # giữ phụ đề máy này tự làm (chưa có trên GitHub) — trước đây mỗi lần cập nhật là mất sạch
