@@ -1166,11 +1166,12 @@ const subFix = (t) => (typeof sayShow === 'function' ? sayShow(t) : t);
 // (reader.js TTS_FETCH: server /tts hoặc trạm Cloudflare — có CORS) ⇒ blob ⇒ <audio> giữ cao độ khi đọc nhanh.
 // Câu dài hơn thời gian hiện ⇒ tự đọc nhanh lên (≤ 2x); câu mới tới ⇒ cắt câu cũ; đang đọc ⇒ phim nhỏ tiếng 30%.
 const subTtsOn = () => localStorage.getItem('m-subtts') === '1';
-// Tốc độ nền người dùng chọn ở menu ⋯ (2026-12-16): câu nào cũng đọc ít nhất chừng này, câu dài tự nhanh thêm tới SUB_RATE_MAX
-const SUB_RATES = [1, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7], SUB_RATE_DEF = 1.4, SUB_RATE_MAX = 1.7;
+// Tốc độ nền người dùng chọn ở menu ⋯ (2026-12-16): câu nào cũng đọc ít nhất chừng này, câu dài tự nhanh thêm tới subRateMax()
+const SUB_RATES = [1, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.25, 2.5], SUB_RATE_DEF = 1.4;
 // Đồng bộ mọi máy qua hist "set:subrate" (anh Thai 2026-12-18: chỉnh ở máy này, máy kia cũng đổi); chưa chọn ⇒ SUB_RATE_DEF
 // (bỏ bản cũ localStorage 'm-subrate' — mỗi máy 1 giá trị, không theo được mặc định mới)
 const subRate = () => { const r = +histGet('set:subrate')?.v; return SUB_RATES.includes(r) ? r : SUB_RATE_DEF; };
+const subRateMax = () => Math.max(1.7, subRate());   // tự nhanh thêm tối đa 1.7x; chọn nền cao hơn (tới 2.5x, anh Thai 2026-12-26) ⇒ theo mức đã chọn
 (() => {
   const sel = document.getElementById('subRateSel');
   if (!sel) return;
@@ -1186,7 +1187,7 @@ const subRate = () => { const r = +histGet('set:subrate')?.v; return SUB_RATES.i
 // 1 bộ đọc cho mỗi video, nghe MỌI track (file + trực tiếp) (2026-12-12, sửa "khựng" trên điện thoại):
 // - câu mới tới khi câu cũ chưa đọc xong ⇒ KHÔNG cắt ngang (nghe giật cục): đọc nhanh dần câu cũ cho xong rồi đọc câu mới
 //   (giữ tối đa 3 câu chờ, đọc nối 1 hơi; quá hạn thì bỏ, khỏi dồn ứ)
-// - tốc độ tính theo ĐỘ DÀI THẬT của file tiếng / thời gian câu còn hiện, tối đa 1.7x (nhanh hơn nữa điện thoại méo tiếng)
+// - tốc độ tính theo ĐỘ DÀI THẬT của file tiếng / thời gian câu còn hiện, tối đa 1.7x hoặc mức nền đã chọn (nhanh hơn nữa điện thoại méo tiếng)
 // - tải trước câu sắp tới (10s tới) của file phụ đề ⇒ tới câu là đọc ngay; cùng câu vừa đọc trong 8s ⇒ không đọc lại
 // iPhone: 1 loa chỉ được tự phát nếu đã từng play() TRONG LÚC người dùng chạm (reader.js unlockPool) ⇒ trước đây mỗi câu 1 loa
 // mới ⇒ iPhone chặn ⇒ "đọc 3–4 câu rồi kẹt". Giờ dùng 1 loa duy nhất cho mọi câu / mọi phim, mở khoá ở lần chạm đầu tiên
@@ -1273,7 +1274,7 @@ function mSubTts(vid, tracks) {
     a.onloadedmetadata = null;
     if (my !== tok || vid.paused || stale(c)) return done(my);
     const left = (c.live ? 2.5 : c.endTime - vid.currentTime + 0.4) / (next.length ? 1.25 : 1);   // câu còn hiện bao lâu; còn câu chờ ⇒ nhanh hơn
-    a.playbackRate = isFinite(a.duration) && a.duration > 0 ? Math.min(SUB_RATE_MAX, Math.max(subRate(), a.duration / Math.max(0.8, left))) : Math.max(1.2, subRate());
+    a.playbackRate = isFinite(a.duration) && a.duration > 0 ? Math.min(subRateMax(), Math.max(subRate(), a.duration / Math.max(0.8, left))) : Math.max(1.2, subRate());
     a.onended = () => done(my);
     a.onerror = () => done(my);
     loading = false;
@@ -1319,7 +1320,7 @@ function mSubTts(vid, tracks) {
     if (loading || (au && !au.ended)) {   // đang đọc / đang tải câu trước ⇒ KHÔNG cắt: đọc nhanh lên cho xong, câu này chờ
       next.push(c);
       if (next.length > 3) next.shift();
-      if (au) au.playbackRate = Math.min(SUB_RATE_MAX, au.playbackRate * 1.25);
+      if (au) au.playbackRate = Math.min(subRateMax(), au.playbackRate * 1.25);
       get(text(c)).catch(() => {});
     } else play(c);
   }
