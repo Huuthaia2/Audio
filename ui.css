@@ -353,6 +353,7 @@ html.a-playing .arow.cur[data-uid] .acover .eq { display: flex; }
 .fav.on .heart .i { fill: var(--accent); stroke: var(--accent); }
 .fav.on.icon-btn { border-color: var(--accent); color: var(--accent); }
 .fav.inline { flex: none; background: none; border: 0; font-size: 20px; padding: 0 4px; color: var(--muted); display: grid; place-items: center; }
+.fav.inline .i { width: 17px; height: 17px; }   /* anh Thai 2026-12-26: icon hàng truyện nhỏ còn ~80%, tim cân với icon Tóm tắt 15px */
 @media (hover: hover) { .fav.inline:hover { color: var(--accent); } }
 .empty small { font-size: 12px; }
 
@@ -386,9 +387,9 @@ html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 @media (hover: none) {
   /* Vùng chạm tối thiểu ~40px (trước: nút Tóm tắt 30x18, ♡ 31x23, ✕ 30x30, tag 30px...) */
   .icon-btn.round { width: 40px; height: 40px; }
-  .arow .abadge { min-width: 40px; min-height: 40px; justify-content: center; border-color: transparent; }
-  .arow .abadge .i { width: 18px; height: 18px; }
-  .fav.inline { width: 40px; height: 40px; padding: 0; }
+  .arow .abadge { min-width: 34px; min-height: 40px; padding: 2px 0; justify-content: center; border-color: transparent; }
+  .arow .abadge .i { width: 15px; height: 15px; }
+  .fav.inline { width: 34px; height: 40px; padding: 0; }
   .hcard .rm { width: 40px; height: 40px; }
   .tag, .tab { padding: 8px 14px; }
   .chip { padding: 9px 16px; }
