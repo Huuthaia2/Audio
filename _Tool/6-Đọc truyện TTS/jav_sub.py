@@ -23,7 +23,7 @@ import requests
 import gweb
 import media_proxy as mp
 
-JAV_SRCS = {'javcc'}          # nguồn chỉ có phim JAV ⇒ tìm phụ đề theo mã
+JAV_SRCS = {'javcc', 'javhdnow'}  # nguồn chỉ có phim JAV ⇒ tìm phụ đề theo mã
 SC = 'https://www.subtitlecat.com/'
 CH, PREV = 40, 4              # câu mỗi lần dịch, câu trước gửi kèm lấy mạch
 MAX_JOBS = 2

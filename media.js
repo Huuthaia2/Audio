@@ -71,7 +71,7 @@ const M_SORTS = {
 // Cặp sắp xếp ngược chiều gộp thành 1 nút (anh Thai 2026-12-17: ảnh): nút hiện chiều đang chọn, bấm lần nữa ⇒ đảo chiều
 const M_SORT_PAIR = { img: { new: 'old', many: 'few' }, video: { new: 'old', long: 'short' } };
 const M_PER = { video: 24, img: 30 };
-const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai', javcc: 'JavCC' };
+const SRC_NAME = { inwporn: 'inwporn', hentaivietsub: 'hentaivietsub', hentaivs: 'HentaiVS', pat: 'pat', x1hub: 'x1hub', taiav: 'taiav', vinahentai: 'vinahentai', buondua: 'BuonDua', twitter: 'Twitter', ehentai: 'E-Hentai', javcc: 'JavCC', javhdnow: 'JavHDNow' };
 
 // ---- Tiện ích (giống app.js Local Cinema) ----
 const mNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -354,7 +354,8 @@ const mDedupOn = (kind) => (kind === 'img' || kind === 'video') && lsGet('mv-ded
 // Video JAV (javcc, anh Thai 2026-12-24): cùng mã phim nhiều bản (SOE-503-RM / SOE-503 / SOE-503-SUB) ⇒ chỉ hiện 1 bản,
 // ưu tiên RM (giảm khảm) ⇒ bản thường ⇒ SUB (phụ đề Anh cứng — phụ đề Việt làm từ subtitlecat theo mã nên bản nào cũng có).
 // Mã + hậu tố lấy từ chữ đầu của tên (= đuôi link trang javcc.me/soe-503-rm). Cùng hạng ⇒ bản thêm sau cùng. Tắt bằng ô "Gộp bản trùng".
-const M_JAV_SRC = new Set(['javcc']);
+// javhdnow (2026-12-26): nguồn riêng ⇒ chỉ gộp trùng trong cùng nguồn, không ẩn phim của nguồn kia.
+const M_JAV_SRC = new Set(['javcc', 'javhdnow']);
 function mJavDup(list) {
   // đuôi link: soe-503 / soe-503-rm / -sub / -us / -un (đếm 2026-12-24: 5455 / 3686 / 1205 / 69 / 4); mã lạ (t28-498, start-285v)
   // ⇒ bỏ hậu tố đã biết, phần còn lại là mã. us / un (chưa rõ nghĩa) xếp sau bản thường, trước SUB
@@ -367,7 +368,7 @@ function mJavDup(list) {
     const slug = (v.page ? String(v.page).replace(/\/+$/, '').split('/').pop() : String(v.title || '').trim().split(/[\s[(【]/)[0]).toLowerCase();
     const m = /^(.+?)(?:-(rm|sub|us|un))?$/.exec(slug);
     if (!m || !/\d/.test(m[1])) continue;
-    const k = m[1].replace(/-/g, '');   // trang ghi lẫn có / không gạch (soe503 / soe-503, t-38002 / t38-002)
+    const k = v.src + ':' + m[1].replace(/-/g, '');   // trang ghi lẫn có / không gạch (soe503 / soe-503, t-38002 / t38-002)
     (groups.get(k) || groups.set(k, []).get(k)).push({ v, r: rank[m[2] || ''] });
   }
   for (const g of groups.values()) {
@@ -684,7 +685,7 @@ function mFolderCardHtml(kind, p) {
 // khối thẻ thư mục; danh sách hiện thẳng mọi bộ (dưới thẻ có tên người mẫu) + ô chọn "Người mẫu" trên thanh công cụ.
 // Chỉ BuonDua (anh Thai chốt) — E-Hentai và thư mục khác vẫn hiện thẻ thư mục như cũ.
 // JavCC (2026-12-24): như vậy với diễn viên (video).
-const M_PICK = { BuonDua: 'Người mẫu', JavCC: 'Diễn viên' };
+const M_PICK = { BuonDua: 'Người mẫu', JavCC: 'Diễn viên', JavHDNow: 'Diễn viên' };
 const mFoldersHtml = (kind, f, subs) => M_PICK[f] ? ''
   : `<h2 class="section-h">Thư mục (${subs.length})</h2><div class="folders">${subs.map((p) => mFolderCardHtml(kind, p)).join('')}</div>`;
 // Nút "Người mẫu" (đầu hàng sắp xếp, anh Thai chọn chỗ này) ⇒ BuonDua?mode=model: lưới thẻ MỖI NGƯỜI MẪU 1 THẺ
@@ -716,7 +717,7 @@ function mModelCovers(kind, par) { // thư mục người mẫu ⇒ bìa vài b�
 // 4 người bên đó không có ảnh (Akiho Yoshizawa, Anri Okita, Moa Maeda, Suzu Mitake) ⇒ giữ ảnh gfriends. Hikari Hime: chưa rõ là ai ⇒ bìa phim.
 // Diễn viên mới: thêm file ảnh + tên ở đây; thay ảnh cũ ⇒ tăng ?v= ở mAvatar.
 const M_AVATAR = new Set(["Ai Hongo","Ai Sayama","Ai Uehara","Aika Yumeno","Aimi Yoshikawa","Akari Aramura","Aki Sasaki","Akiho Yoshizawa","Alice Kisaki","Ameri Ichinose","Amiri Saitou","An Mitsumi","Anri Okita","Aoi Ichino","Aoi Kururugi","Arisu Nanase","Asahi Mizuno","Asuna Kawai","Ayane Sezaki","Azu Amatsuki","Azusa Nagasawa","Eimi Fukada","Emi Nishino","Emily Yuuhina","Futaba Kurimiya","Hibiki Otsuki","Hikari Kisaki","Hime Hayasaka","Hinako Mori","Hizuki Rui","Honoka Ashina","Honoka Mihara","Honoka Yonekura","Ichika Matsumoto","Jun Aizawa","Jun Kakei","Jun Kasui","Kaho Yukishiro","Kana Momonogi","Karen Yuzuriha","Kirara Asuka","Konan Koyoi","Konomi Yoshinaga","Leona Kirishima","Mami Mashiro","Marks Melody","Maron Natsuki","Mayu Suzuki","Mayuki Itou","Meguri","Mei Itsukaichi","Mei Satsuki","Meisa Kawakita","Mia Kamiki","Michiru Sakura","Miku Ohashi","Mina Kitano","Minami Aizawa","Minami Sawakita","Mion Sonoda","Mirei Shinonome","Miru","Miru Sakamichi","Miu Shiromine","Miyu Otori","Moa Maeda","Moe Amatsuka","Moka Haruhi","Momo Sakura","Momoka Nishina","Monami Takarada","Nami Kuroki","Nao Jinguuji","Nao Satsuki","Nao Wakana","Nao Yuuri","Nene Tanaka","Niko Kawagoe","Non Ohana","Nozomi Ishihara","Rea Maruishi","Rei Kamiki","Reiko Kobayakawa","Remu Suzumori","Reona Tomiyasu","Riho Fujimori","Rikka Ono","Rin Hachimitsu","Rina Ishihara","Rio Nagarekawa","Riri Nanatsumori","Ryo Ayumi","Saeko Matsushita","Saika Kawakita","Sakura Kirishima","Sakura Miura","Sana Matsunaga","Sarina Momonaga","Sayuri Hayama","Shoko Takahashi","Shouko Akiyama","Shuri Yamamoto","Suzu Mitake","Suzume Mino","Touka Rinne","Tsubaki Sannomiya","Tsubasa Amami","Tsukasa Aoi","Tsumugi Akari","Ururu Jun","Yua Mikami","Yui Azusa","Yui Hatano","Yuika Onosaka","Yuka Murakami","Yuki Makimotochi","Yuma Sano","Yume Nikaidou","Yuuka Niizuma","Yuuko Ono"]);
-const mAvatar = (p) => (p.split('/')[0] === SRC_NAME.javcc && M_AVATAR.has(mLast(p)) ? `icons/jav/${mLast(p).replace(/ /g, '_')}.webp?v=2` : '');
+const mAvatar = (p) => ([SRC_NAME.javcc, SRC_NAME.javhdnow].includes(p.split('/')[0]) && M_AVATAR.has(mLast(p)) ? `icons/jav/${mLast(p).replace(/ /g, '_')}.webp?v=2` : '');
 function mModelCardHtml(kind, p, alts) {
   const n = M.data[kind].tree.get(p), cov = n.cover, av = mAvatar(p);
   // avatar lỗi (DMM đổi / mạng) ⇒ data-alt thử bìa phim như cũ
@@ -2064,7 +2065,7 @@ async function mRenderWatch(id, root, lite, load) {
   const vid = v.frame && !fsrc ? null : M.hp.video, alive = () => box.isConnected && M.vid === vid;
   if (vid) {
     M.vid = vid; M.vidId = id; M.vidSaved = null; M.vidMoved = false;
-    mLoadSub(id, vid, v.frame ? { lens: false } : {});
+    mLoadSub(id, vid, M_JAV_SRC.has(v.src) ? { lens: false } : {});
   }
   const fillSide = () => {
     if (!alive()) return;
