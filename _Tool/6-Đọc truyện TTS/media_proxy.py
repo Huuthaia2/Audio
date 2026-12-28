@@ -151,6 +151,11 @@ def _child(*args, env=None):
 _OFF = 1 << 40  # vị trí 1 mục = số thứ tự file * _OFF + byte đầu dòng (1 số nguyên, nhẹ hơn tuple)
 
 
+# Nguồn ẩn khỏi web + không quét hẹn giờ (anh Thai chốt 2026-12-28). Dữ liệu vẫn giữ (javhdnow tra ngày phát hành trong javcc.jsonl),
+# link cũ / lịch sử vẫn mở được; muốn hiện lại ⇒ bỏ tên khỏi đây
+HIDE_SRCS = {'javcc', 'xnhauvn'}
+
+
 def _build_index(kind, files):
     """Đọc mọi .jsonl ⇒ vị trí từng mục + 2 body danh sách đã nén. Chỉ giữ bản gọn của mỗi mục, không giữ bình luận / mô tả."""
     slim, loc = {}, {}
@@ -177,7 +182,7 @@ def _build_index(kind, files):
     if kind == 'img':
         _fill_vids(slim)
     # dead: phim nguồn đã chết (src_pornavhd.py check) ⇒ không đưa vào danh sách web; loc vẫn có nên mở link cũ vẫn tìm ra mục
-    lst = [d for d in slim.values() if not d.get('dead')]
+    lst = [d for d in slim.values() if not d.get('dead') and d.get('src') not in HIDE_SRCS]
     out = {'loc': loc}
     for n, data in (('', lst), ('2', _columns(lst))):
         raw = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
@@ -928,7 +933,7 @@ def add_status(frm):
 SCHED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_sched.json')  # riêng từng máy, không git
 # e-hentai quét được từ 2026-12-20 (link danh sách dán ở "Thêm tay" được nhớ + kiểm tra bản mới hơn) ⇒ không bỏ nguồn nào
 # javcc: tự quét diễn viên đã lưu để lấy phim mới (anh Thai chốt 2026-12-25). javhdporn cần Playwright ⇒ chỉ quét trên PC
-SCHED_SKIP = {'javhdporn'}
+SCHED_SKIP = {'javhdporn'} | HIDE_SRCS
 FULL_SRCS = ('buondua', 'huangguoai', 'javcc', 'taiav', 'viet69', 'xnhauvn')  # nguồn có phân biệt quét nhanh / đầy đủ (mc.full_scan)
 
 
@@ -1039,7 +1044,7 @@ def _full_due(c):
     Trước quét đầy đủ mọi nguồn vào Chủ nhật ⇒ hơn 2 tiếng, A10 cạn RAM, Android tắt cả Termux (lỗi thật 2026-12-27)."""
     old = time.strftime('%Y-%m-%d', time.localtime(time.time() - 7 * 86400))
     done = c.get('fulls') or {}
-    due = [s for s in FULL_SRCS if s in c['on'] and done.get(s, '') <= old]
+    due = [s for s in FULL_SRCS if s in c['on'] and s not in SCHED_SKIP and done.get(s, '') <= old]
     return {min(due, key=lambda s: done.get(s, ''))} if due else set()
 
 
