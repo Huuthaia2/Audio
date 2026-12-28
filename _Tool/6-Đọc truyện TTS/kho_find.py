@@ -43,7 +43,7 @@ def _files(kind):
 
 
 def _sig(kind):
-    return json.dumps([(os.path.basename(f), int(os.path.getmtime(f)), os.path.getsize(f)) for f in _files(kind) if os.path.exists(f)])
+    return json.dumps(sorted(media_proxy.HIDE_SRCS) + [(os.path.basename(f), int(os.path.getmtime(f)), os.path.getsize(f)) for f in _files(kind) if os.path.exists(f)])
 
 
 def _items(kind):
@@ -64,7 +64,7 @@ def _items(kind):
                 except (ValueError, KeyError, TypeError):
                     continue
                 seen.pop(iid, None)
-                if it.get('_del'):
+                if it.get('_del') or it.get('src') in media_proxy.HIDE_SRCS:
                     continue
                 ex = [it.get('src'), it.get('folder'), it.get('series')]
                 for k in ('authors', 'translators', 'studio'):
