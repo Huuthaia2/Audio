@@ -4,7 +4,7 @@
 
     GitHub Audio  ──>  ~/kho/web     (index.html, *.js, *.css, *.json ở gốc repo, icons/, vendor/, Truyện/)
                        ~/kho/server  (*.py của _Tool/6-Đọc truyện TTS)
-                       ~/kho/start.sh
+                       ~/kho/start.sh, ~/kho/canh_server.sh
                        ~/kho/repo/Media (git_sync như cũ)
     GitHub Python ──>  ~/kho/_media_link (*.py của _media_link)
 
@@ -161,8 +161,8 @@ def _local(key, path):
         rest = path[len(TOOL):]
         if '/' not in rest and rest.endswith('.py'):
             return os.path.join(SERVER, rest)
-        if rest == 'android/start.sh':
-            return os.path.join(K, 'start.sh')
+        if rest in ('android/start.sh', 'android/canh_server.sh'):
+            return os.path.join(K, rest[8:])
     return None
 
 

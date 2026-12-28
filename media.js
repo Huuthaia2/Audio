@@ -84,6 +84,8 @@ const mByName = (arr) => { let s = M_SORTED.get(arr); if (!s) M_SORTED.set(arr, 
 // HentaiVS (2026-12-17): nguồn không có mã bộ, chỉ có tên bộ (series) + ep ⇒ lấy tên bộ làm mã (bỏ hoa thường, khoảng trắng,
 // gạch nối, dấu !; mã hoá vì nằm trong thuộc tính HTML / khoá hist). Bộ chỉ có 1 tập ⇒ vẫn hiện như video thường.
 const M_SERIES_SRC = new Set(['hentaivs']);
+// hentaivs đổi tên miền (2026-12-28): danh mục giữ link .org (id tính từ link), lúc mở trang nguồn đổi sang .cam
+const mPage = (u) => u && u.replace('://hentaivs.org/', '://hentaivs.cam/');
 function mDramaFill(v) {
   if (v.drama || !v.series || !M_SERIES_SRC.has(v.src)) return;
   v.drama = encodeURIComponent(v.series.toLowerCase().replace(/[\s\-_!]+/g, ' ').trim());
@@ -266,6 +268,7 @@ function mLoad(kind) {
     }
     const list = mUncol(JSON.parse(txt));
     for (const v of list) {
+      if (v.src === 'hentaivs') v.page = mPage(v.page);
       if (v.folder) v.folder = M_DIR_ALIAS[v.src]?.[v.folder] || v.folder;
       v.f0 = [SRC_NAME[v.src] || v.src, v.folder].filter(Boolean).join('/');
       if (v.upd != null) v.upd = mSec(v.upd);
@@ -1960,6 +1963,7 @@ function mComments(v) {
 // Mở thẳng trang xem khi CHƯA có danh sách (mở link / tải lại trang): danh sách video vài MB, qua Wi-Fi điện thoại
 // mất 10–20s (đo 2026-12-12) ⇒ lấy riêng phim này (/media/item, ~1 KB) phát ngay; tập / liên quan điền khi danh sách về.
 function mLiteItem(j) {
+  if (j.src === 'hentaivs') j.page = mPage(j.page);
   j.f0 = [SRC_NAME[j.src] || j.src, j.folder].filter(Boolean).join('/');
   const o = histGet('mf:' + j.id);
   j.f = o && o.f && o.f.split('/')[0] === j.f0.split('/')[0] ? o.f : j.f0;

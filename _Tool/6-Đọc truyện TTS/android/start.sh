@@ -5,6 +5,10 @@
 # Web + truyện + code server: PC đẩy thẳng sang ~/kho/web, ~/kho/server bằng adb (android/day_len_dien_thoai.py), KHÔNG qua git.
 # Media: vẫn đồng bộ git (ở xa PC vẫn kéo được link mới + đẩy link thêm trên điện thoại).
 termux-wake-lock 2>/dev/null   # giữ chạy khi tắt màn hình (thông báo Termux hiện "wake lock held")
+# Canh server: Android giết Termux ⇒ bộ hẹn giờ của Android gọi canh_server.sh bật lại (cần app Termux:API). 900000 ms = mức nhỏ nhất
+rm -f "$HOME/kho/.tat"
+command -v termux-job-scheduler >/dev/null && (timeout 20 termux-job-scheduler --job-id 9999 --script "$HOME/kho/canh_server.sh" \
+  --period-ms 900000 --persisted true --network none --battery-not-low false >/dev/null 2>&1 9>&- &)
 # Server lần trước còn sống (script bị ngắt trước dòng pkill cuối file) ⇒ tunnel.py dùng lại bản CŨ ⇒ tắt trước
 pkill -f story_server.py 2>/dev/null && sleep 1
 
@@ -34,6 +38,6 @@ if [ -f "$HOME/kho/web/index.html" ]; then WEB=(KHO_WEB_DIR="$HOME/kho/web")
 else echo "[!] Chưa có web (~/kho/web) — trên PC chạy android/day_len_dien_thoai.py để đẩy sang."; fi
 
 export KHO_MEDIA_DIR="$MEDIA" KHO_LINK_DIR="$HOME/kho/_media_link" KHO_BIND=127.0.0.1 KHO_TAILSCALE=1 PYTHONIOENCODING=utf-8 "${WEB[@]}"
-cd "$HOME/kho/server" && python tunnel.py --no-tunnel
+cd "$HOME/kho/server" && python tunnel.py --no-tunnel && touch "$HOME/kho/.tat"   # Ctrl+C = anh tự tắt ⇒ canh_server.sh không bật lại
 pkill -f story_server.py 2>/dev/null
 termux-wake-unlock 2>/dev/null
