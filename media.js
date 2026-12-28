@@ -2342,7 +2342,7 @@ function mLeave() {
 }
 // Lịch sử máy khác vừa đồng bộ về ⇒ vẽ lại danh sách (không vẽ lại trang xem / trình đọc)
 // (khung lướt web / trang chờ mở chương: không vẽ lại — mất trang đang lướt)
-window.addEventListener('histchange', () => { mRefold(); if (!$('mediaView').hidden && !/\/(watch|view|manga|reels|browse|go)[/?]/.test(location.hash)) mRoute(); });
+window.addEventListener('histchange', (e) => { if (!histHas(e, false)) return; mRefold(); if (!$('mediaView').hidden && !/\/(watch|view|manga|reels|browse|go)[/?]/.test(location.hash)) mRoute(); });
 
 // =====================================================================
 // Dịch tiêu đề Video / Hình ảnh sang tiếng Việt (anh Thai 2026-12-07) — bật/tắt ở menu ⋯.

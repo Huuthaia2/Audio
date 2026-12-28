@@ -58,6 +58,7 @@ function histDel(uids) {
 function histPct(h, chapters) {
   if (!h) return 0;
   if (h.done) return 1;
+  if (h.pc != null) return h.pc; // trình nghe đã tính theo số chữ (savePos) ⇒ cùng số % với thanh đáy
   if (!chapters) return 0;
   return Math.min(1, ((h.ch || 0) + (h.n ? (h.i || 0) / h.n : 0)) / chapters);
 }
@@ -81,7 +82,7 @@ function histApplyMoves() {
     const h = hist[from];
     if (h && !h.del) {
       // uid mới đã có lịch sử (vd nghe trên máy khác sau khi đổi tên) ⇒ giữ bản đó, chỉ bỏ uid cũ
-      if (!histGet(to)) hist[to] = h.done && oldN ? { ...h, done: false, ch: oldN, i: 0, n: 0 } : h;
+      if (!histGet(to)) hist[to] = h.done && oldN ? { ...h, done: false, ch: oldN, i: 0, n: 0, pc: undefined } : h;
       hist[from] = { del: true, t };
       changed = true;
     }
@@ -98,18 +99,26 @@ onStoriesLoaded(histMoveFrom); // không tự tải stories.json (chỉ mode Tru
 
 function histMerge(remote) {
   let changed = false;
+  const keys = [], back = []; // back = truyện vừa bấm nghe lúc chưa đồng bộ mà máy kia đã nghe xa hơn ⇒ theo máy kia
   for (const [uid, r] of Object.entries(remote || {})) {
-    const l = hist[uid];
-    if (!l || (r.t || 0) > (l.t || 0)) { hist[uid] = r; changed = true; }
+    const l = hist[uid], w = sync.hold.get(uid);
+    const yields = w && l && (r.t || 0) > w.t && (r.t || 0) < (l.t || 0) && !r.del && l.t - w.at < HOLD_MS;
+    if (!l || (r.t || 0) > (l.t || 0) || yields) { hist[uid] = r; changed = true; keys.push(uid); if (yields) back.push(uid); }
   }
   // Máy khác chưa chuyển uid cũ ⇒ bản tải về có thể mang lại mục uid cũ
   if (changed && histApplyMoves()) syncSoon();
   if (changed) {
     lsSet('hist', JSON.stringify(hist));
-    window.dispatchEvent(new Event('histchange'));
+    window.dispatchEvent(new CustomEvent('histchange', { detail: { keys, back } }));
   }
   return changed;
 }
+// histchange chỉ gồm mục của truyện (uid / "fav:<uid>") hay chỉ gồm mục khác (video, ảnh, web...) ⇒ màn không liên quan khỏi vẽ lại.
+// Không có detail = không rõ ⇒ vẽ lại hết
+const histIsStory = (k) => !k.replace(/^fav:/, '').includes(':');
+const histHas = (e, story) => !e.detail || e.detail.keys.some((k) => histIsStory(k) === story);
+// Nhiều tab cùng máy: tab kia vừa lưu ⇒ gộp vào (mỗi tab giữ 1 bản hist trong bộ nhớ, không gộp thì đè nhau)
+addEventListener('storage', (e) => { if (e.key === 'hist' && e.newValue) { try { histMerge(JSON.parse(e.newValue)); } catch (_) {} } });
 
 // =====================================================================
 // Đồng bộ (2026-12-09): KHÔNG cần token. Gist chung (mã ghi sẵn — GitHub cho đọc Gist bí mật không cần token) giữ link
@@ -117,8 +126,16 @@ function histMerge(remote) {
 // trả bản chung, tự ghi lên Gist bằng token của nó. Server tắt ⇒ chỉ đọc Gist, thay đổi giữ trên máy, bật lại là đẩy tiếp.
 // =====================================================================
 const GIST_ID = '6b5a7dab10d46263338dd3c790004f72', GIST_OWNER = 'huuthaia2';
-const sync = { state: 'off', msg: '', dirty: false, busy: null, timer: null, gistAt: 0, base: {}, ctl: null, startAt: 0, hiddenAt: 0, woke: false, tries: 0, retryT: null };
+const sync = { state: 'off', msg: '', dirty: false, busy: null, timer: null, gistAt: 0, base: {}, ctl: null, startAt: 0, hiddenAt: 0, woke: false, tries: 0, retryT: null, rev: '', okAt: 0, hold: new Map() };
 // base = { khoá: t } bản server đã có (lần đồng bộ gần nhất) ⇒ biết mục nào server chưa có (histDelta)
+// rev = số bản của server lần đồng bộ gần nhất ⇒ server chỉ trả mục đổi từ đó (media_proxy.hist_sync), hỏi 15 giây / lần vẫn nhẹ.
+// hold = { uid: { t: giờ của vị trí trước khi bấm nghe, at: lúc bấm } }: bấm nghe khi CHƯA biết máy kia nghe tới đâu (vừa mở app,
+// mạng chậm) ⇒ chưa gửi vị trí truyện đó lên; lấy bản chung về, máy kia nghe sau mốc t ⇒ nhảy tới chỗ máy kia, không đè mất
+// (anh Thai 2026-12-28). Nghe quá HOLD_MS mà vẫn chưa nối được ⇒ coi máy này là mới nhất.
+const HOLD_MS = 90e3, SYNC_FRESH = 25e3;
+function histHold(uid) {
+  if (Date.now() - sync.okAt > SYNC_FRESH && !sync.hold.has(uid)) sync.hold.set(uid, { t: hist[uid]?.t || 0, at: Date.now() });
+}
 try { localStorage.removeItem('gistToken'); localStorage.removeItem('gistId'); } catch (e) {}
 
 // Đọc Gist không token: GitHub cho 60 lần / giờ / IP ⇒ tối đa 1 lần / phút
@@ -146,15 +163,17 @@ async function pullGist() {
 
 const histServer = () => (typeof mHistServer === 'function' ? mHistServer() : null);
 
-async function serverHist(keepalive = false, body = JSON.stringify(hist), signal = undefined) {
+// Trả { rev, hist: các mục đổi từ bản sync.rev }
+async function serverHist(keepalive, body, signal = undefined) {
   const r = histServer();
   if (!r) throw new Error('Server đang tắt');
   // text/plain ⇒ request "đơn giản", trình duyệt không hỏi preflight CORS
-  const res = await fetch(r.url.replace(/\/+$/, '') + '/media/hist?k=' + encodeURIComponent(r.key || ''), {
+  const res = await fetch(r.url.replace(/\/+$/, '') + '/media/hist?rev=' + encodeURIComponent(sync.rev || '0') + '&k=' + encodeURIComponent(r.key || ''), {
     method: 'POST', keepalive, cache: 'no-store', headers: { 'Content-Type': 'text/plain' }, body, signal,
   });
   if (!res.ok) throw new Error(`Server báo lỗi ${res.status}`);
-  return res.json();
+  const j = await res.json();
+  return typeof j.rev === 'string' && j.hist ? j : { rev: '', hist: j }; // server bản cũ trả thẳng cả lịch sử
 }
 
 // Chỉ các mục server chưa có, mới nhất trước, tối đa ~60 KB: trình duyệt CHẶN request keepalive > 64 KB (lỗi thật 2026-12-23: cả
@@ -162,7 +181,7 @@ async function serverHist(keepalive = false, body = JSON.stringify(hist), signal
 function histDelta(max = 60000) {
   const out = {}, enc = new TextEncoder();
   let size = 2, all = true;
-  for (const [k, h] of Object.entries(hist).filter(([k, h]) => sync.base[k] !== (h.t || 0)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))) {
+  for (const [k, h] of Object.entries(hist).filter(([k, h]) => sync.base[k] !== (h.t || 0) && !sync.hold.has(k)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))) {
     const n = enc.encode(JSON.stringify(k) + JSON.stringify(h)).length + 2;
     if (size + n > max) { all = false; break; }
     size += n;
@@ -185,13 +204,23 @@ async function syncNow() {
     sync.startAt = Date.now();
     clearTimeout(sync.retryT);
     const send = async () => {
-      sync.dirty = false;
       const ctl = sync.ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000); // treo mạng ⇒ bỏ, không kẹt mọi lần sau
       try {
-        const r = await serverHist(false, undefined, ctl.signal);
-        sync.base = {};
-        histMarkSent(r);
-        histMerge(r);
+        // LẤY bản chung về trước (lần đầu gửi rỗng), rồi mới gửi mục server chưa có ⇒ vị trí cũ của máy này không đè máy kia
+        for (let i = 0; i < 4; i++) {
+          const first = !sync.okAt;
+          sync.dirty = false;
+          const { out, all } = first ? { out: {}, all: false } : histDelta(1e6);
+          if (i && !first && !Object.keys(out).length) break;
+          const r = await serverHist(false, JSON.stringify(out), ctl.signal);
+          sync.rev = r.rev;
+          histMarkSent(out);
+          histMarkSent(r.hist);
+          histMerge(r.hist);
+          sync.okAt = Date.now();
+          if (!sync.hold.size && all) break;
+          sync.hold.clear();
+        }
       } finally { clearTimeout(t); }
     };
     try {
@@ -216,10 +245,10 @@ async function syncNow() {
   return sync.busy;
 }
 // Hẹn đồng bộ. KHÔNG huỷ hẹn cũ khi có thay đổi mới (trước đây mỗi câu đọc xong lại huỷ ⇒ nghe liên tục thì không bao giờ
-// đẩy lên). Đang nghe ⇒ 60s / lần, không nghe ⇒ 8s. soon = true (vd vừa bấm dừng) ⇒ đẩy sau 3s.
+// đẩy lên). Đang nghe ⇒ 15s / lần, không nghe ⇒ 3s. soon = true (vd vừa bấm dừng) ⇒ đẩy sau 0,5s.
 function syncSoon(soon = false) {
   sync.dirty = true;
-  const delay = soon ? 3000 : (typeof playing !== 'undefined' && playing ? 60000 : 8000);
+  const delay = soon ? 500 : (typeof playing !== 'undefined' && playing ? 15000 : 3000);
   if (sync.timer && !soon) return;
   clearTimeout(sync.timer);
   sync.timer = setTimeout(() => { sync.timer = null; syncNow(); }, delay);
@@ -234,7 +263,7 @@ window.addEventListener('visibilitychange', () => {
     if (!sync.dirty || !histServer()) return;
     const { out, all } = histDelta();
     clearTimeout(sync.timer); sync.timer = null;
-    sync.dirty = !all;
+    sync.dirty = !all || sync.hold.size > 0;
     serverHist(true, JSON.stringify(out)).then(() => histMarkSent(out)).catch(() => { sync.dirty = true; });
   } else syncWake();
 });
@@ -250,6 +279,11 @@ async function syncWake() {
   return syncNow();
 }
 addEventListener('online', syncWake);
+// Đang mở màn hình ⇒ 15 giây hỏi server 1 lần: máy kia nghe tới đâu, máy này thấy tới đó mà không phải tải lại trang
+// (trước 2026-12-28 chỉ hỏi lúc mở / quay lại app). Đang lỗi / chưa có server ⇒ 60 giây
+setInterval(() => {
+  if (!document.hidden && !sync.busy && Date.now() - sync.startAt > (sync.state === 'ok' ? 14e3 : 60e3)) syncNow();
+}, 5000);
 addEventListener('pageshow', (e) => { if (e.persisted) syncWake(); });
 
 setSyncState('off');

@@ -232,17 +232,28 @@ function savePos(s, played = false) {
   const n = s.queue.length;
   const cp = { ...(h?.cp || {}) };
   if (n && played) cp[s.ch] = Math.max(cp[s.ch] || 0, Math.round((s.seg + 1) / n * 100));
-  histSet(s.story.uid, { ch: s.ch, i: s.seg, n, cp, ...(played ? { p: Date.now() } : {}) });
+  // pc = 0..1 cả truyện như thanh đáy (truyện còn tải dở thì chưa biết tổng ⇒ bỏ, histPct tự ước lượng)
+  histSet(s.story.uid, { ch: s.ch, i: s.seg, n, cp, pc: s.loading ? undefined : +storyPos(s).toFixed(4), ...(played ? { p: Date.now() } : {}) });
 }
 
 // Tải truyện theo luồng: có đủ chương cần mở (chương đang nghe dở, chưa có thì chương 1) ⇒ trả phiên NGAY (s.loading = true),
 // phần còn lại tải tiếp ở nền rồi gộp vào (finishLoad). Truyện 4 MB không phải chờ tải hết mới thấy chương đầu.
+// Mỗi truyện chỉ có 1 phiên: màn chi tiết + thanh đáy + danh sách cùng dùng ⇒ vị trí / nút phát luôn khớp. Trước 2026-12-28 mở
+// thẳng trang truyện ⇒ 2 nơi cùng tải ⇒ 2 phiên, mỗi nơi 1 vị trí.
+const sessBusy = new Map();
+function getSession(story) {
+  const uid = story.uid;
+  if (player?.story.uid === uid) return Promise.resolve(player);
+  if (view?.story.uid === uid) return Promise.resolve(view);
+  if (!sessBusy.has(uid)) sessBusy.set(uid, loadSession(story).finally(() => sessBusy.delete(uid)));
+  return sessBusy.get(uid);
+}
 async function loadSession(story) {
   const s = { story, chapters: [], ch: 0, queue: [], seg: 0, html: '', loading: false, audio: !!story.audio };
   if (!story.has_raw) return s;
-  const h = histGet(story.uid);
-  const want = h ? h.ch || 0 : 0;
+  const want = () => histGet(story.uid)?.ch || 0; // đọc lịch sử LÚC CẦN: máy khác có thể vừa đồng bộ về trong lúc tải
   const init = () => {
+    const h = histGet(story.uid);
     // Mở lại đúng chương + câu đã nghe dở (lịch sử chung các thiết bị)
     if (h) { s.ch = Math.min(h.ch || 0, s.chapters.length - 1); s.seg = h.i || 0; }
     buildChapter(s);
@@ -268,7 +279,7 @@ async function loadSession(story) {
       if (ready || text.length - checked < 150000 || nameChapterCount(story.uid)) return;
       checked = text.length;
       const chs = splitIntoChapters(text, story.uid);
-      if (chs.length > want + 2) {          // 2 chương cuối có thể chưa tải hết / còn đổi chỗ cắt ⇒ chỉ lấy các chương đã chắc
+      if (chs.length > want() + 2) {          // 2 chương cuối có thể chưa tải hết / còn đổi chỗ cắt ⇒ chỉ lấy các chương đã chắc
         s.chapters = chs.slice(0, -2);
         s.loading = true;
         init(); ready = true; resolve(s);
@@ -301,6 +312,8 @@ function finishLoad(s, full) {
     } else renderContent();
   }
   paintAll();
+  applyRemotePos(s); // máy khác nghe tới chương lúc nãy chưa tải tới
+  if (s.pendingPlay) { s.pendingPlay = false; if (!playing) startPlay(s); }
   // Đang nghe tới chương cuối của phần đã tải ⇒ đọc tiếp chương sau
   if (s.pendingNext) { s.pendingNext = false; if (s === player && s.ch + 1 < s.chapters.length) setChapter(s, s.ch + 1); }
 }
@@ -341,7 +354,7 @@ async function openReader(uid, mode) {
       try {
         const story = await storyByUid(uid);
         if (!story) throw new Error('Không tìm thấy truyện');
-        const s = await loadSession(story);
+        const s = await getSession(story);
         if (tk !== openToken) return;
         view = s;
       } catch (e) {
@@ -544,6 +557,7 @@ function renderReader() {
   box.addEventListener('touchstart', markUser, { passive: true });
   box.addEventListener('touchmove', markUser, { passive: true });
   box.addEventListener('wheel', markUser, { passive: true });
+  box.addEventListener('mousedown', markUser); // kéo thanh cuộn
   box.addEventListener('scroll', () => {
     if (Date.now() - userScrollT < 800 && followRead) setFollow(false);
     paintReadPos();
@@ -638,7 +652,7 @@ function toggleSection(sec) {
   if (sec.id === 'textSec' && !sec.classList.contains('closed')) {
     setFollow(true);
     window.scrollTo(0, fitReadBox());
-    paintView(true);
+    paintView('now');
   } else if (sec.id === 'textSec') window.scrollTo(0, 0); // gập khung đọc ⇒ cuộn về đầu, không thì ảnh bìa + nút nghe bị khuất
   updateFoldBtn();
 }
@@ -678,15 +692,24 @@ function setFollow(on) {
   followRead = on;
   if ($('followBtn')) $('followBtn').hidden = on;
 }
+// Phông chữ truyện chỉ tải khi khung chữ mở lần đầu ⇒ tải xong chữ giãn ra (cả nghìn px), câu đang nghe trôi khỏi khung ⇒ đặt lại
+// đúng câu. Đo bằng chiều cao khối chương vì iPhone không báo sự kiện tải xong phông
+const blockRO = new ResizeObserver((es) => {
+  let moved = false;
+  for (const { target: b } of es) { const h = b.offsetHeight; if (b._h && h && b._h !== h) moved = true; b._h = h; }
+  if (moved && followRead && !$('readView').hidden) paintView('now');
+});
+const watchBlocks = () => document.querySelectorAll('#storyContent .chap-block').forEach((b) => blockRO.observe(b));
 function followNow() {
   setFollow(true);
   const el = document.querySelector('#storyContent .seg.on');
-  if (el) scrollSegIntoBox(el);
+  if (el) scrollSegIntoBox(el); else renderContent(); // chương đang nghe chưa dựng trong khung
 }
 
 // Cuộn khung chữ (không cuộn trang) để câu đang đọc nằm giữa khung
 function scrollSegIntoBox(el, smooth = true) {
   const box = $('storyContent');
+  if (smooth) autoScrollUntil = Date.now() + 800;
   // Câu đầu chương ⇒ cuộn tới đầu khối chương (thấy dòng tên chương), không đặt giữa khung
   const blk = el.closest('.chap-block');
   if (blk && el.dataset.i === '0') return box.scrollTo({ top: blk.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
@@ -700,7 +723,9 @@ function scrollSegIntoBox(el, smooth = true) {
 // <section class="chap-block" data-ch>. Dựng sẵn chương đang đọc ±1, cuộn gần mép ⇒ nối thêm chương (giữ nguyên chỗ đang đọc).
 // - Chương ĐANG ĐỌC (view.ch, hàng đợi TTS) = khối data-ch = view.ch; câu tô sáng chỉ tìm trong khối đó.
 // - Chương ĐANG HIỆN = khối nằm ở mép trên khung ⇒ ô "Chương 3/21 · 40%", nút Trước / Sau CUỘN tới đầu chương trước / sau.
-// - Chưa nghe mà cuộn sang chương khác ⇒ chương đó thành chương đang đọc (bấm Nghe đọc từ câu đầu đang thấy).
+// - Truyện CHƯA NGHE bao giờ mà tự cuộn sang chương khác ⇒ chương đó thành chương đang đọc (bấm Nghe đọc từ câu đầu đang thấy).
+//   Đã nghe dở ⇒ cuộn chỉ để đọc, vị trí nghe giữ nguyên (anh Thai 2026-12-28: cuộn / mở khung chữ làm mất chỗ đang nghe);
+//   muốn nghe từ chỗ đang đọc ⇒ chạm 2 lần vào câu.
 // =====================================================================
 let win = { lo: 0, hi: -1 };        // khoảng chương đã dựng trong khung
 const EDGE = 1500;                  // còn < 1500px tới mép ⇒ nối thêm chương
@@ -727,6 +752,7 @@ function ensureRendered(k) {
     box.scrollTop = top + (box.scrollHeight - before);
     win.lo = k;
   }
+  watchBlocks();
 }
 // Chương đang hiện = khối chứa điểm ở 1/3 khung từ trên xuống (đang nghe, câu đọc nằm giữa khung ⇒ câu đầu chương vẫn
 // tính đúng chương mới, không báo "chương trước · 100%")
@@ -771,8 +797,8 @@ function paintReadPos() {
     el.textContent = `Chương ${v + 1}/${s.chapters.length}${s.loading ? '+' : ''} · ${pct}%`;
     $('navPrev').disabled = v === 0;
     $('navNext').disabled = v >= s.chapters.length - 1;
-    // Chưa nghe truyện này mà cuộn sang chương khác ⇒ chương đó thành chương đang đọc (không dựng lại khung)
-    if (v !== s.ch && !(player === s && playing)) {
+    // Chưa nghe truyện này bao giờ mà tự cuộn sang chương khác ⇒ chương đó thành chương đang đọc (không dựng lại khung)
+    if (v !== s.ch && !followRead && player !== s && !histGet(s.story.uid)) {
       s.ch = v; s.seg = 0;
       buildChapter(s);
       paintChapterInfo();
@@ -809,7 +835,9 @@ function renderContent() {
   win = { lo: Math.max(0, s.ch - 1), hi: Math.min(s.chapters.length - 1, s.ch + 1) };
   let h = '';
   for (let k = win.lo; k <= win.hi; k++) h += blockHtml(s, k);
+  blockRO.disconnect();
   box.innerHTML = h;
+  watchBlocks();
   setFollow(true);
   paintChapterInfo();
   paintView(false);
@@ -874,6 +902,7 @@ function setChapter(s, i) {
   s.ch = i;
   s.seg = 0;
   buildChapter(s);
+  sync.hold.delete(s.story.uid); // tự chọn chỗ nghe ⇒ không nhường vị trí máy kia
   savePos(s);
   if (s === view && !$('readView').hidden && $('storyContent')) {
     showChapter(i);  // khung liền mạch: cuộn tới đầu chương; trang đứng yên
@@ -885,6 +914,7 @@ function setChapter(s, i) {
 function seekTo(s, i) {
   if (!s || !s.queue.length) return;
   s.seg = Math.max(0, Math.min(s.queue.length - 1, i));
+  sync.hold.delete(s.story.uid);
   savePos(s);
   if (s === player && playing) { stopSegAudio(); playSeg(true); }
   else paintAll(true);
@@ -897,14 +927,14 @@ async function playStory(uid) {
   try {
     const story = (await STORIES).find((x) => x.uid === uid);
     if (!story || !story.has_raw) return showToast('Truyện này chỉ có tóm tắt');
-    startPlay(await loadSession(story));
+    startPlay(await getSession(story));
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 // Nút Nghe trên màn đọc: truyện này đang nghe ⇒ phát / dừng; truyện khác ⇒ chuyển sang nghe truyện này
 function viewTogglePlay() {
-  // Sắp bắt đầu nghe mà câu đang đọc không nằm trong khung (đã cuộn đi chỗ khác) ⇒ nghe từ câu đầu đang thấy
-  if (!(player === view && playing) && $('storyContent') && !$('textSec').classList.contains('closed')) {
+  // Truyện chưa nghe bao giờ, đang đọc dở trong khung ⇒ nghe từ câu đầu đang thấy. Đã nghe dở ⇒ như nút ở thanh đáy / lịch sử
+  if (player !== view && !histGet(view.story.uid) && $('storyContent') && !$('textSec').classList.contains('closed')) {
     const box = $('storyContent');
     const el = box.querySelector(`.chap-block[data-ch="${view.ch}"] .seg[data-i="${view.seg}"]`);
     const seen = el && el.offsetTop + el.offsetHeight > box.scrollTop && el.offsetTop < box.scrollTop + box.clientHeight;
@@ -1183,6 +1213,12 @@ function keepAliveStop() { if (keepAlive) keepAlive.pause(); }
 
 function startPlay(s) {
   if (!s || !s.queue.length) return;
+  // Máy khác nghe tới chương mà máy này chưa tải tới ⇒ chờ tải xong rồi phát, không phát chỗ cũ đè lên
+  if (s.loading && (histGet(s.story.uid)?.ch || 0) >= s.chapters.length) {
+    unlockPool(); s.pendingPlay = true; showToast('Đang tải tới chương đang nghe...');
+    return;
+  }
+  histHold(s.story.uid);
   // "Đã nghe xong" do app tự đánh (nghe hết câu cuối chương cuối); nghe lại truyện đó ⇒ thành "đang nghe" lại
   if (histGet(s.story.uid)?.done) histSet(s.story.uid, { done: false });
   if (player !== s) { pauseAudio(); player = s; }
@@ -1208,7 +1244,7 @@ function pauseAudio() {
   keepAliveStop();
   clearTimeout(earlyT);
   paintAll();
-  if (sync.dirty) syncSoon(true); // dừng nghe ⇒ đẩy vị trí lên Gist sau 3s (máy kia mở là thấy đúng chỗ)
+  if (sync.dirty) syncSoon(true); // dừng nghe ⇒ đẩy vị trí lên server ngay (máy kia mở là thấy đúng chỗ)
 }
 function togglePlay() { playing ? pauseAudio() : startPlay(player); }
 
@@ -1589,7 +1625,7 @@ function paintView(scroll, preview = null) {
   const el = els[0];
   if (el) {
     els.forEach((x) => x.classList.add('on'));
-    if (scroll && followRead && !document.querySelector('#textSec.closed')) scrollSegIntoBox(el);
+    if (scroll && followRead && !document.querySelector('#textSec.closed')) scrollSegIntoBox(el, scroll !== 'now');
   }
   const adIn = document.querySelector('#adPlayer input');
   if (!adIn.dataset.drag) { adIn.max = Math.max(0, n - 1); adIn.value = i; }
@@ -1897,20 +1933,22 @@ window.addEventListener('resize', updateFoldBtn);
 // Lần trước đang thu nhỏ ⇒ mở lên vẫn là icon.
 // =====================================================================
 async function restoreLastPlayed() {
-  if (player) return;
+  if (playing) return;
   // Đang ở Video / Hình ảnh / Web mà chưa tải danh sách truyện ⇒ thôi, khỏi kéo stories.json + chương truyện về.
   // route() (index.html) gọi lại hàm này khi vào màn Truyện.
   if (!storiesStarted() && typeof mIsRoute === 'function' && mIsRoute(location.hash)) return;
   const last = Object.entries(hist).filter(([k, h]) => h.p && !h.done && !h.del && !k.startsWith('fav:')).sort((a, b) => b[1].p - a[1].p)[0];
-  if (!last) return;
+  // Thanh đáy đang dừng ở truyện khác mà máy kia vừa nghe truyện này sau đó ⇒ đổi sang truyện vừa nghe
+  const was = player;
+  if (!last || (was && (was.story.uid === last[0] || last[1].p <= (hist[was.story.uid]?.p || 0)))) return;
   try {
     const story = (await STORIES).find((x) => x.uid === last[0]);
     if (!story || !story.has_raw) return;
-    const s = view && view.story.uid === story.uid ? view : await loadSession(story);
-    if (player || !s.queue.length) return;
+    const s = await getSession(story);
+    if (player !== was || playing || !s.queue.length) return;
     player = s;
     shownStory = story.uid;
-    barShow(barMini);
+    if ($('amini').hidden) barShow(barMini);
     paintAll();
   } catch (e) {}
 }
@@ -1918,20 +1956,28 @@ async function restoreLastPlayed() {
 
 // Lịch sử mới tải về từ máy khác ⇒ truyện ĐANG DỪNG trên máy này lấy vị trí mới (trước đây vẫn giữ vị trí cũ trong bộ nhớ:
 // bấm ▶ là đọc lại chỗ cũ rồi ghi đè vị trí mới của máy kia). Đang phát thì máy này là bản mới nhất ⇒ giữ nguyên.
-function applyRemotePos(s) {
-  if (!s || !s.chapters.length || (s === player && playing)) return;
+// force = vừa bấm nghe từ vị trí cũ thì bản mới của máy kia về (histMerge back) ⇒ đang phát cũng nhảy tới đó
+function applyRemotePos(s, force = false) {
+  if (!s || !s.chapters.length || (s === player && playing && !force)) return;
   const h = histGet(s.story.uid);
   if (!h) return;
+  if (s.loading && (h.ch || 0) >= s.chapters.length) { // chưa tải tới chương đó ⇒ finishLoad gọi lại
+    if (force) { pauseAudio(); s.pendingPlay = true; }
+    return;
+  }
   const ch = Math.min(h.ch || 0, s.chapters.length - 1);
   if (ch === s.ch && (h.i || 0) === s.seg) return;
   if (ch !== s.ch) { s.ch = ch; buildChapter(s); }
   s.seg = Math.min(h.i || 0, Math.max(0, s.queue.length - 1));
-  if (s === view && !$('readView').hidden) renderContent();
+  if (s === view && !$('readView').hidden) {
+    if (followRead) renderContent(); else paintChapterInfo(); // đang tự cuộn đọc chỗ khác ⇒ không giật khung
+  }
+  if (s === player && playing) { stopSegAudio(); playSeg(true); showToast('Nghe tiếp từ chỗ máy khác vừa nghe'); }
 }
-window.addEventListener('histchange', () => {
+window.addEventListener('histchange', (e) => {
   if (sayBuild()) sayRefresh(); // máy khác vừa thêm / sửa từ ⇒ đọc + hiện theo luôn
   paintSayList();
-  applyRemotePos(player);
+  applyRemotePos(player, !!player && !!e.detail?.back.includes(player.story.uid));
   if (view !== player) applyRemotePos(view);
   paintAll();
   restoreLastPlayed();

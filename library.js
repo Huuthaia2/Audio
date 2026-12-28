@@ -285,20 +285,22 @@ function rowHtml(s, extraSub = '') {
   const h = histGet(s.uid);
   const pct = histPct(h, chapters) * 100;
   const chW = s.audio ? 'tập' : 'chương'; // truyện audio (book18): mỗi chương là 1 tập
-  const info = h && !h.done ? `đang nghe ${chW} ${(h.ch || 0) + 1} · ` : '';
+  const info = h && !h.done ? hposText(s, h) : '';
   return `<div class="arow" data-uid="${esc(s.uid)}" data-mode="${s.has_raw ? 'raw' : 'sum'}">
     <button class="acover" style="--h:${coverHue(s)}" aria-label="Phát">${icon('headphones', 'ic-idle')}${icon('play', 'fill ic-play')}${icon('pause', 'fill ic-pause')}<span class="eq"><i></i><i></i><i></i></span></button>
     <div class="ainfo">
       <div class="title"><span class="tt" data-full="${esc(s.title)}">${esc(s.title)}</span>${newTag(s)}</div>
-      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))}${info ? ' · ' + info.slice(0, -3) : ''}`}</div>
+      <div class="sub">${extraSub || `${icon('folder', 'sm')} ${esc(rowTags(s))}<span class="hpos">${info ? ' · ' + info : ''}</span>`}</div>
     </div>
     <div class="aright">
       <div class="aact">${s.has_sum ? `<button class="abadge" data-sum="${esc(s.uid)}" title="Xem tóm tắt">${icon('fileText', 'sm')}<span>Tóm tắt</span></button>` : ''}${trungMap[s.uid]?.length ? `<button class="abadge" data-dup="${esc(s.uid)}" title="Xem truyện trùng">${icon('copy', 'sm')}<span>Trùng ${trungMap[s.uid].length}</span></button>` : ''}${favBtnHtml(s.uid, 'inline')}</div>
       <div class="astat"><span class="apart">${Math.max(1, chapters)} ${chW}</span><span>${fmtListen(s.size)}</span></div>
     </div>
-    ${pct ? `<span class="aprog" style="width:${pct}%"></span>` : ''}
+    <span class="aprog" style="width:${pct}%"></span>
   </div>`;
 }
+// "đang nghe chương 6 · 17%" — % lấy cùng nguồn với thanh đáy (histPct)
+const hposText = (s, h) => `đang nghe ${s.audio ? 'tập' : 'chương'} ${(h.ch || 0) + 1}${h.n ? ` · ${Math.round(histPct(h, storyChapters(s) || 1) * 100)}%` : ''}`;
 
 // 📁 trên hàng: truyện có nhiều tag ⇒ tag cụ thể lần lượt tới khi đủ ROW_TAG_MAX ký tự (anh Thai 2026-12-24: giới hạn theo số
 // ký tự thay vì cố định 2 tag — tag ngắn hiện được 3–4 cái, tag dài 1 cái); truyện chỉ có thể loại ⇒ thể loại.
@@ -390,6 +392,15 @@ function renderResume() {
 function libMarkPlaying() {
   const uid = typeof player !== 'undefined' && player ? player.story.uid : '';
   document.querySelectorAll('#libView .arow[data-uid], #histView .arow[data-uid]').forEach((r) => r.classList.toggle('cur', r.dataset.uid === uid));
+  // Hàng của truyện đang nghe: chương / % / vạch tiến độ chạy theo, không vẽ lại cả danh sách
+  const h = uid && histGet(uid);
+  if (!h || h.done) return;
+  document.querySelectorAll('#libView .arow.cur, #histView .arow.cur').forEach((r) => {
+    const s = player.story, p = r.querySelector('.hpos'), t = (r.closest('.hcard') ? '' : ' · ') + hposText(s, h);
+    if (p && p.textContent !== t) p.textContent = t;
+    const bar = r.querySelector('.aprog');
+    if (bar) bar.style.width = histPct(h, storyChapters(s)) * 100 + '%';
+  });
 }
 
 // =====================================================================
@@ -406,7 +417,7 @@ function dayLabel(ms) {
   return d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-async function renderHistory(params) {
+async function renderHistory(params, keep = false) { // keep = vẽ lại tại chỗ (máy khác vừa đồng bộ), không cuộn về đầu
   if (!(await ensureStories())) return;
   document.title = 'Lịch sử nghe – Kho Truyện';
   const tab = HIST_TABS[params.get('tab')] ? params.get('tab') : 'all';
@@ -426,7 +437,7 @@ async function renderHistory(params) {
   }
   const time = (ms) => new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
   const sub = (s, h) => `${icon('folder', 'sm')} ${esc(capName(s.category))} · `
-    + (h.done ? `${icon('check', 'sm')} Đã nghe xong` : `đang nghe chương ${(h.ch || 0) + 1}${h.n ? ` · ${Math.round(histPct(h, storyChapters(s) || 1) * 100)}%` : ''}`)
+    + (h.done ? `${icon('check', 'sm')} Đã nghe xong` : `<span class="hpos">${hposText(s, h)}</span>`)
     + ` · ${time(h.t)}`;
 
   $('histView').innerHTML = `
@@ -442,7 +453,7 @@ async function renderHistory(params) {
       : '<div class="empty">Chưa có lịch sử nghe.</div>'}
     <div class="pager" id="histPager">${pagerHtml(cur, pages)}</div>`;
   libMarkPlaying();
-  window.scrollTo(0, 0);
+  if (!keep) window.scrollTo(0, 0);
 
   const go = (n) => { location.hash = `#/history?tab=${tab}&page=${n}`; };
   $('histPager').onclick = (e) => { const b = e.target.closest('button[data-page]'); if (b && !b.disabled) go(+b.dataset.page); };
@@ -459,7 +470,7 @@ async function renderHistory(params) {
 // Trang yêu thích — #/favorites?s=<nguồn>&page=  (hàng nút nguồn như Yêu thích của Video / Ảnh, anh Thai 2026-12-23;
 // bỏ ♡ ngay trên trang: hàng vẫn còn để bấm lại hoàn tác, lần mở sau mới mất)
 // =====================================================================
-async function renderFavorites(params) {
+async function renderFavorites(params, keep = false) {
   if (!(await ensureStories())) return;
   document.title = 'Yêu thích – Kho Truyện';
   const all = favList().filter((uid) => byUid.has(uid)), cnt = new Map(); // nguồn ⇒ số truyện yêu thích
@@ -480,7 +491,7 @@ async function renderFavorites(params) {
       : `<div class="empty">Chưa có truyện yêu thích nào${src ? ' ở ' + esc(capName(src)) : ''}.<br><small>Bấm nút ♡ trên hàng truyện để thêm vào đây.</small></div>`}
     <div class="pager" id="histPager">${pagerHtml(cur, pages)}</div>`;
   libMarkPlaying();
-  window.scrollTo(0, 0);
+  if (!keep) window.scrollTo(0, 0);
   const go = (n) => { location.hash = link(src, n); };
   $('histPager').onclick = (e) => { const b = e.target.closest('button[data-page]'); if (b && !b.disabled) go(+b.dataset.page); };
   $('histPager').onsubmit = (e) => { e.preventDefault(); const v = parseInt(e.target.querySelector('input').value); if (v) go(v); };

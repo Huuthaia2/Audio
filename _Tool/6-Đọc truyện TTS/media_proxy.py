@@ -1135,7 +1135,9 @@ def start_sched():
 HIST_FILE = 'kho-truyen-history.json'
 HIST_PUSH = 20
 HIST_LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_hist.json')  # riêng từng máy, không git
-_hist = {'data': None, 'pulled': 0.0, 'timer': None}
+HIST_GAP = 45   # 2 lần ghi Gist cách nhau ít nhất chừng này (đang nghe ⇒ web gửi 15 giây / lần, mỗi lần ghi Gist ~100 KB)
+# rev / kr: số bản tăng dần + số bản lúc từng mục đổi ⇒ web gửi rev lần trước, server chỉ trả mục đổi từ đó (2026-12-28)
+_hist = {'data': None, 'pulled': 0.0, 'timer': None, 'pushed': 0.0, 'rev': 0, 'kr': {}, 'boot': format(int(time.time() * 1000), 'x')}
 _hist_lock = threading.Lock()
 
 
@@ -1162,6 +1164,10 @@ def _hist_merge(dst, src):
         if isinstance(v, dict) and (k not in dst or (v.get('t') or 0) > (dst[k].get('t') or 0)):
             dst[k] = v
             n += 1
+            if dst is _hist['data']:
+                _hist['kr'][k] = _hist['rev'] + 1
+    if n and dst is _hist['data']:
+        _hist['rev'] += 1
     return n
 
 
@@ -1169,9 +1175,14 @@ def _hist_push():
     cfg = _gist_cfg()
     with _hist_lock:
         _hist['timer'] = None
-        body = json.dumps(_hist['data'], ensure_ascii=False)
+        _hist['pushed'] = time.time()
     for _ in range(3):
         try:
+            g = _hist_pull(cfg)   # gộp bản đang có trên Gist trước khi ghi ⇒ không xoá mất mục server khác (PC / điện thoại) vừa ghi
+            with _hist_lock:
+                if _hist_merge(_hist['data'], g):
+                    _hist_save()
+                body = json.dumps(_hist['data'], ensure_ascii=False)
             _gist(cfg, 'PATCH', {'files': {HIST_FILE: {'content': body}}})
             return
         except Exception as e:
@@ -1181,6 +1192,7 @@ def _hist_push():
 
 
 def _hist_later(delay):
+    delay = max(delay, _hist['pushed'] + HIST_GAP - time.time())
     with _hist_lock:
         if not _hist['timer']:
             t = _hist['timer'] = threading.Timer(delay, _hist_push)
@@ -1221,8 +1233,9 @@ def _hist_pull_bg(cfg):
         _hist_later(HIST_PUSH)
 
 
-def hist_sync(remote):
-    """Gộp lịch sử máy gửi lên vào bản chung, trả bản chung (bytes JSON). Bản chung giữ trong RAM + file trên máy ⇒ trả NGAY;
+def hist_sync(remote, rev=None):
+    """Gộp lịch sử máy gửi lên vào bản chung, trả bản chung (bytes JSON). rev = số bản web đang có (web cũ không gửi ⇒ None)
+    ⇒ trả {rev, hist: các mục đổi từ bản đó}; rev lạ / server vừa bật lại ⇒ trả hết. Bản chung giữ trong RAM + file trên máy ⇒ trả NGAY;
     Gist đọc lại ở nền, tối đa 1 lần / phút (trước 2026-12-23 chờ GitHub rồi mới trả ⇒ mạng chậm là web hiện lịch sử cũ)."""
     cfg = _gist_cfg()
     if not cfg:
@@ -1242,7 +1255,13 @@ def hist_sync(remote):
         changed = _hist_merge(_hist['data'], remote)
         if changed:
             _hist_save()
-        out = json.dumps(_hist['data'], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        out = _hist['data']
+        if rev is not None:
+            boot, _, n = rev.partition('.')
+            if boot == _hist['boot'] and n.isdigit():
+                out = {k: out[k] for k, r in _hist['kr'].items() if r > int(n)}
+            out = {'rev': f"{_hist['boot']}.{_hist['rev']}", 'hist': out}
+        out = json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     if changed:
         _hist_later(HIST_PUSH)
     return out
@@ -1284,7 +1303,7 @@ def handle_post(h, path, qs):
         _json(h, {'error': f'Dữ liệu lịch sử lỗi: {e}'}, 400)
         return True
     try:
-        _send(h, 200, hist_sync(remote), extra={'Cache-Control': 'no-store'})
+        _send(h, 200, hist_sync(remote, (qs.get('rev') or [None])[0]), extra={'Cache-Control': 'no-store'})
     except Exception as e:
         print(f'[hist] lỗi: {e}')
         _json(h, {'error': str(e)}, 502)

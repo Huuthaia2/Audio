@@ -286,11 +286,11 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.hmore')) $('
 $('themeToggle').onclick = () => { lsSet('theme', document.documentElement.classList.toggle('light') ? 'light' : 'dark'); paintThemeBtn(); };
 paintThemeBtn();
 </script>
-<script src="history.js?v=9"></script>
-<script src="library.js?v=7"></script>
-<script src="reader.js?v=3"></script>
+<script src="history.js?v=10"></script>
+<script src="library.js?v=8"></script>
+<script src="reader.js?v=4"></script>
 <script src="vplayer.js?v=22"></script>
-<script src="media.js?v=91"></script>
+<script src="media.js?v=92"></script>
 <script src="imt.js?v=8"></script>
 <script src="ireader.js?v=27"></script>
 <script src="reels.js?v=15"></script>
@@ -335,9 +335,10 @@ function route() {
 }
 window.addEventListener('hashchange', () => { inApp++; route(); });
 // Lịch sử vừa tải về từ thiết bị khác ⇒ vẽ lại danh sách (Đang đọc dở, nhãn Đã đọc)
-window.addEventListener('histchange', () => {
+window.addEventListener('histchange', (e) => {
+  if (!histHas(e, true)) return; // chỉ đổi mục video / ảnh / web
   if (!$('libView').hidden) libRefresh();
-  if (!$('histView').hidden) route();
+  if (!$('histView').hidden) (location.hash.startsWith('#/favorites') ? renderFavorites : renderHistory)(new URLSearchParams(location.hash.split('?')[1] || ''), true);
 });
 $('backBtn').onclick = () => (inApp > 0 ? history.back() : (location.hash = '#/'));
 route();
