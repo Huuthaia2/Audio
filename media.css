@@ -363,6 +363,12 @@ html.reading:not(.ab-over) #abar, html.reading .fold-btn { display: none !import
 .mv .vc-v { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
 .mv .vc-v a { color: var(--accent2); }
 @media (hover: hover) { .mv .vc-v a:hover { text-decoration: underline; } }
+/* Diễn viên: thẻ ảnh nhỏ + tên như trang gốc */
+.mv .vc-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.mv .vc-v a.vc-act { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 6px 14px 6px 6px; background: var(--bg3); border: 1px solid var(--bg3); border-radius: 12px; color: var(--text); font-size: 13px; font-weight: 600; }
+.mv .vc-av { position: relative; flex: none; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: var(--bg2); color: var(--muted); }
+.mv .vc-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (hover: hover) { .mv .vc-v a.vc-act:hover { border-color: var(--accent); text-decoration: none; } }
 .mv .vc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .mv .vc-tog { background: none; border: 0; padding: 0; margin-top: 8px; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .mv .vc-tags { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--bg3); }

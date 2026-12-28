@@ -1925,6 +1925,24 @@ function mAgo(sec) {
   for (const [u, l] of [[31536000, 'năm'], [2592000, 'tháng'], [86400, 'ngày'], [3600, 'giờ'], [60, 'phút']]) if (d >= u) return `${Math.floor(d / u)} ${l} trước`;
   return 'vừa xong';
 }
+// Diễn viên như trang gốc javhdnow: thẻ ảnh nhỏ + tên; bấm ⇒ mở thư mục của người đó, y như link "Nguồn" (anh Thai 2026-12-28).
+// Người không có thư mục riêng (diễn viên phụ) ⇒ tìm theo tên. Ảnh: icons/jav trước, rồi jav_idols.json {tên: số ảnh trên trang gốc}
+// (src_javhdnow.py idols), không có ⇒ biểu tượng.
+let mIdols = null;
+function mActsHtml(v) {
+  return v.authors.map((x) => {
+    const p = `${SRC_NAME[v.src]}/${x}`, n = mIdols?.[x];
+    const img = mAvatar(p) || (n ? mPT('javhdnow', `https://cdn.javhdnow.net/image/idol/${n}/idol-${n}.webp`) : '');
+    const href = M.data.video?.tree.get(p) ? mFolderLink('video', p) : '#/video?' + new URLSearchParams({ f: SRC_NAME[v.src], q: x });
+    return `<a class="vc-act" href="${esc(href)}"><span class="vc-av">${icon('user')}${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span>${esc(x)}</span></a>`;
+  }).join('');
+}
+// Vẽ lại ô diễn viên khi bảng ảnh / danh sách phim (biết ai có thư mục) về sau trang
+function mActsFill(v) { const b = $('mActs'); if (b && b.closest('#mVCard')) b.innerHTML = mActsHtml(v); }
+function mActsLoad(v, id) {
+  if (mIdols || !$('mActs')) return;
+  fetch('jav_idols.json').then((r) => r.json()).then((d) => { mIdols = d; if (location.hash.startsWith('#/video/watch/' + id)) mActsFill(v); }).catch(() => {});
+}
 function mWatchCard(v) {
   const src = v.f.split('/')[0], L = (o) => esc('#/video?' + new URLSearchParams({ f: src, ...o }));
   const top = [v.views ? `${mCompact(v.views)} lượt xem` : '', v.likes ? `${mCompact(v.likes)} lượt thích` : '', v.yr ? (v.year ? `Năm ${v.year}` : '') : (v.upd || v.at) ? `Cập nhật ${mAgo(v.upd || v.at)}` : '', v.dur ? mDur(v.dur) : '']
@@ -1937,8 +1955,7 @@ function mWatchCard(v) {
     + field('Tên khác', (v.alt || []).map(esc).join(' · '))
     + field('Tags', links(v.keywords))
     + (grid ? `<div class="vc-grid">${grid}</div>` : '')
-    // Đủ diễn viên như trang nguồn, bấm tên ⇒ mọi phim có người đó (anh Thai 2026-12-26)
-    + field('Diễn viên', M_JAV_SRC.has(v.src) ? (v.authors || []).map((x) => `<a href="${L({ q: x })}">${esc(x)}</a>`).join(' · ') : '')
+    + field('Diễn viên', M_JAV_SRC.has(v.src) && v.authors?.length ? `<div class="vc-acts" id="mActs">${mActsHtml(v)}</div>` : '')
     + field('Hãng phim', links(v.studio))
     // Tên gốc tiếng Trung (anh Thai 2026-12-11: để tìm sub) — phim nhiều tập bỏ đuôi "第N集"
     + field('Tên gốc', v.orig ? esc(v.drama ? v.orig.replace(/\s*第\s*\d+\s*[集话話]\s*$/, '') : v.orig) : '')
@@ -2020,6 +2037,7 @@ async function mRenderWatch(id, root, lite, load) {
       <aside class="side" id="mSide"></aside>
     </div>
     <div id="mMore"></div>`;
+  mActsLoad(v, id);
   // Link có hạn ⇒ lấy link mới trước khi phát, TRỪ khi hạn ghi trong URL (e= / end= / expires=, giây hoặc ms; pat viết ",end=") còn > 10 phút:
   // lấy link mới đi qua trang nguồn mất 1–10s (đo 2026-12-07 hentaivietsub) ⇒ chỉ làm khi cần; phát lỗi thì onFail vẫn lấy lại
   const expAt = (() => { const m = /[?&,](?:e|end|expires?)=(\d{10,13})\b/.exec(v.media || ''); return m ? +m[1] * (m[1].length > 10 ? 1 : 1000) : 0; })();
@@ -2092,7 +2110,7 @@ async function mRenderWatch(id, root, lite, load) {
     nav();
     if (!eps && !prev && !next) { opts.onPrev = opts.onNext = null; $('mPlayerBox').querySelector('.lcp-prev')?.remove(); $('mPlayerBox').querySelector('.lcp-nextbtn')?.remove(); }
     opts.next = nextCard();
-    const box = $('mEps'); if (box) box.innerHTML = epsOf();
+    const box = $('mEps'); if (box) box.innerHTML = epsOf(); mActsFill(v);
     fillSide();
   }, () => {});
   if (vid) {
