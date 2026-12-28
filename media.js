@@ -2239,12 +2239,23 @@ function mHeadCommit(text) {
   for (const k of [...p.keys()]) if (!p.get(k)) p.delete(k);
   location.hash = KINDS[kind].base + (p.size ? '?' + p : '');
 }
+// Mở trang danh sách mới (thư mục / diễn viên / tìm / trang số) ⇒ lên đầu trang, SAU khi vẽ (cuộn trước khi vẽ thì đà vuốt trên điện
+// thoại kéo lệch lại); Back / Forward ⇒ mục lịch sử đã có dấu mv, để trình duyệt trả đúng chỗ cũ; đổi tag / sắp xếp tại chỗ ⇒ không
+// nhảy (anh Thai 2026-12-28)
+let mPosKey = '';
+function mListTop(key) {
+  const moved = key !== mPosKey, seen = history.state?.mv;
+  mPosKey = key;
+  if (!seen) history.replaceState({ ...history.state, mv: 1 }, '');
+  if (moved && !seen) { scrollTo(0, 0); requestAnimationFrame(() => scrollTo(0, 0)); }
+}
 let mLastKey = '';
 async function mRoute() {
   const h = location.hash, root = $('mediaView');
   const m = /^#\/(video|img)(?:\/(watch|view|manga|reels|history|fav|hidden)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h)
     || /^#\/(web)(?:\/(view|go|browse|fav)(?:\/([\w-]+))?)?(?:\?(.*))?$/.exec(h); // mode Web (web.js)
   if (!m) return;
+  if (m[1] === 'web' || /^(watch|view|manga|reels)$/.test(m[2])) mPosKey = '';
   const [, kind, page, id, qs] = m, params = new URLSearchParams(qs || '');
   if (!(M.ok || (await M_READY, M.ok))) {
     root.innerHTML = `<div class="empty">${icon('cloud')} Chưa bật server trên máy (cửa sổ "TTS proxy", cổng 9999).<br><small>Trên máy: chạy _Tool/3. Mở web trên máy.bat. Điện thoại: chạy _Tool/10. Mo Video Anh cho dien thoai.bat trên máy (web tự nhận link server).</small></div>`;
@@ -2313,10 +2324,12 @@ async function mRoute() {
     else if (page === 'fav') mRenderFav(kind, params, root);
     else if (page === 'hidden') mRenderHidden(kind, params, root);
     else mRenderList(kind, params, root);
+    mListTop([kind, page, ...['f', 's', 'q', 'mode', 'page'].map((k) => params.get(k) || '')].join('|'));
   }
   mLastKey = key;
 }
 function mLeave() {
+  mPosKey = '';
   mDestroyPlayer();
   if (typeof irLeave === 'function') irLeave();
   if (typeof rlLeave === 'function') rlLeave();
