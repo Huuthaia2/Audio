@@ -160,16 +160,18 @@ def ensure_server(key):
         return False
     say('Bật server (cửa sổ "TTS proxy")...')
     if WIN:
-        subprocess.Popen([sys.executable, os.path.join(HERE, 'story_server.py')], cwd=HERE,
-                         creationflags=getattr(subprocess, 'CREATE_NEW_CONSOLE', 0))
+        p = subprocess.Popen([sys.executable, os.path.join(HERE, 'story_server.py')], cwd=HERE,
+                             creationflags=getattr(subprocess, 'CREATE_NEW_CONSOLE', 0))
     else:  # Termux: không có cửa sổ riêng ⇒ chạy nền, ghi log ra server.log
         log = open(os.path.join(HERE, 'server.log'), 'a', encoding='utf-8')
-        subprocess.Popen([sys.executable, os.path.join(HERE, 'story_server.py')], cwd=HERE, stdout=log, stderr=log,
-                         start_new_session=True)
-    for _ in range(30):
+        p = subprocess.Popen([sys.executable, os.path.join(HERE, 'story_server.py')], cwd=HERE, stdout=log, stderr=log,
+                             start_new_session=True)
+    for _ in range(180):  # A10 cạn RAM: lên chậm hơn 30s ⇒ trước đây bỏ cuộc rồi start.sh tắt luôn server đang nạp (2026-12-28)
         time.sleep(1)
         if ping(PUBLIC_PORT, key):
             return True
+        if p.poll() is not None:
+            break
     say('[!] Server không lên được — xem lỗi trong ' + ('cửa sổ "TTS proxy".' if WIN else 'server.log'))
     return False
 
@@ -252,8 +254,7 @@ def main():
         say(f'\nWeb qua Tailscale: http://{ts}:{LOCAL_PORT}   (máy khác cùng tài khoản Tailscale mở link này)')
     if '--no-tunnel' in sys.argv:  # chỉ Tailscale (android/start.sh: kho ts) ⇒ không cloudflared, không ghi Gist
         if not ts:
-            say('[!] Chưa thấy Tailscale — bật app Tailscale rồi gõ lại lệnh.')
-            return 1
+            say('[!] Chưa thấy Tailscale — server vẫn chạy, bật app Tailscale là tự vào được (story_server._ts_watch).')
         say('Muốn tắt: Ctrl+C.')
         try:
             while True:
