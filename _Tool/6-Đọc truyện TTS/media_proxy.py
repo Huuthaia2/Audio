@@ -524,7 +524,7 @@ def handle(h, path, qs):
     elif path == '/media/sched/set':
         _json(h, sched_set(qs.get('on', [''])[0], qs.get('h', [''])[0]))
     elif path == '/media/sched/run':
-        _json(h, start_scan(_sched_cfg()['on'], 'quét ngay', full=qs.get('full', [''])[0] == '1'))
+        _json(h, start_scan(_sched_cfg()['on'], 'quét ngay', full=FULL_SRCS if qs.get('full', [''])[0] == '1' else ()))
     elif path.startswith('/media/resolve/'):
         _resolve(h, path.rsplit('/', 1)[-1])
     elif path.startswith('/media/sub/ahead/'):
@@ -895,12 +895,13 @@ def _src_paths(mc, ad):
             os.path.join(mc.MEDIA_DIR, 'them_tay', ad.SRC + '.txt')]
 
 
-def _commit_push(paths, res, msg):
+def _commit_push(paths, res, msg, made=False):
+    """made=True: đã có commit chờ sẵn (quét hẹn giờ commit từng nguồn) ⇒ vẫn đẩy dù lần này không có gì mới."""
     for k in KINDS.values():
         k.refresh()
     if is_phone_repo():
         try:
-            if git_commit(paths, msg):
+            if git_commit(paths, msg) or made:
                 _add_log('Đẩy link mới lên GitHub...')
                 g = git_sync()
                 res['git'] = g
@@ -928,6 +929,7 @@ SCHED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media_sch
 # e-hentai quét được từ 2026-12-20 (link danh sách dán ở "Thêm tay" được nhớ + kiểm tra bản mới hơn) ⇒ không bỏ nguồn nào
 # javcc: tự quét diễn viên đã lưu để lấy phim mới (anh Thai chốt 2026-12-25). javhdporn cần Playwright ⇒ chỉ quét trên PC
 SCHED_SKIP = {'javhdporn'}
+FULL_SRCS = ('buondua', 'huangguoai', 'javcc', 'taiav', 'viet69', 'xnhauvn')  # nguồn có phân biệt quét nhanh / đầy đủ (mc.full_scan)
 
 
 def _sched_cfg():
@@ -977,7 +979,8 @@ def sched_set(on, hour):
     return sched_info()
 
 
-def start_scan(srcs, why, full=False):
+def start_scan(srcs, why, full=()):
+    """full = các nguồn quét đầy đủ, còn lại quét nhanh."""
     try:
         mc = _mc()
     except Exception as e:
@@ -1032,13 +1035,12 @@ def _scan_main(src):
 
 
 def _full_due(c):
-    """Hằng ngày quét nhanh; Chủ nhật quét đầy đủ (vớt mục sót). Chủ nhật bị lỡ / dở giữa chừng ⇒ quá 7 ngày thì hôm sau quét bù."""
-    now = time.localtime()
-    try:
-        late = time.time() - time.mktime(time.strptime(c['full'], '%Y-%m-%d')) >= 8 * 86400
-    except (KeyError, TypeError, ValueError):
-        late = False
-    return now.tm_wday == 6 or late
+    """Nguồn quét ĐẦY ĐỦ (vớt mục sót) đêm nay: mỗi đêm tối đa 1 nguồn, mỗi nguồn 7 ngày 1 lần, lâu chưa quét nhất đi trước ⇒ {nguồn}.
+    Trước quét đầy đủ mọi nguồn vào Chủ nhật ⇒ hơn 2 tiếng, A10 cạn RAM, Android tắt cả Termux (lỗi thật 2026-12-27)."""
+    old = time.strftime('%Y-%m-%d', time.localtime(time.time() - 7 * 86400))
+    done = c.get('fulls') or {}
+    due = [s for s in FULL_SRCS if s in c['on'] and done.get(s, '') <= old]
+    return {min(due, key=lambda s: done.get(s, ''))} if due else set()
 
 
 def _translate_new(paths):
@@ -1054,33 +1056,38 @@ def _translate_new(paths):
         _add_log(f'[!] Dịch tiêu đề mới: {type(e).__name__}: {e}')
 
 
-def _run_scan(mc, ads, why, full=False):
-    res = {'added': 0, 'src': {}}
+def _run_scan(mc, ads, why, full=()):
+    res, msg, made = {'added': 0, 'src': {}}, f'Media: quét mới trên điện thoại ({why})', False
     _add['last'] = time.time()
     threading.Thread(target=_heartbeat, daemon=True).start()
     try:
-        _add_log(f'⏰ Quét mục mới ({why}, {"đầy đủ" if full else "nhanh"}): {", ".join(a.NAME for a in ads)}')
+        _add_log(f'⏰ Quét mục mới ({why}, {"đầy đủ: " + ", ".join(full) if full else "nhanh"}): {", ".join(a.NAME for a in ads)}')
         paths = []
         for ad in ads:
             _add_log(f'===== {ad.NAME}: quét mục mới =====')
             try:
-                n, total = _scan_child(ad.SRC, full)
+                n, total = _scan_child(ad.SRC, ad.SRC in full)
                 res['added'] += n
                 res['src'][ad.SRC] = n
                 _add_log(f'===== {ad.NAME}: xong, +{n} mục mới (tổng {total}) =====')
             except Exception as e:
                 res['src'][ad.SRC] = f'lỗi: {type(e).__name__}: {e}'[:200]
                 _add_log(f'[LỖI] {ad.NAME}: {type(e).__name__}: {e}')
+            # commit ngay từng nguồn (đẩy 1 lần ở cuối): Android tắt Termux giữa chừng thì git_sync lúc bật lại vẫn giữ và đẩy được,
+            # chưa commit là bị reset --hard xoá (lỗi thật 2026-12-27: suýt mất 754 link)
+            if is_phone_repo():
+                try:
+                    made = git_commit(_src_paths(mc, ad), msg) or made
+                except Exception as e:
+                    _add_log(f'[!] Git: {e}')
             paths += _src_paths(mc, ad)
         if res['added']:
             _translate_new(paths)
-        _commit_push(paths, res, f'Media: quét mới trên điện thoại ({why})')
+        _commit_push(paths, res, msg, made)
     finally:
         try:
             c = _sched_cfg()
             c['last'] = {'at': time.strftime('%Y-%m-%d %H:%M'), 'why': why, 'added': res['added'], 'src': res['src']}
-            if full:
-                c['full'] = time.strftime('%Y-%m-%d')
             _sched_save(c)
         except Exception as e:
             print('[hẹn giờ] không ghi được kết quả:', e)
@@ -1095,10 +1102,12 @@ def _sched_loop():
             c = _sched_cfg()
             today = time.strftime('%Y-%m-%d')
             if c['on'] and time.localtime().tm_hour >= c['hour'] and c.get('day') != today and not _add['run']:
-                r = start_scan(c['on'], 'hẹn giờ', _full_due(c))
+                full = _full_due(c)
+                r = start_scan(c['on'], 'hẹn giờ', full)
                 if r.get('ok'):
                     c = _sched_cfg()
                     c['day'] = today
+                    c['fulls'] = {**(c.get('fulls') or {}), **{s: today for s in full}}  # ghi lúc BẮT ĐẦU: nguồn làm sập máy không lặp lại mỗi đêm
                     _sched_save(c)
                 else:
                     print('[hẹn giờ]', r.get('err'))
