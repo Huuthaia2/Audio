@@ -2324,7 +2324,7 @@ async function mRoute() {
     else if (page === 'fav') mRenderFav(kind, params, root);
     else if (page === 'hidden') mRenderHidden(kind, params, root);
     else mRenderList(kind, params, root);
-    mListTop([kind, page, ...['f', 's', 'q', 'mode', 'page'].map((k) => params.get(k) || '')].join('|'));
+    mListTop([kind, page, ...['f', 's', 'q', 'mode'].map((k) => params.get(k) || ''), params.get('page') || 1].join('|')); // không ghi page = trang 1
   }
   mLastKey = key;
 }
