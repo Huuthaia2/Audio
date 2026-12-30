@@ -125,7 +125,9 @@ const mNewSeed = () => Math.floor(Math.random() * 2147483645) + 1;
 // Chỉ đổi chữ hiện ra — đường dẫn (v.f, "mf:" / "mdir:" trong hist) giữ nguyên ⇒ bộ đã chuyển / thư mục tự tạo không lệch
 const mSeg = (s) => capName(s.replace(/^_+(?=.)/, ''));
 const mLast = (f) => mSeg(f.split('/').pop());
-const mIn = (v, f) => !f || v.f === f || v.f.startsWith(f + '/');
+// v.fx = thư mục phụ: video nhiều diễn viên nằm ở thư mục của từng người (mFold). mAt: nằm đúng thư mục f; mIn: kể cả thư mục con
+const mAt = (v, f) => v.f === f || !!v.fx?.includes(f);
+const mIn = (v, f) => !f || v.f === f || v.f.startsWith(f + '/') || !!v.fx?.some((x) => x === f || x.startsWith(f + '/'));
 const mFolderLink = (kind, f) => KINDS[kind].base + '?' + new URLSearchParams(f ? { f } : {});
 const mThumb = (v) => mPT(v.src, v.thumb || v.cover);
 
@@ -304,11 +306,18 @@ function mUncol(o) {
 
 // Thư mục + cây thư mục. Thư mục tự tạo / bộ đã chuyển (anh Thai 2026-12-08) lưu trong hist ⇒ đồng bộ Gist, tool tải
 // ghi lại jsonl không đè: "mf:<id>" = { f: thư mục mới } (xoá ⇒ về thư mục gốc), "mdir:<kind>:<đường dẫn>" = thư mục tự tạo
+const M_TAG_DIR = new Set(['inwporn']); // nguồn có tag = tên diễn viên = tên thư mục ⇒ video chung hiện ở thư mục mọi người (anh Thai 2026-12-30)
 function mFold(kind, list) {
+  const dirOf = new Map(); // tag đã viết hoa (capTags) ⇒ so tên thư mục không phân biệt hoa thường
+  for (const v of list) if (M_TAG_DIR.has(v.src) && v.folder) dirOf.set(v.src + '/' + v.folder.toLowerCase(), v.f0);
   for (const v of list) {
     const o = histGet('mf:' + v.id);
     // chỉ chuyển trong cùng nguồn; chưa chuyển tay + thuộc bộ nhiều phần (mCnSeries) ⇒ thư mục con tên bộ
     v.f = o && o.f && o.f.split('/')[0] === v.f0.split('/')[0] ? mDirFix(o.f) : v._sg ? v.f0 + '/' + v._sg : v.f0;
+    if (M_TAG_DIR.has(v.src)) {
+      const fx = [...new Set((v.tags || []).map((t) => dirOf.get(v.src + '/' + t.toLowerCase())))].filter((p) => p && p !== v.f0 && p !== v.f);
+      v.fx = fx.length ? fx : undefined;
+    }
   }
   const tree = new Map([['', { count: 0, children: new Set(), cover: null }]]);
   const add = (f, v) => {
@@ -327,7 +336,10 @@ function mFold(kind, list) {
   // (danh sách, gợi ý, tìm kiếm đều đọc all), byId vẫn đủ ⇒ mở thẳng link vẫn xem được; trang ⋯ > Mục đã ẩn đọc .hidden
   const vis = [], hidden = [], dups = [], dedup = mDedupOn(kind);
   for (const v of list) (mHidOn(v) ? hidden : dedup && v.dupOf ? dups : vis).push(v);
-  for (const v of vis) add(v.f, v);
+  for (const v of vis) {
+    add(v.f, v);
+    for (const p of v.fx || []) { add(p); const n = tree.get(p); n.count++; n.cover ??= v; } // thư mục cha đã đếm ở v.f ⇒ không đếm lặp
+  }
   const pre = 'mdir:' + kind + ':';
   for (const [k, h] of Object.entries(hist)) if (k.startsWith(pre) && !h.del && tree.has(k.slice(pre.length).split('/')[0])) add(mDirFix(k.slice(pre.length)));
   const eps = new Map();
@@ -899,7 +911,7 @@ function mRenderList(kind, params, root) {
   const g = capTags((params.get('g') || '').split(',').filter(Boolean)); // tag đang chọn: phải có ĐỦ các tag
   const sorts = M_SORTS[kind];
   const sort = sorts[params.get('sort')] ? params.get('sort') : 'new';
-  const directCount = all.filter((v) => v.f === f).length;
+  const directCount = all.filter((v) => mAt(v, f)).length;
   const onlyDefault = !!f && directCount > 0 && !q && !g.length;
   const only = params.has('only') ? params.get('only') === '1' : onlyDefault;
   const page = Math.max(1, +params.get('page') || 1);
@@ -912,12 +924,12 @@ function mRenderList(kind, params, root) {
   const gOk = (v) => !g.length || g.every((x) => v.tags && v.tags.includes(x));
   const fx = Object.fromEntries(M_FACETS.map(([k]) => [k, params.get(k) || '']));
   const fxOk = (v, skip) => M_FACETS.every(([k]) => k === skip || !fx[k] || String(v[k] ?? '') === fx[k]);
-  const base = (sort === 'name' ? mByName(all) : all).filter((v) => (only ? v.f === f : mIn(v, f)) && qOk(v));
+  const base = (sort === 'name' ? mByName(all) : all).filter((v) => (only ? mAt(v, f) : mIn(v, f)) && qOk(v));
   let list = base.filter((v) => fxOk(v));
   const tagBase = list.filter((v) => v.tags && v.tags.length);
   list = list.filter(gOk);
   // số bộ bị gộp trong thư mục đang mở (đếm cả khi đang tắt gộp, để ô bật / tắt vẫn hiện)
-  const dupN = kind === 'img' || kind === 'video' ? M.data[kind].raw.filter((v) => v.dupOf && !mHidOn(v) && (only ? v.f === f : mIn(v, f))).length : 0;
+  const dupN = kind === 'img' || kind === 'video' ? M.data[kind].raw.filter((v) => v.dupOf && !mHidOn(v) && (only ? mAt(v, f) : mIn(v, f))).length : 0;
   const hideKey = 'mv-hidedone-' + kind, hideDone = lsGet(hideKey) === '1';
   if (hideDone) list = list.filter((v) => !mDone(mH(v.id)));
   list = kind === 'video' ? mDramaCollapse(list) : [...list];
@@ -988,7 +1000,7 @@ function mRenderList(kind, params, root) {
     ${mFindTabs(q, kind, list.length)}
     ${facetHtml}
     ${modelMode ? '' : tagHtml}
-    ${modelMode ? mModelGridHtml(kind, f, sort) : items.length ? `<div class="${gridCls}">${items.map((v) => mItem(kind, v, v.f !== f)).join('')}</div>` : `<div class="empty">${all.length ? 'Không có mục nào khớp.' : K.empty + '<br><small>Chạy _Tool/9. Lấy link video ảnh.bat để lấy link.</small>'}</div>`}
+    ${modelMode ? mModelGridHtml(kind, f, sort) : items.length ? `<div class="${gridCls}">${items.map((v) => mItem(kind, v, !mAt(v, f))).join('')}</div>` : `<div class="empty">${all.length ? 'Không có mục nào khớp.' : K.empty + '<br><small>Chạy _Tool/9. Lấy link video ảnh.bat để lấy link.</small>'}</div>`}
     ${modelMode ? '' : mPager(cur, pages, (n) => link({ page: n }))}`;
   mBindPager(root);
   mWatchThumbs(root);
