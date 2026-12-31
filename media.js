@@ -446,7 +446,7 @@ function mDirFix(f) {
 // Truyện Trung (thư mục China): tên tự đặt, không theo mẫu e-hentai ⇒ mDupMark bắt sót. Ghi chú bản dịch / bản đẹp / đã xong
 // không làm khác bộ ⇒ bỏ khi so
 const M_CN_JUNK = /中国語|中國語|中文(?:汉化|翻译|版)?|汉化|漢化|简体|繁體|chinese|\bchn\b|\bcn\b|\bch\b|english|\beng\b|\bmtl\b|ai\s*translated|machine translation|完结篇?|完結|大结局|完整版|无水印?|無水印|无码|無修正|无修|高清|原版|付费版|定制版|合集版|自用版|重制版|\bhd\b|png格式版|見本|预览|連載中|连载中|ongoing|\(完\)|（完）|完$/gi;
-const M_CN_BRK = /[[【［〔(（{《][^\]】］〕)）}》]*[\]】］〕)）}》]/g;
+const M_CN_BRK = /[[【［〔(（{《][^\]】］〕)）}》]*[\]】］〕)）}》]|^\s*☆[^☆]+☆/g;
 const M_CN_NUM = '〇零一二三四五六七八九十百两';
 const mCnIn = (v) => v.src === 'ehentai' && v.f0 === M_CN_DIR;
 const mCnTitle = (v) => (v.orig || v.title || '').normalize('NFKC');
@@ -455,7 +455,7 @@ const mCnLong = (k, n) => (mCnHan(k) ? k.length >= n : k.length >= n * 2);   // 
 const mCnJunk = (s) => s.replace(M_CN_JUNK, ' ');
 // tác giả = ngoặc đầu tên ([19] / 【guanzhu】 / ［春天！］); "[3D]" là nhãn, không phải tác giả
 function mCnAuthor(o) {
-  const a = ((/^\s*[[【［]([^\]】］]+)[\]】］]/.exec(o) || [])[1] || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const a = ((/^\s*[[【［☆]([^\]】］☆]+)[\]】］☆]/.exec(o) || [])[1] || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   return a === '3d' || a === 'pixiv' ? '' : a;
 }
 // Bản trùng: khoá (bỏ tác giả + ghi chú) chứa nhau + số trang chênh ≤ max(2, 1%) ⇒ giữ bản nhiều trang hơn / mới hơn
@@ -470,8 +470,10 @@ function mCnDup(list) {
     if (a.v.dupOf) continue;
     for (let j = i + 1; j < items.length; j++) {
       const b = items[j];
-      if (a.v.count - b.v.count > Math.max(2, 0.01 * a.v.count)) break;   // xếp theo số trang giảm dần ⇒ xa hơn là hết
-      if (!b.v.dupOf && (a.k.includes(b.k) || b.k.includes(a.k))) b.v.dupOf = a.v.id;
+      const d = a.v.count - b.v.count;
+      if (d > Math.max(2, 0.03 * a.v.count)) break;   // xếp theo số trang giảm dần ⇒ xa hơn là hết
+      // tên + số tập y hệt ("退魔巫女 5" 200 trang = "退魔巫女 05" 203) ⇒ cho chênh tới 3%
+      if (!b.v.dupOf && (a.k === b.k || (d <= Math.max(2, 0.01 * a.v.count) && (a.k.includes(b.k) || b.k.includes(a.k))))) b.v.dupOf = a.v.id;
     }
   }
 }
@@ -480,12 +482,12 @@ function mCnDup(list) {
 // khoá kia (≥ 4 chữ, tác giả không khác nhau: 美母の堕 + 美母の堕 11 福利, 魔堕之欲 + 魔堕之欲后传) ⇒ 1 bộ. Bộ ≥ 2 truyện
 // (không tính bản trùng) mới tạo thư mục con
 function mCnSeries(list) {
-  const items = [];
+  const items = [], short = [];
   for (const v of list) {
     delete v._sg;
     if (!mCnIn(v)) continue;
     const o = mCnTitle(v), au = mCnAuthor(o);
-    let s = o.replace(M_CN_BRK, ' ')
+    let s = o.replace(M_CN_BRK, ' ').replace(/^\s*\d+p\s*[-–—]+/i, ' ').replace(/[·・]\s*[续續]\s*$/, ' ')   // "948p--tên", "tên·续"
       .replace(new RegExp(`第\\s*[\\d${M_CN_NUM}]+\\s*[-～~]?\\s*[\\d${M_CN_NUM}]*\\s*[章话話集部季篇卷回]`, 'g'), ' ')
       .replace(/\b(?:chapter|chap|ch|ep|episode|part|pt|vol|season)\s*\.?\s*\d+(?:\s*[-+&~]\s*\d+)?/gi, ' ')
       .replace(/\b(?:first|second|third|final)\s+chapter\b/gi, ' ')
@@ -495,10 +497,16 @@ function mCnSeries(list) {
     const cut = s.split(/\s[-–—|]\s|[：:|—–_]|-(?=\S)/)[0], kc = cut.toLowerCase().replace(/[^\p{L}]+/gu, '');
     const [k, show] = mCnLong(kc, 3) ? [kc, cut] : [s.toLowerCase().replace(/[^\p{L}]+/gu, ''), s];
     const g = mCnLong(k, 3) ? k : mCnLong(k, 2) && au ? au + '|' + k : '';
-    if (g) items.push({ v, g, k, au, show: show.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?！？]+$/gu, '') });
+    if (g || mCnLong(k, 2)) (g ? items : short).push({ v, g, k, au, show: show.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?！？]+$/gu, '') });
   }
   const groups = new Map();
   for (const x of items) (groups.get(x.g) || groups.set(x.g, []).get(x.g)).push(x);
+  // tên 2 chữ không ghi tác giả ("蜜母") ⇒ vào bộ cùng tên có tác giả ("[瓍瑭] 蜜母 01-09") nếu chỉ có đúng 1 bộ như vậy
+  for (const x of short) {
+    const to = [...groups.keys()].filter((k) => k.endsWith('|' + x.k) && k !== '|' + x.k);
+    const g = to.length === 1 ? to[0] : '|' + x.k;
+    (groups.get(g) || groups.set(g, []).get(g)).push(x);
+  }
   const keys = [...groups.keys()].filter((k) => !k.includes('|')).sort((a, b) => a.length - b.length);
   const aus = (g) => new Set(g.map((x) => x.au).filter(Boolean));
   for (const a of keys) {
