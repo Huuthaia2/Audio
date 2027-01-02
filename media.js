@@ -276,7 +276,7 @@ function mLoad(kind) {
       if (v.upd != null) v.upd = mSec(v.upd);
       mDramaFill(v);
     }
-    if (kind === 'img') { mDupMark(list); mCnDup(list); mCnSeries(list); }
+    if (kind === 'img') { mDupMark(list); for (const d of M_CN_DIRS) { const part = list.filter((v) => v.f0 === d); mCnDup(part); mCnSeries(part); } }
     if (kind === 'video') mJavDup(list);
     for (const v of list) { v.title = capName(v.title); if (v.dname) v.dname = capName(v.dname); } // sau mCnSeries: tên bộ (khoá thư mục) lấy từ tên gốc
     const d = mFold(kind, list);
@@ -434,10 +434,11 @@ function mDupMark(list) {
   // bản mới hơn nằm khác nhóm (đổi hẳn tên) ⇒ bản cũ vẫn ẩn theo bản mới
   for (const v of items) if (!v.dupOf && v.newer && byId.has(v.newer)) v.dupOf = v.newer;
 }
-// E-Hentai: 3 thư mục _China / China_2 / China_3 (tải nhiều đợt, 1 bộ nằm 2–3 chỗ) ⇒ 1 thư mục China (anh Thai 2026-12-22).
+// E-Hentai: _China / China_3 (tải nhiều đợt, 1 bộ nằm 2–3 chỗ) ⇒ 1 thư mục China (anh Thai 2026-12-22).
+// China_2 = thư mục riêng (2027-01-02); ẩn bản trùng + gom bộ nhiều phần chạy riêng từng thư mục
 // Đổi lúc đọc danh sách, không sửa jsonl (máy A10 đang ghi cùng file). Bộ đã "Chuyển vào thư mục" cũ ⇒ mDirFix đổi theo
-const M_DIR_ALIAS = { ehentai: { _China: 'China', China_2: 'China', China_3: 'China' } };
-const M_CN_DIR = 'E-Hentai/China';
+const M_DIR_ALIAS = { ehentai: { _China: 'China', China_3: 'China' } };
+const M_CN_DIRS = ['E-Hentai/China', 'E-Hentai/China_2'];
 function mDirFix(f) {
   const s = f.split('/'), src = Object.keys(SRC_NAME).find((k) => SRC_NAME[k] === s[0]), to = M_DIR_ALIAS[src]?.[s[1]];
   if (to) s[1] = to;
@@ -448,7 +449,7 @@ function mDirFix(f) {
 const M_CN_JUNK = /中国語|中國語|中文(?:汉化|翻译|版)?|汉化|漢化|简体|繁體|chinese|\bchn\b|\bcn\b|\bch\b|english|\beng\b|\bmtl\b|ai\s*translated|machine translation|完结篇?|完結|大结局|完整版|无水印?|無水印|无码|無修正|无修|高清|原版|付费版|定制版|合集版|自用版|重制版|\bhd\b|png格式版|見本|预览|連載中|连载中|ongoing|\(完\)|（完）|完$/gi;
 const M_CN_BRK = /[[【［〔(（{《][^\]】］〕)）}》]*[\]】］〕)）}》]|^\s*☆[^☆]+☆/g;
 const M_CN_NUM = '〇零一二三四五六七八九十百两';
-const mCnIn = (v) => v.src === 'ehentai' && v.f0 === M_CN_DIR;
+const mCnIn = (v) => v.src === 'ehentai' && M_CN_DIRS.includes(v.f0);
 const mCnTitle = (v) => (v.orig || v.title || '').normalize('NFKC');
 const mCnHan = (k) => /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u.test(k);
 const mCnLong = (k, n) => (mCnHan(k) ? k.length >= n : k.length >= n * 2);   // n chữ Hán ≈ 2n chữ cái La-tinh
