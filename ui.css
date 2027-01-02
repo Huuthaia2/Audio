@@ -546,6 +546,10 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .madd-text:focus { border-color: var(--accent); }
 .madd-folder { margin-top: 8px; resize: none; }
 .madd-log { height: 32vh; height: 32dvh; margin-top: 8px; }
+#mAddModal .modal-box { display: flex; flex-direction: column; max-height: 100%; overflow-y: auto; }
+#mAddModal .modal-box > * { flex: none; }
+#mAddModal .madd-log { flex: 0 1 auto; min-height: 48px; }
+#mAddModal { grid-template-rows: minmax(0, 1fr); }
 .msched-hour { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .msched-hour select { background: var(--bg); color: var(--text); border: 1px solid var(--bg3); border-radius: 8px; padding: 6px 10px; font: inherit; }
 .msched-list { margin-top: 10px; border: 1px solid var(--bg3); border-radius: 10px; overflow: hidden; }

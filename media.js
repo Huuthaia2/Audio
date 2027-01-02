@@ -2504,7 +2504,13 @@ $('mUpdBtn').onclick = async () => {
 // Nút "Thêm link vào kho": dán link trang nguồn ⇒ server (điện thoại) nhận nguồn theo tên miền, chạy add_links của
 // src_<nguồn>.py (như ô "Thêm tay" của tool PC) ⇒ ghi Media + commit, đẩy GitHub. Chạy nền trên server: đóng hộp vẫn chạy,
 // mở lại thấy tiếp nhật ký. Xong ⇒ tải lại danh sách đang xem.
-let mAddFrom = 0, mAddTimer = 0;
+let mAddFrom = 0, mAddTimer = 0, mAddSeq = 0;
+// Bàn phím điện thoại che nửa dưới màn hình (không co trang) ⇒ thu hộp vào phần còn thấy, nút "Lấy link" không bị lấp
+function mAddFit() {
+  const m = $('mAddModal'), vv = window.visualViewport;
+  if (!m || m.hidden || !vv || vv.scale > 1.01) return;
+  m.style.top = vv.offsetTop + 'px'; m.style.bottom = 'auto'; m.style.height = vv.height + 'px';
+}
 function mAddModal() {
   let m = $('mAddModal');
   if (!m) {
@@ -2516,14 +2522,16 @@ function mAddModal() {
       <textarea id="mAddText" class="madd-text" rows="4" placeholder="https://..." spellcheck="false" autocomplete="off"></textarea>
       <input id="mAddFolder" class="madd-text madd-folder" list="mAddFolders" placeholder="Thư mục lưu (để trống = như cũ; e-hentai, buondua)" spellcheck="false" autocomplete="off">
       <datalist id="mAddFolders"></datalist>
-      <div class="log-text madd-log" id="mAddLog"></div>
-      <div class="modal-foot"><button class="icon-btn primary" id="mAddGo">${icon('plus', 'sm')} Lấy link</button></div></div>`;
+      <div class="modal-foot"><button class="icon-btn primary" id="mAddGo">${icon('plus', 'sm')} Lấy link</button></div>
+      <div class="log-text madd-log" id="mAddLog"></div></div>`;
     document.body.appendChild(m);
     m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; };
+    if (window.visualViewport) for (const ev of ['resize', 'scroll']) visualViewport.addEventListener(ev, mAddFit);
     $('mAddGo').onclick = async () => {
       const text = $('mAddText').value.trim();
       if (!text) return showToast('Chưa dán link', 'error');
       $('mAddGo').disabled = true;
+      clearTimeout(mAddTimer); mAddSeq++;   // bỏ lượt hỏi nhật ký cũ đang chờ
       try {
         const f = $('mAddFolder').value.trim();
         const j = await (await fetch(mU('/media/add?u=' + encodeURIComponent(text) + (f ? '&f=' + encodeURIComponent(f) : '')), { cache: 'no-store' })).json();
@@ -2533,6 +2541,7 @@ function mAddModal() {
       } catch (e) {
         showToast('Không thêm được: ' + e.message, 'error');
         $('mAddGo').disabled = false;
+        mAddPoll();
       }
     };
   }
@@ -2541,13 +2550,16 @@ function mAddModal() {
   for (const k in M.data) for (const v of M.data[k]?.all || []) if (v.folder) fs.add(v.folder);
   $('mAddFolders').innerHTML = [...fs].sort().map((f) => `<option value="${esc(f)}">`).join('');
   m.hidden = false;
+  mAddFit();
   mAddPoll();
   setTimeout(() => $('mAddText').focus(), 50);
 }
 async function mAddPoll() {
   clearTimeout(mAddTimer);
+  const seq = ++mAddSeq;
   let j;
   try { j = await (await fetch(mU('/media/add/log?from=' + mAddFrom), { cache: 'no-store' })).json(); } catch (e) { j = null; }
+  if (seq !== mAddSeq) return;   // đã có lượt hỏi mới hơn ⇒ bỏ, không thì cùng đoạn nhật ký bị ghi lặp
   const log = $('mAddLog');
   if (j && log) {
     if (j.lines.length) {
