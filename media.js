@@ -434,11 +434,11 @@ function mDupMark(list) {
   // bản mới hơn nằm khác nhóm (đổi hẳn tên) ⇒ bản cũ vẫn ẩn theo bản mới
   for (const v of items) if (!v.dupOf && v.newer && byId.has(v.newer)) v.dupOf = v.newer;
 }
-// E-Hentai: _China / China_3 (tải nhiều đợt, 1 bộ nằm 2–3 chỗ) ⇒ 1 thư mục China (anh Thai 2026-12-22).
-// China_2 = thư mục riêng (2027-01-02); ẩn bản trùng + gom bộ nhiều phần chạy riêng từng thư mục
+// E-Hentai: _China / China / China_2 / China_3 (tải nhiều đợt, 1 bộ nằm 2–3 chỗ) ⇒ 1 thư mục China_Mother (anh Thai 2027-01-02).
+// China_Milf = thư mục riêng (link tìm milf, 2027-01-01); ẩn bản trùng + gom bộ nhiều phần chạy riêng từng thư mục
 // Đổi lúc đọc danh sách, không sửa jsonl (máy A10 đang ghi cùng file). Bộ đã "Chuyển vào thư mục" cũ ⇒ mDirFix đổi theo
-const M_DIR_ALIAS = { ehentai: { _China: 'China', China_3: 'China' } };
-const M_CN_DIRS = ['E-Hentai/China', 'E-Hentai/China_2'];
+const M_DIR_ALIAS = { ehentai: { _China: 'China_Mother', China: 'China_Mother', China_2: 'China_Mother', China_3: 'China_Mother' } };
+const M_CN_DIRS = ['E-Hentai/China_Mother', 'E-Hentai/China_Milf'];
 function mDirFix(f) {
   const s = f.split('/'), src = Object.keys(SRC_NAME).find((k) => SRC_NAME[k] === s[0]), to = M_DIR_ALIAS[src]?.[s[1]];
   if (to) s[1] = to;
